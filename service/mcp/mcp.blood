@@ -1,11 +1,13 @@
 namespace secret.mcp
-/// Bounded, local, legacy MCP v2025-11-25 compatibility pilot.
+/// Bounded local dual-era MCP 2025-11-25 and 2026-07-28 readiness pilot.
 /// Only a truthful, read-only service status is enabled. No identity,
 /// task, wallet, disk, or network authority is exposed through this process.
 priv const MAX_LINE:u64=16384
 priv const STATUS:str="{\"project\":\"Secret\",\"protocolCore\":\"Blood\",\"mode\":\"local-readiness\",\"messageDelivery\":false,\"authenticatedAgents\":false,\"kaspaAnchor\":\"unconfirmed\",\"settlementEnabled\":false}"
 priv const TOOL_LIST:str="{\"tools\":[{\"name\":\"secret.status\",\"description\":\"Read local Secret readiness; no agent authentication, messages, or chain confirmation.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false},\"annotations\":{\"readOnlyHint\":true,\"destructiveHint\":false,\"openWorldHint\":false}}]}"
-priv const INIT:str="{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{\"listChanged\":false}},\"serverInfo\":{\"name\":\"secret-blood-local\",\"version\":\"0.1.0\"}}"
+priv const INIT:str="{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{\"listChanged\":false}},\"serverInfo\":{\"name\":\"secret-blood-local\",\"version\":\"0.2.0\"}}"
+priv const META:str="{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"secret-blood-local\",\"version\":\"0.2.0\"}}"
+priv const DISCOVER:str="{\"resultType\":\"complete\",\"supportedVersions\":[\"2026-07-28\",\"2025-11-25\"],\"capabilities\":{\"tools\":{\"listChanged\":false}},\"instructions\":\"Readiness only. No messaging, authentication or settlement.\",\"ttlMs\":0,\"cacheScope\":\"private\",\"_meta\":{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"secret-blood-local\",\"version\":\"0.2.0\"}}}"
 priv fn field(v:std.json.Value,k:str)->Option<std.json.Value>{
  try{.Some(v.get(k)?)}catch{std.NotFound{}=>.None}
 }
@@ -21,8 +23,42 @@ priv fn unique(v:std.json.Value)->bool{
  }
  true
 }
+priv fn modern_result(id:str,fields:str)->str{
+ ok(id,"{\"resultType\":\"complete\",\"_meta\":$META$fields}")
+}
+priv fn unsupported(id:str,version:str)->str{
+ let requested=std.json.encode(version)
+ "{\"jsonrpc\":\"2.0\",\"id\":$id,\"error\":{\"code\":-32022,\"message\":\"Unsupported protocol version\",\"data\":{\"supported\":[\"2026-07-28\",\"2025-11-25\"],\"requested\":$requested}}}"
+}
+priv fn modern(method:str,id:str,p:std.json.Value,meta:std.json.Value)->str{
+ if !p.is_object()||!unique(p)||!meta.is_object()||!unique(meta){return err(id,-32602,"Invalid per-request metadata")}
+ let .Some(version)=string_field(meta,"io.modelcontextprotocol/protocolVersion") else{return err(id,-32602,"Missing protocol version")}
+ if version!="2026-07-28"{return unsupported(id,version)}
+ let .Some(caps)=field(meta,"io.modelcontextprotocol/clientCapabilities") else{return err(id,-32602,"Missing client capabilities")}
+ if !caps.is_object()||!unique(caps){return err(id,-32602,"Invalid client capabilities")}
+ if field(meta,"io.modelcontextprotocol/clientInfo") is .Some(info){
+  if !info.is_object()||!unique(info)||string_field(info,"name").is_none()||string_field(info,"version").is_none(){return err(id,-32602,"Invalid client info")}
+ }
+ if method=="ping"{return modern_result(id,"")}
+ if method=="tools/list"{
+  if field(p,"cursor").is_some(){return err(id,-32602,"Invalid or unsupported cursor")}
+  let list:Option<std.json.Value>=try{.Some(std.json.Value.parse(TOOL_LIST)?)}catch{std.json.Bad{..}=>.None}
+  let .Some(value)=list else{return err(id,-32603,"Internal error")}
+  let .Some(tools)=field(value,"tools") else{return err(id,-32603,"Internal error")}
+  let encoded=tools.encode()
+  return modern_result(id,",\"tools\":$encoded,\"ttlMs\":0,\"cacheScope\":\"private\"")
+ }
+ if method=="tools/call"{
+  if string_field(p,"name")!=.Some("secret.status"){return err(id,-32602,"Unknown or disabled tool")}
+  if field(p,"requestState").is_some()||field(p,"inputResponses").is_some(){return err(id,-32602,"No pending input or state")}
+  if field(p,"arguments") is .Some(args){if !args.is_object()||!unique(args)||args.len()!=0{return err(id,-32602,"secret.status takes no arguments")}}
+  let content=std.json.encode(STATUS)
+  return modern_result(id,",\"content\":[{\"type\":\"text\",\"text\":$content}],\"isError\":false")
+ }
+ err(id,-32601,"Method not found")
+}
 /// Return None for valid one-way notifications; all other frames receive a JSON-RPC response.
-/// A legacy client must initialize before any tools call. No modern revision claimed.
+/// Legacy requires initialize; modern validates each request independently.
 pub fn dispatch(raw:[u8],mut stage:u8)->Option<str>{
  if raw.len()>MAX_LINE{return .Some(err("null",-32600,"Request too large"))}
  let parsed:Option<std.json.Value>=try{.Some(std.json.decode_value_bytes(raw,16)?)}catch{std.json.Bad{..}=>.None}
@@ -37,6 +73,16 @@ pub fn dispatch(raw:[u8],mut stage:u8)->Option<str>{
  let .Some(id)=rid else{return .None}
  if !id.is_str()&&id.as_i64().is_none()&&id.as_u64().is_none(){return .Some(err("null",-32600,"Invalid request id"))}
  let id_text=id.encode()
+ if method=="server/discover"{
+  if field(req,"params") is .Some(p){if !p.is_object()||!unique(p){return .Some(err(id_text,-32602,"Invalid discovery parameters"))}}
+  return .Some(ok(id_text,DISCOVER))
+ }
+ if field(req,"params") is .Some(p){
+  if field(p,"_meta") is .Some(meta){
+   // Modern is selected by per-request version/capabilities metadata, not identity.
+   if field(meta,"io.modelcontextprotocol/protocolVersion").is_some()||field(meta,"io.modelcontextprotocol/clientCapabilities").is_some()||field(meta,"io.modelcontextprotocol/clientInfo").is_some()||stage==0{return .Some(modern(method,id_text,p,meta))}
+  }
+ }
  if method=="initialize"{
   if stage!=0{return .Some(err(id_text,-32600,"Already initialized"))}
   let .Some(params)=field(req,"params") else{return .Some(err(id_text,-32602,"Missing initialization parameters"))}
@@ -44,9 +90,8 @@ pub fn dispatch(raw:[u8],mut stage:u8)->Option<str>{
   stage=1
   return .Some(ok(id_text,INIT))
  }
- if method=="server/discover"{return .Some(err(id_text,-32601,"Modern MCP discovery not implemented; use legacy initialize"))}
- if method=="ping"{return .Some(ok(id_text,"{}"))}
- if stage!=2{return .Some(err(id_text,-32002,"Initialize and send initialized notification first"))}
+ if method=="ping"&&stage!=0{return .Some(ok(id_text,"{}"))}
+ if stage!=2{return .Some(err(id_text,-32602,"Initialize legacy client or include modern request metadata"))}
  if method=="tools/list"{
   if field(req,"params") is .Some(p){
    if !p.is_object()||!unique(p)||field(p,"cursor").is_some(){return .Some(err(id_text,-32602,"Invalid or unsupported cursor"))}

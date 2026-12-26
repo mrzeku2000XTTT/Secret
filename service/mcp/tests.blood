@@ -3,7 +3,7 @@ priv fn call(s:str,mut state:u8)->Option<str>{dispatch(std.bytes.of_str(s),mut s
 test "readiness and disabled write before and after initialization" {
  let state:u8=0
  let .Some(pre)=call("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}",mut state) else{assert false;return}
- assert pre.contains("-32002")
+ assert pre.contains("-32602")
  let .Some(init)=call("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"test\",\"version\":\"1\"}}}",mut state) else{assert false;return}
  assert init.contains("2025-11-25")
  assert state==1
@@ -26,6 +26,22 @@ test "malformed requests cannot change capability readiness" {
  assert duplicate.contains("-32600")
  assert state==0
  let .Some(modern)=call("{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"server/discover\"}",mut state) else{assert false;return}
- assert modern.contains("-32601")
+ assert modern.contains("2026-07-28")
+ assert state==0
+}
+
+test "modern per-request metadata independent of legacy initialization" {
+ let state:u8=0
+ let .Some(d)=call("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"server/discover\"}",mut state) else{assert false;return}
+ assert d.contains("supportedVersions")
+ assert d.contains("ttlMs")
+ assert state==0
+ let .Some(r)=call("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{}}}}",mut state) else{assert false;return}
+ assert r.contains("secret.status")&&r.contains("cacheScope")
+ assert state==0
+ let .Some(bad)=call("{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/list\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"}}}",mut state) else{assert false;return}
+ assert bad.contains("-32602")
+ let .Some(ver)=call("{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/list\",\"params\":{\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"1900-01-01\",\"io.modelcontextprotocol/clientCapabilities\":{}}}}",mut state) else{assert false;return}
+ assert ver.contains("-32022")&&ver.contains("1900-01-01")
  assert state==0
 }

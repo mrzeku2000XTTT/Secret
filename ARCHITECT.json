@@ -146,16 +146,17 @@
     "contract": "docs/workspace-app-contract.md",
     "status": "interactive demo hosted; no actual API or MCP connection",
     "design": "Gold-and-black Eye of Ra brand supplied by owner, premium operations dashboard, assignment queue, activity, agents, receipts, connection and settings views",
-    "separation": "Ivy continues security/delivery PR independently. Grok continues node proof work. No live services, real customer data or credentials yet."
+    "separation": "Ivy continues security/delivery PR independently. Grok continues node proof work. No live services, real customer data or credentials yet.",
+    "tests": "21 browserless state and mock-label interaction checks; visual QA not completed"
   },
   "native_mcp_readiness": {
     "path": "service/mcp/README.md",
-    "revision": "2025-11-25 legacy stdio only",
+    "revision": "dual-era 2025-11-25 legacy and 2026-07-28 per-request discovery + metadata, stdio",
     "tool": "secret.status",
-    "native_subprocess": "18/18",
-    "vm": "2/2",
-    "native": "2/2",
-    "status": "real local subprocess; no installed client, no actual identity/delivery, no modern protocol or live Kaspa",
-    "next": "Modern 2026-07-28 stdio compatibility and authorized connection smoke test after identity/delivery; do not expose messaging tools before their access controls."
+    "native_subprocess": "31/31",
+    "vm": "3/3",
+    "native": "3/3",
+    "status": "real native local subprocess, both revision status-only; no external client connected, no actual identity/delivery or live Kaspa",
+    "next": "Connect vetted authenticated identity/delivery service through scope-checked tools and real client only with owner approval; no writes to private data or settlement yet."
   }
 }
