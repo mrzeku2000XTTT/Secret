@@ -1,1 +1,1 @@
-Workspace { members:["mcp","http"],toolchain:"0.0.22" }
+Workspace { members:["mcp","http","receipts"],toolchain:"0.0.22" }

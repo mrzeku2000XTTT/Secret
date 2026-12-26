@@ -1,0 +1,80 @@
+namespace secret.receipts
+/// Pure private receipt-commitment batching. No signature verification or anchor authority.
+pub const MAX_RECEIPTS:u64=1024
+@derive(Eq)
+pub struct ReceiptInput{pub commitment:[u8;32],pub signature:[u8;64],pub salt:[u8;32]}
+pub struct Batch{priv domain_id:[u8;32],priv leaves:Vec<[u8;32]>,priv root:[u8;32]}
+pub struct Proof{pub count:u64,pub index:u64,pub siblings:Vec<[u8;32]>}
+pub fn receipt_leaf(domain_id:[u8;32],x:ReceiptInput)->[u8;32]{
+ let b=std.bytes.Bytes.new()
+ b.push_str("SECRET_BATCH_LEAF_V1")
+ b.push_bytes(domain_id);b.push_bytes(x.commitment);b.push_bytes(x.signature);b.push_bytes(x.salt)
+ std.crypto.sha256(b.view_of())
+}
+priv fn pair(a:[u8;32],b:[u8;32])->[u8;32]{
+ let raw=std.bytes.Bytes.new()
+ raw.push_str("SECRET_BATCH_NODE_V1")
+ raw.push_bytes(a);raw.push_bytes(b)
+ std.crypto.sha256(raw.view_of())
+}
+priv fn wrap(domain_id:[u8;32],count:u64,top:[u8;32])->[u8;32]{
+ let raw=std.bytes.Bytes.new()
+ raw.push_str("SECRET_BATCH_ROOT_V1")
+ raw.push_bytes(domain_id);raw.push_u64_le(count);raw.push_bytes(top)
+ std.crypto.sha256(raw.view_of())
+}
+priv fn next_level(xs:[[u8;32]])->Vec<[u8;32]>{
+ let ys:Vec<[u8;32]>=[]
+ let i:u64=0
+ while i<xs.len(){
+  if i+1<xs.len(){ys.push(pair(xs[i],xs[i+1]))}else{ys.push(xs[i])}
+  i=i+2
+ }
+ ys
+}
+priv fn zero(a:[u8])->bool{for b in a{if b!=0{return false}};true}
+pub fn build(domain_id:[u8;32],xs:[ReceiptInput])->Option<Batch>{
+ if xs.len()==0||xs.len()>MAX_RECEIPTS||zero(domain_id){return .None}
+ let leaves:Vec<[u8;32]>=[]
+ let commitments:Map<str,bool>=Map.new()
+ let salts:Map<str,bool>=Map.new()
+ for i in 0..xs.len(){
+  let x=xs[i].clone()
+  if zero(x.commitment)||zero(x.signature)||zero(x.salt){return .None}
+  let ck=std.enc.hex_32(x.commitment);let sk=std.enc.hex_32(x.salt)
+  if commitments.lookup(ck).is_some()||salts.lookup(sk).is_some(){return .None}
+  commitments.insert_str_view(ck,true);salts.insert_str_view(sk,true)
+  leaves.push(receipt_leaf(domain_id,x))
+ }
+ let level=leaves.clone()
+ while level.len()>1{level=next_level(level)}
+ .Some(Batch{domain_id:domain_id,leaves:move leaves,root:wrap(domain_id,xs.len(),level[0])})
+}
+pub fn root(b:Batch)->[u8;32]{b.root}
+pub fn count(b:Batch)->u64{b.leaves.len()}
+pub fn prove(b:Batch,index:u64)->Option<Proof>{
+ if index>=b.leaves.len(){return .None}
+ let level=b.leaves.clone();let pos=index
+ let siblings:Vec<[u8;32]>=[]
+ while level.len()>1{
+  if pos%2==1{siblings.push(level[pos-1])}
+  else if pos+1<level.len(){siblings.push(level[pos+1])}
+  pos=pos/2;level=next_level(level)
+ }
+ .Some(Proof{count:b.leaves.len(),index:index,siblings:move siblings})
+}
+/// Membership only. This never proves authenticity, work correctness, or Kaspa confirmation.
+pub fn verify(domain_id:[u8;32],expected_root:[u8;32],x:ReceiptInput,p:Proof)->bool{
+ if p.count==0||p.count>MAX_RECEIPTS||p.index>=p.count||p.siblings.len()>10||zero(domain_id)||zero(x.commitment)||zero(x.signature)||zero(x.salt){return false}
+ let n=p.count;let pos=p.index;let used:u64=0
+ let current=receipt_leaf(domain_id,x)
+ while n>1{
+  if pos%2==1{
+   if used>=p.siblings.len(){return false};current=pair(p.siblings[used],current);used=used+1
+  }else if pos+1<n{
+   if used>=p.siblings.len(){return false};current=pair(current,p.siblings[used]);used=used+1
+  }
+  pos=pos/2;n=(n+1)/2
+ }
+ used==p.siblings.len()&&wrap(domain_id,p.count,current)==expected_root
+}

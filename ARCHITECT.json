@@ -170,5 +170,21 @@
     "ui_browserless": "25/25",
     "status": "Read-only native local full-stack readiness; no live identity/delivery/auth, no web deployment of native backend yet",
     "security": "Explicit local launch, loopback ephemeral, whitelist public assets and read-only path, bounded requests, host/origin/credential/POST refusal."
+  },
+  "receipt_batch_v1": {
+    "source": "service/receipts/README.md",
+    "status": "pure native membership verified; not signed-receipt authenticity or live anchor",
+    "independent_roots": [
+      1,
+      2,
+      3,
+      9,
+      100,
+      1000,
+      1024
+    ],
+    "native": "5/5",
+    "vm": "4 small groups; 1000/1024 refused VM 64MiB cap",
+    "next": "Integrate only verified signed receipts with independently vetted secret identity and authorization service. Future Kaspa anchor adapter stays mock and no signer."
   }
 }
