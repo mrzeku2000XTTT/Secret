@@ -1,0 +1,58 @@
+namespace secret.taskwire
+/// Synthetic native wire laboratory only: the known fixture key is public.
+/// No current task execution or production identity can be issued by this command.
+priv fn fixture_key()->[u8;32]{std.crypto.sha256(std.bytes.of_str("SECRET-TYPED-WIRE-PUBLIC-PAIR-V1"))}
+priv fn fixture_seed()->[u8;32]{std.crypto.sha256(std.bytes.of_str("SECRET-TYPED-WIRE-PUBLIC-SENDER-V1"))}
+priv fn metadata(tag:u8)->secret.wire.Metadata{
+ secret.wire.Metadata{workspace:Vec.filled(16,81u8),task:Vec.filled(16,101u8),message:Vec.filled(16,128u8+tag),sender:Vec.filled(16,1u8),recipient:Vec.filled(16,2u8),correlation:Vec.filled(16,if tag==1{0u8}else{127u8}),sequence:tag.to_u64(),expiry:2000,kind:tag}
+}
+priv fn tag_arg(t:str)->Option<u8>{
+ if t.len()!=1||t.byte(0)<49||t.byte(0)>55{return .None}
+ .Some(t.byte(0)-48)
+}
+priv fn canonical_tag(raw:[u8],tag:u8)->bool{
+ if raw.len()<9||raw[8]!=tag{return false}
+ secret.tasks.decode(raw).is_some()
+}
+priv fn same(a:secret.wire.Metadata,b:secret.wire.Metadata)->bool{
+ a.workspace==b.workspace&&a.task==b.task&&a.message==b.message&&a.sender==b.sender&&a.recipient==b.recipient&&a.correlation==b.correlation&&a.sequence==b.sequence&&a.expiry==b.expiry&&a.kind==b.kind
+}
+priv fn encode_frame(raw:[u8],tag:u8)->Option<Vec<u8>> needs{secret.crypto.Sodium}{
+ if !canonical_tag(raw,tag){return .None}
+ let .Ok(id)=secret.crypto.fixture_identity(fixture_seed()) else{return .None}
+ let sk=secret.crypto.synthetic_secret_key(id)
+ let .Ok(n)=secret.crypto.random_nonce() else{return .None}
+ let m=metadata(tag)
+ let .Ok(h)=secret.wire.header(m,n,raw.len()) else{return .None}
+ let .Ok(sealed)=secret.crypto.seal(fixture_key(),sk,n,h,raw) else{return .None}
+ let .Ok(wire)=secret.wire.assemble(m,n,sealed.ciphertext,sealed.signature) else{return .None}
+ .Some(wire)
+}
+priv fn decode_frame(raw:[u8],tag:u8)->Option<[u8;32]> needs{secret.crypto.Sodium}{
+ let .Ok(e)=secret.wire.parse(raw) else{return .None}
+ if !same(secret.wire.metadata(e),metadata(tag)){return .None}
+ let .Ok(id)=secret.crypto.fixture_identity(fixture_seed()) else{return .None}
+ let pk=secret.crypto.public_key(id)
+ let .Ok(a)=secret.crypto.open(fixture_key(),pk,secret.wire.nonce(e),secret.wire.aad(e),secret.wire.ciphertext(e),secret.wire.signature(e)) else{return .None}
+ let plain=secret.crypto.plaintext(a)
+ if !canonical_tag(plain,tag){return .None}
+ let .Some(p)=secret.tasks.decode(plain) else{return .None}
+ secret.tasks.payload_digest(p)
+}
+priv fn run()->u8 needs{std.sys.Stdio,std.sys.Env,secret.crypto.Sodium}{
+ if std.sys.Env.arg(0)!=.Some("--synthetic-typed-wire")||std.sys.Env.arg(3).is_some(){return 2}
+ let .Some(mode)=std.sys.Env.arg(1) else{return 2};let .Some(t)=std.sys.Env.arg(2) else{return 2}
+ let .Some(tag)=tag_arg(t) else{return 2}
+ try{
+  let raw=std.sys.Stdio.read_all_bytes(8192)?
+  if mode=="seal"{
+   let .Some(out)=encode_frame(raw.view_of(),tag) else{return 2}
+   std.sys.Stdio.write_out(out)?
+  }else if mode=="open"{
+   let .Some(out)=decode_frame(raw.view_of(),tag) else{return 2}
+   std.sys.Stdio.write_out(std.bytes.of_str(std.enc.hex_32(out)))?
+  }else{return 2}
+  0
+ }catch{std.sys.IoError{..}=>1}
+}
+pub fn main()->u8{provide{std.sys.Host,secret.crypto.Sodium}{run()}}

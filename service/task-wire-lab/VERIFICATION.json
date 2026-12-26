@@ -1,0 +1,19 @@
+{
+  "scope": "isolated generic encrypted wire; synthetic public key only",
+  "compiler": "Blood 0.0.22",
+  "check": "pass",
+  "lint_findings": 0,
+  "native_binary_sha256": "e5c0167cf8df45c3d03bcd37a8bbf84312d281dac1f54a940c1b3e6c91a11171",
+  "pinned_ivy_dependencies": 5,
+  "ivy_head": "aa10288afe323b7976c13b4a12cc111e186a80e1",
+  "typed_message_kinds": 7,
+  "native_agent_wire_calls": 42,
+  "native_relay_connections": 14,
+  "checks": 113,
+  "fresh_unique_nonces": 7,
+  "tamper_refused": true,
+  "actual_tasks_applied": false,
+  "production_auth": false,
+  "external_network": false,
+  "anchor_confirmed": false
+}

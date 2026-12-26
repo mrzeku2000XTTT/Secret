@@ -215,7 +215,7 @@
     "next": [
       {
         "id": "SECRET-IVY-004",
-        "scope": "Integrate checked identity/time and durable endpoint state behind scoped local /v1 and MCP read/write task tools. Use dot's existing service/http and service/mcp interface; no duplicate router or UI. Establish capability-bound authenticated caller, cross-workspace denial, idempotency and read-only status boundary on synthetic participants. Real provider connection only after separate authorization. Use existing service/tasks canonical payload codec for general task data; authorization is independent."
+        "scope": "Integrate checked identity/time and durable endpoint state behind scoped local /v1 and MCP read/write task tools. Use dot's existing service/http and service/mcp interface; no duplicate router or UI. Establish capability-bound authenticated caller, cross-workspace denial, idempotency and read-only status boundary on synthetic participants. Real provider connection only after separate authorization. Use existing service/tasks canonical payload codec for general task data; authorization is independent. Read service/task-wire-lab/README.md for independently verified generic encrypted wire proof and preserve the actual authorization boundary."
       },
       {
         "id": "SECRET-IVY-005",
@@ -266,5 +266,16 @@
     ],
     "scope": "requests only; signed verified agent context and durable state decide actual effects",
     "next": "Integrate through independently authenticated envelope after Ivy separate endpoint work; retain original V2 synthetic fixture format as reference, no duplicate crypto."
+  },
+  "typed_task_wire_lab": {
+    "source": "service/task-wire-lab/README.md",
+    "scope": "real native generic encrypted wire using five source-pinned Ivy PR2 deps and tested relay; fixture keys only",
+    "kinds": 7,
+    "actual_process_calls": 42,
+    "relay_connections": 14,
+    "checks": 113,
+    "unique_random_nonces": 7,
+    "status": "wire AEAD+signature/typed payload digest verified, tamper refused; no actual permission, replay state, task effects or external connection",
+    "next": "Ivy 003/004 authenticate and bind general task events to independent role state and actual scope grants, reuse this proof; do not duplicate crypto and retain durable replay tests."
   }
 }
