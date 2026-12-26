@@ -1,6 +1,6 @@
 {
   "project": "Secret",
-  "status": "design and local prototype planning",
+  "status": "M1/M2 bounded local synthetic prototype independently reproduced on draft PR; not full M2 acceptance or integrated main",
   "version": "0.0.1-design",
   "owner": "Zeku",
   "architect": "dot",
@@ -25,16 +25,34 @@
   ],
   "assignments": [
     {
+      "id": "SECRET-IVY-002",
+      "owner": "Ivy",
+      "status": "assigned",
+      "scope": "Native local trusted-time and identity lifecycle, fail-closed dynamic revocation, followed by durable outbox/inbox recovery; separate code from fixed synthetic demo and node. Use independent subagents for nonoverlapping implementation and review.",
+      "read_first": [
+        "docs/reviews/ivy-pr1.md",
+        "docs/threat-model.md",
+        "docs/protocol.md",
+        "docs/dogfood.md",
+        "docs/acceptance.md",
+        "REPORTING.md"
+      ],
+      "deliverable": "Separate PR or branch extension against reviewed exact PR1 head with immutable code/tests. Test injectable lab clock vs verified runtime clock, clock rollback/expiry, workspace-scoped key revocation, identity key rotation, no revoked/missing identity accepts, pre/post-crash durable outbox retry and duplicate receipt, write rollback, symlink/path ownership and concurrent-writer refusal; no external adapters, real keys or funds. Use explicit synthetic keys only, no crypto fallbacks. Report scope and evidence."
+    },
+    {
       "id": "SECRET-IVY-001",
       "owner": "Ivy",
-      "status": "proposed; awaiting acknowledgment",
+      "status": "reviewed_bounded_native_pass_unmerged",
       "scope": "Research Blood-native identity and authenticated encryption; design and implement a bounded local prototype envelope/agent adapter only when reviewed. Identify existing compatible audited libraries and test vectors.",
       "read_first": [
         "docs/protocol.md",
         "docs/threat-model.md",
         "docs/acceptance.md"
       ],
-      "deliverable": "Own branch and PR with pinned base, source, deterministic fixtures, negative tests, benchmark, no external integrations or live payments."
+      "deliverable": "Own branch and PR with pinned base, source, deterministic fixtures, negative tests, benchmark, no external integrations or live payments.",
+      "pull_request": "https://github.com/mrzeku2000XTTT/Secret/pull/1",
+      "head_sha": "eefb4d84dab8d7547663de519887cadc917b8cfa",
+      "review": "docs/reviews/ivy-pr1.md"
     },
     {
       "id": "SECRET-ARCH-001",
@@ -77,5 +95,20 @@
     "pilot": "local isolated three independent Blood process agents; then real dot/Ivy/Grok/subagent adapters only where authorized and available",
     "covenants": "research a narrow receipt-based conditional settlement with bounded authorization and independently verified network rules; no actual funds, signing or current authority initially",
     "read": "docs/dogfood.md"
+  },
+  "verified_prototype": {
+    "pr": 1,
+    "head": "eefb4d84dab8d7547663de519887cadc917b8cfa",
+    "independent_native_binary_sha256": "e34d0e7abf071318a8d1680413da89bd441f882f33c3ef92bd902e4ddec748c9",
+    "crypto_native": "6/6",
+    "negative_controls": "15/15",
+    "process_calls": 22,
+    "encrypted_messages": 8,
+    "physical_ledger_entries": 16,
+    "offchain_signed_receipts": 2,
+    "scan_files": 12,
+    "synthetic_token_hits": 0,
+    "live_network": false,
+    "anchor_confirmed": false
   }
 }
