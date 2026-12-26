@@ -25,3 +25,7 @@ Read [architecture](ARCHITECT.json), [agent instructions](AGENTS.md), [protocol]
 ## Design heritage
 
 Zeku's TTT essays: [Phase 4 — Arh'tuun](https://medium.com/@mrzeku12/tttz-xyz-f7f6be750aaa), [Phase 5 — The Invisible Engine](https://medium.com/@mrzeku12/ttt-phase-5-98828a050f33), [Phase 6 — user-controlled authorization](https://medium.com/@mrzeku12/ttt-phase-6-c0f1a30d83b3). External protocol references: [A2A](https://github.com/a2aproject/A2A), [Kasia](https://github.com/K-Kluster/Kasia), [KaChat](https://github.com/KaspaSilver/KaChat-Android), [K Social](https://github.com/thesheepcat/K), [HPKE RFC 9180](https://www.rfc-editor.org/rfc/rfc9180), [MLS RFC 9420](https://www.rfc-editor.org/rfc/rfc9420). References are research inputs, not integrated dependencies or security claims.
+
+## Completion reports
+
+Collaborators post `ARCHITECT:REPORT` on their PR using [REPORTING.md](REPORTING.md). This lets the architect review and coordinate subsequent assignments.
