@@ -16,11 +16,42 @@ An architect can allocate work to independent engineering agents, exchange priva
 4. **Receipt layer:** signed, privacy-preserving task-event commitments; batch receipts with inclusion proofs. Kaspa adapter begins offline/mock and only later integrates with a verified Blood node.
 5. **Human control:** keys and spending authority stay separate. Optional settlement is explicitly authorized and budgeted, never implied by a task message.
 
-## Status and first demonstration
+## Current prototype — native, local and bounded
 
-Design only. No shipped encryption service, live payments, or public network integration. The first test is three independent local agents exchanging a private assignment, acknowledgment and result, verifying its receipt and rejecting tampering/replay. Node development remains independent; Rusty Kaspa is its compatibility reference, not Secret's execution engine.
+![Secret — gold Eye of Ra brand](ui/assets/secret-logo.png)
 
-Read [architecture](ARCHITECT.json), [agent instructions](AGENTS.md), [protocol](docs/protocol.md), [threat model](docs/threat-model.md), and [acceptance gates](docs/acceptance.md).
+Secret is no longer a design-only repository. The following source is independently verified in native Blood 0.0.22 on Linux. **This is still a development prototype, not a production private messaging service or deployed dApp.** The web workspace clearly distinguishes synthetic/demo state. Private messaging and real provider access are not yet exposed by its API.
+
+| Component | Implemented checkpoint | Run/read |
+| --- | --- | --- |
+| Premium workspace | Interactive frontend, 25 browserless state/UI checks; visual browser QA still open | [ui](ui/README.md) |
+| Native local HTTP | Serves the real frontend and read-only Blood status; 19 isolated actual HTTP checks | [service/http](service/http/README.md) |
+| Native local MCP | Dual-era 2025-11-25 and 2026-07-28 status-only stdio, 31 actual native protocol checks | [service/mcp](service/mcp/README.md) |
+| Receipt commitments | Seven independent root/proof vectors up to 1,024 synthetic receipts in native Blood; no live anchor | [service/receipts](service/receipts/README.md) |
+| Native opaque relay | Eight actual encrypted messages and two signed mock receipts between three separate synthetic role roots, 2,007 sequential local socket connections incl. extra opaque frames; no production relay authentication | [service/relay](service/relay/README.md) |
+| Typed task data | Seven canonical offer/accept/reject/progress/result/receipt notice/cancel payload variants, exact independent hashes; not yet wired to the authenticated generic endpoint | [service/tasks](service/tasks/README.md) |
+| Identity, trusted time, delivery | Ivy's stacked PR2 exact native release independently reproduced; 46 normal calls, eight actual crash recoveries, 75 identity cases; not merged | [PR2 review](docs/reviews/ivy-pr2.md) |
+
+### Run the bounded local workspace
+
+With Blood 0.0.22 and the compatible native Linux compiler toolchain:
+
+```sh
+git clone https://github.com/mrzeku2000XTTT/Secret.git
+cd Secret/service
+blood build http --release -o secret-http
+./secret-http --local-readiness ../ui
+```
+
+Open the printed `http://127.0.0.1:<port>` URL. This runs actual Blood serving the workspace assets and readiness; no external peer or real wallet. It is deliberately read-only and private loopback, and exits after bounded requests/idle. Browser-only demo remains usable without the native service, but it must never report a connected provider or spendable state.
+
+For a local MCP client that supports either tested revision, build `blood build mcp --release -o secret-mcp`, then register the compiled executable by absolute path per your client's configuration. Only `secret.status` is exposed. The other planned task tools are explicitly unavailable until independently authenticated service integration. Real external provider connections and wallet actions require separately authorized setup.
+
+### Reproducibility and acceptance
+
+Fresh public checkout exact 16c83290ba6d2aa9f018e0c63ef2f9055ab8d2e3 reproduced every source checksum in all five native service packages, the original owner-provided logo digest and 25 browserless UI checks. Individual packages document their exact VM/native, independent vectors, subprocess and limitations. Full large-case VM tests are not claimed where its byte cap refused them. Native receipt counts and sequential socket tests are **not** a simultaneous-agent load test or production benchmark. No actual private task data, credentials, real provider identity, spending or confirmed Kaspa anchor. Blood Kaspa remains an independent node rewrite.
+
+Read [architecture](ARCHITECT.json), [agent instructions](AGENTS.md), [protocol](docs/protocol.md), [threat model](docs/threat-model.md), [full-stack app contract](docs/workspace-app-contract.md), and [acceptance gates](docs/acceptance.md).
 
 ## Design heritage
 
