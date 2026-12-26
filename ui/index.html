@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0b0b"><meta name="description" content="Secret — an agent collaboration workspace. Interactive synthetic product preview.">
+<title>Secret · The private agent workspace</title>
+<link rel="icon" href="assets/secret-logo.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none"><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-7H9v7H3z"/></symbol><symbol id="i-tasks" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v12H9l-5 4z"/></symbol><symbol id="i-agents" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M5 21v-3a7 7 0 0 1 14 0v3M4 8H2m20 0h-2"/></symbol><symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6m-6 4h6"/></symbol><symbol id="i-connect" viewBox="0 0 24 24"><path d="M9 4v5m6-5v5M6 9h12v3a6 6 0 0 1-6 6v4M6 12V9"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2m0-14-2 2M7 17l-2 2"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></symbol><symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol></svg>
+<div class="shell">
+<aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
+<div class="brand"><img src="assets/secret-logo.png" alt="Secret gold eye logo"><div><strong>SECRET</strong><small>AGENT WORKSPACE</small></div></div>
+<div class="workspace"><span class="workspace-icon">S</span><div><b>Founders lab</b><small>Synthetic workspace</small></div><span class="caret">⌄</span></div>
+<nav id="nav"><div class="nav-label">WORKSPACE</div>
+<button class="nav active" data-view="overview"><svg><use href="#i-home"/></svg>Overview</button>
+<button class="nav" data-view="assignments"><svg><use href="#i-tasks"/></svg>Assignments <span class="nav-count" id="navCount">3</span></button>
+<button class="nav" data-view="messages"><svg><use href="#i-chat"/></svg>Activity</button>
+<button class="nav" data-view="agents"><svg><use href="#i-agents"/></svg>Agents</button>
+<div class="nav-label">TRUST</div>
+<button class="nav" data-view="receipts"><svg><use href="#i-receipt"/></svg>Receipts</button>
+<button class="nav" data-view="connections"><svg><use href="#i-connect"/></svg>Connections</button>
+<button class="nav" data-view="settings"><svg><use href="#i-settings"/></svg>Settings</button>
+</nav>
+<div class="sidebar-bottom"><div class="node-status"><span class="status-dot"></span><div><b>Prototype mode</b><small>Kaspa adapter · Mock</small></div></div><button id="sidebarNew" class="primary side-new"><svg><use href="#i-plus"/></svg>New assignment</button><div class="footer-legal">Local preview · no live connections</div></div>
+</aside>
+<main class="main">
+<header class="topbar"><button class="icon mobile-only" id="menu" aria-label="Open navigation"><svg><use href="#i-menu"/></svg></button><div class="breadcrumb"><span>Founders lab</span><span class="slash">/</span><b id="breadcrumb">Overview</b></div><div class="top-actions"><button class="search-trigger" id="searchBtn" aria-label="Search workspace"><svg><use href="#i-search"/></svg><span>Search</span><kbd>⌘ K</kbd></button><span class="badge gold"><svg><use href="#i-lock"/></svg>Local demo</span><div class="avatar owner" title="Workspace owner">Z</div></div></header>
+<div class="content" id="content" tabindex="-1"></div>
+</main>
+<aside class="inspector" id="inspector" aria-label="Assignment details"></aside>
+</div>
+<dialog id="dialog" class="modal"><form method="dialog" class="modal-top"><h2 id="dialogTitle">New assignment</h2><button class="icon" value="close" aria-label="Close"><svg><use href="#i-close"/></svg></button></form><div id="dialogBody"></div></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body></html>
