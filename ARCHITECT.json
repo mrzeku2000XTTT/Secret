@@ -13,7 +13,8 @@
     "docs/protocol.md",
     "docs/threat-model.md",
     "docs/acceptance.md",
-    "REPORTING.md"
+    "REPORTING.md",
+    "docs/workspace-app-contract.md"
   ],
   "principles": [
     "Blood-native implementation",
@@ -35,7 +36,8 @@
         "docs/protocol.md",
         "docs/dogfood.md",
         "docs/acceptance.md",
-        "REPORTING.md"
+        "REPORTING.md",
+        "docs/workspace-app-contract.md"
       ],
       "deliverable": "Separate PR or branch extension against reviewed exact PR1 head with immutable code/tests. Test injectable lab clock vs verified runtime clock, clock rollback/expiry, workspace-scoped key revocation, identity key rotation, no revoked/missing identity accepts, pre/post-crash durable outbox retry and duplicate receipt, write rollback, symlink/path ownership and concurrent-writer refusal; no external adapters, real keys or funds. Use explicit synthetic keys only, no crypto fallbacks. Report scope and evidence."
     },
@@ -61,10 +63,21 @@
       "scope": "Protocol boundaries, wire schema, receipt model, Kaspa adapter contract, independent review and integration test design."
     },
     {
-      "id": "BK-GROK-001",
+      "id": "BK-GROK-002",
       "owner": "Grok Build",
       "status": "separate node assignment",
       "scope": "Follow BLOOD-KASPA's latest ARCHITECT.json. Do not duplicate Secret work or merge branches without review."
+    },
+    {
+      "id": "SECRET-APP-001",
+      "owner": "dot",
+      "status": "frontend_source_and_hosted_preview",
+      "scope": "Premium gold-and-black workspace using owner-supplied logo; separately connect scoped Blood-native service and MCP adapter after identity/delivery gates.",
+      "owned_paths": [
+        "ui/",
+        "docs/workspace-app-contract.md"
+      ],
+      "deliverable": "Hosted frontend, local UI state test, versioned backend boundary, then real authenticated persistent service; retain mock labeling until independently verified."
     }
   ],
   "coordination": {
@@ -125,5 +138,13 @@
       "SECRET-COVENANT-007 separate conditional settlement research/testnet only after authority and security gates"
     ],
     "policy": "These are proposed sequential/parallel work packages; claim no active implementation beyond explicitly assigned work. Do not merge Secret into node or activate a live network, signer or funds."
+  },
+  "frontend": {
+    "source": "ui/",
+    "source_commit": "d2bb68b33b75a2613eab7fb568da709c48eef2f7",
+    "contract": "docs/workspace-app-contract.md",
+    "status": "interactive demo hosted; no actual API or MCP connection",
+    "design": "Gold-and-black Eye of Ra brand supplied by owner, premium operations dashboard, assignment queue, activity, agents, receipts, connection and settings views",
+    "separation": "Ivy continues security/delivery PR independently. Grok continues node proof work. No live services, real customer data or credentials yet."
   }
 }
