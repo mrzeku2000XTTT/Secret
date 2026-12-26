@@ -37,7 +37,8 @@
         "service/receipts/README.md",
         "docs/integration-blueprint.md",
         "REPORTING.md",
-        "service/tasks/README.md"
+        "service/tasks/README.md",
+        "service/receipt-wire-lab/README.md"
       ],
       "deliverable": "New source-only PR under distinct owned paths, using exact reviewed PR2 head. Verify independently provisioned synthetic identities and separate private state roots, authenticated signed registry updates and explicit revocation/rotation distribution, stale/missing registry and revoked payload refusal, crash and repeat delivery without task effect duplication, prove status never deletes/unlinks (including .secret.pending) or document separate explicit recovery. No actual provider, real wallet, funds, or use of deterministic fixtures for production; no merge. ARCHITECT:REPORT with exact base/head and tests."
     },
@@ -277,5 +278,16 @@
     "unique_random_nonces": 7,
     "status": "wire AEAD+signature/typed payload digest verified, tamper refused; no actual permission, replay state, task effects or external connection",
     "next": "Ivy 003/004 authenticate and bind general task events to independent role state and actual scope grants, reuse this proof; do not duplicate crypto and retain durable replay tests."
+  },
+  "signed_receipt_wire_lab": {
+    "path": "service/receipt-wire-lab",
+    "verified_signed_synthetic_receipts": 2,
+    "verified_membership_proofs": 2,
+    "native_participant_calls": 23,
+    "native_receipt_wire_processes": 6,
+    "independent_root_match": true,
+    "negative_controls": 5,
+    "confirmed_anchor": false,
+    "production_authorization": false
   }
 }

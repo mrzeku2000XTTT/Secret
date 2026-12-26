@@ -1,0 +1,76 @@
+namespace secret.receiptwire
+/// Bounded synthetic receipt verification and batch membership; no external anchor or task state.
+priv fn key(s:u8,r:u8)->[u8;32]{
+ let b=std.bytes.Bytes.new();b.push_str("SECRET-IVY002-PUBLIC-PAIR-FIXTURE");b.push_byte(s);b.push_byte(r);b.push_u64_le(1);b.push_u64_le(1);std.crypto.sha256(b.view_of())
+}
+priv fn seed(r:u8)->[u8;32]{
+ let b=std.bytes.Bytes.new();b.push_str("SECRET-IVY002-PUBLIC-ED25519-FIXTURE");b.push_byte(r);b.push_u64_le(1);std.crypto.sha256(b.view_of())
+}
+priv fn role(x:[u8])->Option<u8>{
+ if x.len()!=16||x[0]<1||x[0]>3{return .None};let r=x[0];for b in x{if b!=r{return .None}};.Some(r)
+}
+priv fn signed_plain(e:secret.wire.Envelope)->Option<Vec<u8>> needs{secret.crypto.Sodium}{
+ let m=secret.wire.metadata(e)
+ let .Some(s)=role(m.sender) else{return .None};let .Some(r)=role(m.recipient) else{return .None}
+ let .Ok(id)=secret.crypto.fixture_identity(seed(s)) else{return .None}
+ let .Ok(a)=secret.crypto.open(key(s,r),secret.crypto.public_key(id),secret.wire.nonce(e),secret.wire.aad(e),secret.wire.ciphertext(e),secret.wire.signature(e)) else{return .None}
+ .Some(secret.crypto.plaintext(a))
+}
+priv fn receipt(result_wire:[u8],receipt_wire:[u8])->Option<secret.receipts.ReceiptInput> needs{secret.crypto.Sodium}{
+ let .Ok(r)=secret.wire.parse(result_wire) else{return .None}
+ let .Ok(e)=secret.wire.parse(receipt_wire) else{return .None}
+ let rmeta=secret.wire.metadata(r);let m=secret.wire.metadata(e)
+ if rmeta.kind!=5||m.kind!=6||rmeta.workspace!=m.workspace||rmeta.task!=m.task||rmeta.message!=m.correlation||rmeta.sender!=m.recipient||rmeta.recipient!=m.sender{return .None}
+ // This deliberately accepts only the two exact public synthetic V2 role/task/slot combinations.
+ let .Some(s)=role(m.sender) else{return .None};let .Some(recipient)=role(m.recipient) else{return .None}
+ let ws:Vec<u8>=Vec.filled(16,81u8)
+ if m.workspace!=ws{return .None}
+ let second=m.message==Vec.filled(16,136u8)
+ if second{
+  if s!=1||recipient!=2||m.task!=Vec.filled(16,97u8)||m.correlation!=Vec.filled(16,135u8){return .None}
+ }else{
+  if m.message!=Vec.filled(16,134u8)||s!=2||recipient!=3||m.task!=Vec.filled(16,98u8)||m.correlation!=Vec.filled(16,133u8){return .None}
+ }
+ let .Some(result_plain)=signed_plain(r) else{return .None}
+ if result_plain.len()!=40||result_plain[0..8]!=b"SECRS001"{return .None}
+ let .Some(plain)=signed_plain(e) else{return .None}
+ if plain.len()!=168||plain[0..8]!=b"SECRCP01"{return .None}
+ let result_hash=std.crypto.sha256(result_wire)
+ if plain[40..72]!=result_hash{return .None}
+ let b=std.bytes.Bytes.new();b.push_str("SECRET_RECEIPT_CANONICAL_V1");b.push_bytes(m.workspace);b.push_bytes(m.task);b.push_bytes(m.message);b.push_bytes(m.correlation);b.push_bytes(result_hash);b.push_bytes(plain[8..40]);b.push_bytes(m.sender);b.push_bytes(m.recipient)
+ let commitment=std.crypto.sha256(b.view_of())
+ if plain[72..104]!=commitment{return .None}
+ let .Ok(i)=secret.crypto.fixture_identity(seed(s)) else{return .None}
+ if !secret.crypto.verify_receipt(secret.crypto.public_key(i),commitment,plain[104..168]){return .None}
+ let sig:[u8;64]=[0u8;64];for j in 0..64{sig[j]=plain[104+j]}
+ // Test-only, domain-separated salt derivation from authenticated fixture receipt salt.
+ // Production batch uses separately sampled private 32-byte salts and approved custody.
+ let salt_b=std.bytes.Bytes.new();salt_b.push_str("SECRET_RECEIPT_WIRE_LAB_BATCH_SALT_V1");salt_b.push_bytes(plain[8..40])
+ .Some(secret.receipts.ReceiptInput{commitment:commitment,signature:sig,salt:std.crypto.sha256(salt_b.view_of())})
+}
+priv fn frame(raw:[u8],mut pos:u64)->Option<Vec<u8>>{
+ if pos>raw.len()||raw.len()-pos<4{return .None}
+ let n=raw[pos].to_u64()|(raw[pos+1].to_u64()<<8)|(raw[pos+2].to_u64()<<16)|(raw[pos+3].to_u64()<<24);pos+=4
+ if n==0||n>32768||pos>raw.len()||n>raw.len()-pos{return .None}
+ let x:Vec<u8>=[];x.push_bytes(raw[pos..pos+n]);pos+=n;.Some(x)
+}
+priv fn run()->u8 needs{std.sys.Stdio,std.sys.Env,secret.crypto.Sodium}{
+ if std.sys.Env.arg(0)!=.Some("--synthetic-signed-receipt-batch")||std.sys.Env.arg(1).is_some(){return 2}
+ try{
+  let b=std.sys.Stdio.read_all_bytes(16384)?;let raw=b.view_of()
+  let pos:u64=0
+  let .Some(r5)=frame(raw,mut pos) else{return 2};let .Some(r6)=frame(raw,mut pos) else{return 2}
+  let .Some(r7)=frame(raw,mut pos) else{return 2};let .Some(r8)=frame(raw,mut pos) else{return 2}
+  if pos!=raw.len(){return 2}
+  let .Some(a)=receipt(r5,r6) else{return 2};let .Some(c)=receipt(r7,r8) else{return 2}
+  let domain_id=std.crypto.sha256(std.bytes.of_str("SECRET-RECEIPT-WIRE-LAB-DOMAIN-V1"))
+  let .Some(batch)=secret.receipts.build(domain_id,[a.clone(),c.clone()]) else{return 2}
+  let root=secret.receipts.root(batch)
+  let .Some(pa)=secret.receipts.prove(batch,0) else{return 2};let .Some(pc)=secret.receipts.prove(batch,1) else{return 2}
+  if !secret.receipts.verify(domain_id,root,a,pa)||!secret.receipts.verify(domain_id,root,c,pc){return 2}
+  let hash=std.enc.hex_32(root)
+  std.sys.Stdio.write_out(std.bytes.of_str("{\"root\":\"$hash\",\"count\":2,\"syntheticSignedReceiptsVerified\":true,\"inclusionProofsVerified\":2,\"anchorConfirmed\":false}\n"))?
+  0
+ }catch{std.sys.IoError{..}=>1}
+}
+pub fn main()->u8{provide{std.sys.Host,secret.crypto.Sodium}{run()}}

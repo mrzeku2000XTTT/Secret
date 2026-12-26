@@ -1,0 +1,18 @@
+{
+  "scope": "isolated actual synthetic signed receipt to native membership proofs",
+  "compiler": "Blood 0.0.22",
+  "check": "pass",
+  "lint_findings": 0,
+  "native_binary_sha256": "e36c5cf978f42185f1b478f5f4f9600466a7e82ffba7a65a027952de07239535",
+  "ivy_head": "aa10288afe323b7976c13b4a12cc111e186a80e1",
+  "ivy_binary_sha256": "b593ed047dc2f5b757601b45ba80ab91bc642cafd5b481e121347a074e592c5d",
+  "native_agent_calls": 23,
+  "signed_receipts_verified": 2,
+  "native_membership_proofs": 2,
+  "independent_root_match": true,
+  "native_receipt_wire_processes": 6,
+  "negative_controls": 5,
+  "production_authorization": false,
+  "anchor_confirmed": false,
+  "external_network": false
+}

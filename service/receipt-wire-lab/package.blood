@@ -1,0 +1,1 @@
+Package{name:"secret_receipt_wire_lab",src:".",entry:"secret.receiptwire.main",caps:[.Stdio,.Env],deps:[Dep{name:"secret_receipts"},Dep{name:"secret_wire"},Dep{name:"secret_crypto",allow_ffi:true}]}

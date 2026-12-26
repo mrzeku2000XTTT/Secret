@@ -30,6 +30,7 @@ Secret is no longer a design-only repository. The following source is independen
 | Receipt commitments | Seven independent root/proof vectors up to 1,024 synthetic receipts in native Blood; no live anchor | [service/receipts](service/receipts/README.md) |
 | Native opaque relay | Eight actual encrypted messages and two signed mock receipts between three separate synthetic role roots, 2,007 sequential local socket connections incl. extra opaque frames; no production relay authentication | [service/relay](service/relay/README.md) |
 | Generic encrypted wire | Seven actual authenticated-encrypted synthetic payload variants through native relay, 42 sender/receiver process calls, 113 controls; no task execution | [service/task-wire-lab](service/task-wire-lab/README.md) |
+| Authenticated receipt wire | Two actual signed synthetic receipts verified, private batch and both membership proofs computed natively; independent root matches, five tamper refusals, no anchor | [service/receipt-wire-lab](service/receipt-wire-lab/README.md) |
 | Typed task data | Seven canonical offer/accept/reject/progress/result/receipt notice/cancel payload variants, exact independent hashes; not yet wired to the authenticated generic endpoint | [service/tasks](service/tasks/README.md) |
 | Identity, trusted time, delivery | Ivy's stacked PR2 exact native release independently reproduced; 46 normal calls, eight actual crash recoveries, 75 identity cases; not merged | [PR2 review](docs/reviews/ivy-pr2.md) |
 
