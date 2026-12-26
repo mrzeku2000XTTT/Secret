@@ -1,0 +1,105 @@
+{
+  "actualForeignAnchorFromDistinctProvisionedWorkspace": true,
+  "actualOwnUid": 1000,
+  "allOriginalPrivateRecordsUnchanged": true,
+  "binarySHA": "56df5986eacda91430d1b2c8d1f7cfcf9e0aa3a1282af640fab54bde222b5279",
+  "cases": [
+    {
+      "allNamesBytesMetadataUnchanged": true,
+      "case": "actual-admin-status-preserves-safe-pending-file",
+      "samePublicPin": true,
+      "sameRevision": true
+    },
+    {
+      "case": "valid-target-issue-and-revoke-blocked-by-pending",
+      "noFreshnessPublished": true,
+      "noRegistryUpdate": true,
+      "noRevisionAdvance": true
+    },
+    {
+      "allPrivateBytesUnchanged": true,
+      "case": "wrong-time-and-mode-recover-refused"
+    },
+    {
+      "case": "explicit-admin-recover-removes-only-physical-temp",
+      "noSigningOrRegistryChange": true,
+      "oldRevisionAndPublicPinPreserved": true,
+      "otherRootUnchanged": true,
+      "repeatedNoop": true
+    },
+    {
+      "allPrivateBytesUnchanged": true,
+      "case": "missing-anchor-refuses-status-and-explicit-recover",
+      "physicalPendingPreserved": true
+    },
+    {
+      "allPrivateBytesUnchanged": true,
+      "case": "foreign-anchor-refuses-status-and-explicit-recover",
+      "physicalPendingPreserved": true
+    },
+    {
+      "allPrivateBytesUnchanged": true,
+      "case": "foreign-state-refuses-status-and-explicit-recover",
+      "physicalPendingPreserved": true
+    },
+    {
+      "allPrivateBytesUnchanged": true,
+      "case": "missing-lock-refuses-status-and-explicit-recover",
+      "physicalPendingPreserved": true
+    },
+    {
+      "case": "actual-endpoint-root-refuses-admin-inspection-and-cleanup",
+      "physicalPendingPreserved": true
+    }
+  ],
+  "currentAuthority": false,
+  "fileMode": "0600",
+  "groups": 9,
+  "networkAfter": {
+    "lo": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "networkBefore": {
+    "lo": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "noMessageDeliveryOrSettlement": true,
+  "passed": 9,
+  "privateBytesComparedOnlyInMemory": true,
+  "privateRawDataOrHashesReported": false,
+  "processCalls": 23,
+  "rootMode": "0700",
+  "scope": "Actual independent native admin status/explicit recovery using isolated synthetic roots and intentionally created safe physical marker, no crash claim"
+}

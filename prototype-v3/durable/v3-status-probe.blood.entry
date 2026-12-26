@@ -1,0 +1,52 @@
+// TEST ONLY: bounded synthetic endpoint, no real key, signature or authority.
+namespace secret.durable_status_probe
+priv fn kat()->Vec<u8>{[83,69,67,82,69,84,86,49,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,148,53,119,0,0,0,0,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,30,0,0,0,162,85,61,160,19,181,160,19,184,77,36,150,181,252,216,1,109,21,55,56,76,1,203,179,133,244,185,85,66,170,6,244,209,167,28,11,187,158,213,217,220,82,116,198,140,248,117,3,80,25,34,86,141,73,108,221,99,246,214,107,182,179,18,78,125,181,215,218,22,60,27,228,175,162,249,30,62,142,181,240,17,114,190,105,241,98,137,147,178,226,211,202,126,118,192,235,1,28,19,109,85,245,70,114,22,33,110,99,61,12]}
+priv fn fixture()->Vec<u8>{Vec.filled(64,165u8)}
+priv fn wid(n:u8)->Vec<u8>{Vec.filled(16,n)}
+priv fn ename(e:secret.durable.Error)->str{match e{.Path=>"Path",.Permission=>"Permission",.Busy=>"Busy",.Missing=>"Missing",.Existing=>"Existing",.Stale=>"Stale",.Bounds=>"Bounds",.Io=>"Io",.CommitUnknown=>"CommitUnknown",.Corrupt=>"Corrupt",.Scope=>"Scope",.Replay=>"Replay",.Clock=>"Clock",.Identity=>"Identity",.Transition=>"Transition",.Pending=>"Pending"}}
+priv fn deny(s:str)->u8 needs{std.sys.Stdio}{std.sys.Stdio.eprintln(s);2}
+priv fn wait_input()->bool needs{std.sys.Stdio}{let b=std.bytes.Bytes.new();try{std.sys.Stdio.read_in(mut b)?;true}catch{std.sys.IoError{..}=>false}}
+priv fn run(root:str,cmd:str)->u8 needs{secret.durable.Posix,std.sys.Stdio}{
+ let r=if cmd=="init"{secret.durable.open_create(root)}else if cmd=="recover"||cmd=="recover-hold"{secret.durable.open_recover(root)}else if cmd=="status"||cmd=="read-only-negative"||cmd=="hold-read"{secret.durable.open_read(root)}else{secret.durable.open_write(root)}
+ if r is .Err(e){return deny("OPEN_${ename(e)}")};let .Ok(s)=r else{return 2}
+ let name="agent.ledger";let private_name="provision.private"
+ if cmd=="init"{
+  let v=secret.durable.replace(s,private_name,[],fixture());if v is .Err(e){return deny("PROVISION_${ename(e)}")}
+  let .Ok(j)=secret.durable.new_journal(.Lab,wid(1),wid(4),Vec.filled(40,1u8))else{return deny("NEW")}
+  let v=secret.durable.commit_journal(s,name,.None,j);if v is .Err(e){return deny("INIT_${ename(e)}")}
+  if secret.durable.close(mut s).is_err(){return deny("CLOSE")};std.sys.Stdio.eprintln("INIT");return 0
+ }
+ let r=secret.durable.read(s,private_name,64);if r is .Err(e){return deny("PROVISION_${ename(e)}")};let .Ok(local)=r else{return 2};if local!=fixture(){return deny("PROVISION_IDENTITY")}
+ let r=secret.durable.read(s,name,262144);if r is .Err(e){return deny("READ_${ename(e)}")};let .Ok(raw)=r else{return 2}
+ let .Ok(j)=secret.durable.parse_journal(.Lab,wid(1),wid(4),raw)else{return deny("PARSE")}
+ if cmd=="hold-read"||cmd=="hold-write"||cmd=="recover-hold"{
+  std.sys.Stdio.eprintln("BARRIER ${cmd}");if !wait_input(){return deny("WAIT")}
+ }
+ if cmd=="status"||cmd=="hold-read"||cmd=="hold-write"{
+  let n=secret.durable.events(j).len();if secret.durable.close(mut s).is_err(){return deny("CLOSE")};std.sys.Stdio.eprintln("STATUS ${n}");return 0
+ }
+ if cmd=="read-only-negative"{
+  if !(secret.durable.replace(s,private_name,local,Vec.filled(64,166u8)) is .Err(.Permission)){return deny("READ_WRITE")}
+  if !(secret.durable.publish(s,"relay.bin",kat()) is .Err(.Permission)){return deny("READ_PUBLISH")}
+  if !(secret.durable.recover_pending(s) is .Err(.Permission)){return deny("READ_RECOVER")}
+  if secret.durable.close(mut s).is_err(){return deny("CLOSE")};std.sys.Stdio.eprintln("READ_ONLY_REFUSED_WRITES");return 0
+ }
+ if cmd=="write-cleanup-negative"{
+  if !(secret.durable.recover_pending(s) is .Err(.Permission)){return deny("WRITE_RECOVER")}
+  if secret.durable.close(mut s).is_err(){return deny("CLOSE")};std.sys.Stdio.eprintln("WRITE_REFUSED_RECOVER");return 0
+ }
+ if cmd=="recover"||cmd=="recover-hold"{
+  let r=secret.durable.recover_pending(s);if r is .Err(e){return deny("RECOVER_${ename(e)}")};let .Ok(removed)=r else{return 2}
+  if secret.durable.close(mut s).is_err(){return deny("CLOSE")};std.sys.Stdio.eprintln("RECOVER removed=${removed}");return 0
+ }
+ if cmd!="send"{return deny("CMD")}
+ let .Ok(a)=secret.durable.append_event(j,1999999999,kat(),Vec.filled(40,2u8),Vec.filled(32,1u8))else{return deny("APPEND")}
+ let v=secret.durable.commit_journal(s,name,.Some(j),a.journal);if v is .Err(e){return deny("COMMIT_${ename(e)}")}
+ let v=secret.durable.publish(s,"relay.bin",kat());if v is .Err(e){return deny("PUBLISH_${ename(e)}")}
+ if secret.durable.close(mut s).is_err(){return deny("CLOSE")};std.sys.Stdio.eprintln("SEND duplicate=${a.duplicate}");0
+}
+pub fn main()->u8{provide{std.sys.Host,secret.durable.Posix}{
+ let .Some(root)=std.sys.Env.arg(0)else{return 2};let .Some(cmd)=std.sys.Env.arg(1)else{return 2}
+ if std.sys.Env.arg(2).is_some()||!(cmd=="init"||cmd=="status"||cmd=="send"||cmd=="recover"||cmd=="read-only-negative"||cmd=="write-cleanup-negative"||cmd=="hold-read"||cmd=="hold-write"||cmd=="recover-hold"){return 2}
+ run(root,cmd)
+}}

@@ -1,0 +1,31 @@
+namespace secret.durable
+priv fn kat()->Vec<u8>{[83,69,67,82,69,84,86,49,1,1,1,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,148,53,119,0,0,0,0,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,30,0,0,0,162,85,61,160,19,181,160,19,184,77,36,150,181,252,216,1,109,21,55,56,76,1,203,179,133,244,185,85,66,170,6,244,209,167,28,11,187,158,213,217,220,82,116,198,140,248,117,3,80,25,34,86,141,73,108,221,99,246,214,107,182,179,18,78,125,181,215,218,22,60,27,228,175,162,249,30,62,142,181,240,17,114,190,105,241,98,137,147,178,226,211,202,126,118,192,235,1,28,19,109,85,245,70,114,22,33,110,99,61,12]}
+priv fn wid(n:u8)->Vec<u8>{Vec.filled(16,n)}
+priv fn trust(n:u8)->Vec<u8>{Vec.filled(32,n)}
+priv fn anchor(n:u8)->Vec<u8>{Vec.filled(40,n)}
+test "journal canonical lab exact original synthetic encrypted wire and immutable duplicate"{
+ let .Ok(j)=new_journal(.Lab,wid(1),wid(4),anchor(1))else{assert false;return}
+ assert events(j).len()==0&&clock_anchor(j)==anchor(1)
+ let .Ok(a)=append_event(j,1999999999,kat(),anchor(2),trust(1))else{assert false;return};assert !a.duplicate
+ let es=events(a.journal);assert es.len()==1&&es[0].wire==kat()&&es[0].outgoing&&es[0].trust_pin==trust(1)&&es[0].at==1999999999
+ let raw=journal_bytes(a.journal);let .Ok(c)=parse_journal(.Lab,wid(1),wid(4),raw)else{assert false;return};assert journal_bytes(c)==raw&&extends(j,c)
+ let .Ok(b)=append_event(c,1999999999,kat(),anchor(3),trust(2))else{assert false;return};assert b.duplicate&&extends(c,b.journal)&&same_event(events(c)[0],events(b.journal)[0])&&clock_anchor(b.journal)==anchor(3)&&events(b.journal).len()==1
+ assert !extends(c,j)
+}
+test "journal strict malformed, scope mode direction trust and expiry"{
+ let .Ok(j)=new_journal(.Runtime,wid(1),wid(5),anchor(1))else{assert false;return}
+ assert append_event(j,2000000000,kat(),anchor(2),trust(1)) is .Err(.Clock)
+ assert append_event(j,1999999999,kat(),anchor(2),trust(0)) is .Err(.Bounds)
+ assert append_event(j,1999999999,kat(),[],trust(2)) is .Err(.Bounds)
+ let .Ok(a)=append_event(j,1999999999,kat(),anchor(2),trust(1))else{assert false;return};let es=events(a.journal);assert !es[0].outgoing
+ let rb=journal_bytes(a.journal);assert parse_journal(.Lab,wid(1),wid(5),rb) is .Err(.Scope);assert parse_journal(.Runtime,wid(2),wid(5),rb) is .Err(.Scope);assert parse_journal(.Runtime,wid(1),wid(4),rb) is .Err(.Scope)
+ let broken=rb.clone();broken[9]=1;assert parse_journal(.Runtime,wid(1),wid(5),broken).is_err();let broken=rb.clone();broken.push(0);assert parse_journal(.Runtime,wid(1),wid(5),broken).is_err()
+ let broken=kat();broken[152]^=1;assert append_event(a.journal,1999999999,broken,anchor(3),trust(1)) is .Err(.Replay)
+ assert append_event(a.journal,1999999998,kat(),anchor(3),trust(1)) is .Err(.Clock)
+ let .Ok(other)=new_journal(.Lab,wid(1),wid(6),anchor(1))else{assert false;return};assert append_event(other,1999999999,kat(),anchor(2),trust(1)) is .Err(.Identity)
+}
+test "journal refuses self-rehashed noncanonical direction and trailing data"{
+ let .Ok(j)=new_journal(.Lab,wid(1),wid(4),anchor(1))else{assert false;return};let .Ok(a)=append_event(j,1999999999,kat(),anchor(2),trust(1))else{assert false;return}
+ let raw=journal_bytes(a.journal);let body=cp(raw[0..raw.len()-32]);body[88]=2;body.push_bytes(sha(body));assert parse_journal(.Lab,wid(1),wid(4),body) is .Err(.Replay)
+ let body=cp(raw[0..raw.len()-32]);body.push(0);body.push_bytes(sha(body));assert parse_journal(.Lab,wid(1),wid(4),body).is_err()
+}

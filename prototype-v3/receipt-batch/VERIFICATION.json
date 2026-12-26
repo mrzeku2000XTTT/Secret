@@ -1,0 +1,15 @@
+{
+  "compiler":"Blood 0.0.22",
+  "scope":"native private receipt membership only; synthetic signature-shaped data",
+  "check":"pass",
+  "lint_findings":0,
+  "native_release":"5/5",
+  "vm_small":"4/4",
+  "vm_large":"refused by 64 MiB execution cap, not counted as passed",
+  "independent_python_roots_and_last_index_proofs":[1,2,3,9,100,1000,1024],
+  "maximum_leaves_native":1024,
+  "over_limit_refused":1025,
+  "signature_authentication":false,
+  "concurrent_agent_benchmark":false,
+  "kaspa_anchor_confirmed":false
+}

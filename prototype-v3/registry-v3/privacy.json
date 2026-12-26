@@ -1,0 +1,38 @@
+{
+  "expected_as_current": {
+    "reason": "type_mismatch",
+    "refused": true
+  },
+  "forge_endpoint_anchor": {
+    "reason": "privacy_violation",
+    "refused": true
+  },
+  "historical_floor_as_expected": {
+    "reason": "type_mismatch",
+    "refused": true
+  },
+  "lab_tick_as_runtime": {
+    "reason": "type_mismatch",
+    "refused": true
+  },
+  "private_current": {
+    "reason": "sealed_field_read",
+    "refused": true
+  },
+  "private_expected": {
+    "reason": "sealed_field_read",
+    "refused": true
+  },
+  "private_floor": {
+    "reason": "sealed_field_read",
+    "refused": true
+  },
+  "private_history": {
+    "reason": "sealed_field_read",
+    "refused": true
+  },
+  "raw_bool_as_auth": {
+    "reason": "type_mismatch",
+    "refused": true
+  }
+}

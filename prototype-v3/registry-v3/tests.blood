@@ -1,0 +1,226 @@
+namespace secret.registry_v3
+priv fn rid(x:u8)->Vec<u8>{Vec.filled(16,x)}
+priv fn filled(x:u8)->Vec<u8>{Vec.filled(32,x)}
+priv fn hx(x:[u8])->Vec<u8>{let v:Vec<u8>=[];for i in 0..x.len()/2{let a=x[i*2];let b=x[i*2+1];v.push((if a>=97{a-87}else{a-48})*16+(if b>=97{b-87}else{b-48}))};move v}
+priv struct Fixture{
+ admin:secret.provision.AdminProvision,first:SignedSnapshot,s:secret.provision.EndpointProvision,r:secret.provision.EndpointProvision,raw:Vec<u8>,genesis:Vec<u8>
+}
+priv struct Rotation{next:SignedSnapshot,s:secret.provision.EndpointProvision,r:secret.provision.EndpointProvision,raw:Vec<u8>}
+priv fn grant(id:[u8],pk:[u8],g:u64,scope:u8)->secret.identity.MemberGrant{secret.identity.MemberGrant{id:cp(id),public_key:cp(pk),generation:g,scopes:scope,revoked:false}}
+priv fn pair_grant(q:secret.provision.PairSecret)->secret.identity.PairGrant{
+ let b=secret.provision.pair_binding(q)
+ secret.identity.PairGrant{sender:b.sender.clone(),recipient:b.recipient.clone(),sender_generation:b.sender_generation,recipient_generation:b.recipient_generation,key_digest:b.key_digest.clone()}
+}
+priv fn signed(a:secret.provision.AdminProvision,d:secret.identity.Draft)->Option<SignedSnapshot> needs{secret.crypto.Sodium}{
+ let .Ok(commit)=secret.identity.commitment(d)else{return .None};let .Ok(sig)=secret.provision.sign_admin(a,d.workspace,commit)else{return .None}
+ .Some(SignedSnapshot{draft:d.clone(),signature:move sig})
+}
+priv fn setup(w:[u8])->Option<Fixture> needs{secret.crypto.Sodium}{
+ let .Ok(admin)=secret.provision.generate_admin(w)else{return .None}
+ let .Ok(en1)=secret.provision.generate_endpoint(w,rid(1),1)else{return .None};let .Ok(en2)=secret.provision.generate_endpoint(w,rid(2),1)else{return .None}
+ let .Ok(p12)=secret.provision.generate_pair(w,rid(1),rid(2),1,1,secret.provision.enrollment_public_key(en1),secret.provision.enrollment_public_key(en2))else{return .None};let .Ok(p21)=secret.provision.generate_pair(w,rid(2),rid(1),1,1,secret.provision.enrollment_public_key(en2),secret.provision.enrollment_public_key(en1))else{return .None}
+ let d=secret.identity.Draft{workspace:cp(w),revision:1,previous:filled(0),
+   members:[grant(rid(1),secret.provision.enrollment_public_key(en1),1,secret.identity.OFFER),grant(rid(2),secret.provision.enrollment_public_key(en2),1,secret.identity.WORK)],pairs:[pair_grant(p12),pair_grant(p21)]}
+ let .Some(first)=signed(admin,d)else{return .None};let .Ok(genesis)=secret.identity.commitment(d)else{return .None}
+ let pk=secret.provision.admin_public(admin)
+ let .Ok(s0)=secret.provision.bind_endpoint(en1,pk,genesis)else{return .None};let .Ok(r0)=secret.provision.bind_endpoint(en2,pk,genesis)else{return .None}
+ let .Ok(s1)=secret.provision.install_pair(s0,p12)else{return .None};let .Ok(r1)=secret.provision.install_pair(r0,p12)else{return .None}
+ let .Ok(s2)=secret.provision.install_pair(s1,p21)else{return .None};let .Ok(r2)=secret.provision.install_pair(r1,p21)else{return .None}
+ let .Ok(raw)=encode_history([first.clone()])else{return .None}
+ .Some(Fixture{admin:move admin,first:move first,s:move s2,r:move r2,raw:move raw,genesis:move genesis})
+}
+priv fn rotate(f:Fixture)->Option<Rotation> needs{secret.crypto.Sodium}{
+ let .Ok(ro)=secret.provision.rotate_endpoint(f.r)else{return .None}
+ let w=f.first.draft.workspace
+ let .Ok(p12)=secret.provision.generate_pair(w,rid(1),rid(2),1,2,secret.provision.public_key(f.s),secret.provision.public_key(ro))else{return .None};let .Ok(p21)=secret.provision.generate_pair(w,rid(2),rid(1),2,1,secret.provision.public_key(ro),secret.provision.public_key(f.s))else{return .None}
+ let d=f.first.draft.clone();d.revision=2;d.previous=f.genesis.clone();d.members[1]=grant(rid(2),secret.provision.public_key(ro),2,secret.identity.WORK);d.pairs=[pair_grant(p12),pair_grant(p21)]
+ let .Some(next)=signed(f.admin,d)else{return .None};let .Ok(raw)=encode_history([f.first.clone(),next.clone()])else{return .None}
+ let .Ok(s1)=secret.provision.install_pair(f.s,p12)else{return .None};let .Ok(r1)=secret.provision.install_pair(ro,p12)else{return .None}
+ let .Ok(s2)=secret.provision.install_pair(s1,p21)else{return .None};let .Ok(r2)=secret.provision.install_pair(r1,p21)else{return .None}
+ .Some(Rotation{next:move next,s:move s2,r:move r2,raw:move raw})
+}
+priv fn tick(n:u64)->Option<secret.clock.LabTick>{
+ let .Ok(t)=secret.clock.lab_now(n)else{return .None};let .Ok(tk)=secret.clock.advance_lab(t,secret.clock.start_lab(t))else{return .None};.Some(move tk)
+}
+priv fn freshness(f:Fixture,id:[u8],rev:u64,pin0:[u8],ch:[u8],issued:u64,expiry:u64)->Freshness{
+ Freshness{workspace:f.first.draft.workspace.clone(),member:cp(id),genesis:f.genesis.clone(),revision:rev,pin:cp(pin0),challenge:cp(ch),issued:issued,expiry:expiry}
+}
+priv fn auth_fresh(a:secret.provision.AdminProvision,f:Freshness)->Option<Vec<u8>> needs{secret.crypto.Sodium}{
+ let .Ok(c)=freshness_commitment(f)else{return .None};let .Ok(s)=secret.provision.sign_admin(a,f.workspace,c)else{return .None};let .Ok(raw)=encode_freshness(f,s)else{return .None};.Some(move raw)
+}
+priv fn message(f:Fixture,number:u8,expiry:u64)->secret.wire.Metadata{
+ secret.wire.Metadata{workspace:f.first.draft.workspace.clone(),task:rid(98),message:rid(number),sender:rid(1),recipient:rid(2),correlation:rid(0),sequence:1,expiry:expiry,kind:secret.wire.OFFER}
+}
+test "canonical independent freshness wire hash and strict bounds"{
+ let f=Freshness{workspace:rid(99),member:rid(2),genesis:filled(3),revision:2,pin:filled(4),challenge:filled(5),issued:100,expiry:160}
+ let .Ok(c)=freshness_commitment(f)else{assert false;return};assert c==hx(b"884749f5f25d2a71d3704e78431d2e8c3db61b5adec2a09b2a93565480f65f0e")
+ let .Ok(raw)=encode_freshness(f,Vec.filled(64,6u8))else{assert false;return}
+ assert raw.len()==224&&digest(raw)==hx(b"8225647fb33c0a594f5b10897b76b0856ec1083701df80aea7439bc2713c49da")
+ let .Ok((g,s))=decode_freshness(raw)else{assert false;return};assert encode_freshness(g,s)==.Ok(raw.clone())
+ let bad=f.clone();bad.expiry=161;assert freshness_commitment(bad) is .Err(.Bounds)
+ bad.expiry=100;assert freshness_commitment(bad) is .Err(.Bounds)
+ bad.expiry=160;bad.challenge=filled(0);assert freshness_commitment(bad) is .Err(.Bounds)
+ raw.push(0);assert decode_freshness(raw) is .Err(.Encoding)
+}
+test "random independent anchors signed full chain and bounded canonical distribution"{
+ provide {secret.crypto.Sodium}{
+ let .Some(f)=setup(rid(90))else{assert false;return}
+ let .Ok(s)=install(secret.provision.endpoint_anchor(f.s),f.raw,.None)else{assert false;return}
+ let .Ok(r)=install(secret.provision.endpoint_anchor(f.r),f.raw,.None)else{assert false;return}
+ assert pin(s)==f.genesis&&pin(r)==f.genesis&&revision(s)==1&&history_bytes(s)==f.raw
+ assert secret.provision.admin_public(f.admin)!=secret.provision.public_key(f.s)&&secret.provision.public_key(f.s)!=secret.provision.public_key(f.r)
+ let .Ok(admin)=verify_admin_history(f.admin,f.genesis,f.raw)else{assert false;return};assert secret.identity.latest_pin(admin)==pin(r)
+ assert restore(secret.provision.endpoint_anchor(f.r),f.raw,1,f.genesis).is_ok()
+ assert restore(secret.provision.endpoint_anchor(f.r),f.raw,2,f.genesis) is .Err(.Rollback)
+ assert restore(secret.provision.endpoint_anchor(f.r),f.raw,1,filled(8)) is .Err(.Fork)
+ let .Ok(parsed)=decode_history(f.raw)else{assert false;return};assert encode_history(parsed)==.Ok(f.raw.clone())
+ let tainted=f.raw.clone();tainted[tainted.len()-1]^=1
+ assert install(secret.provision.endpoint_anchor(f.r),tainted,.None) is .Err(.Anchor)
+ tainted=f.raw.clone();tainted.push(0);assert decode_history(tainted) is .Err(.Encoding)
+ tainted=f.raw.clone();tainted[8]=65;assert decode_history(tainted) is .Err(.Bounds)
+ tainted=f.raw.clone();tainted[9]=1;assert decode_history(tainted) is .Err(.Encoding)
+ // Independently generated admin key (even same workspace) must not enroll itself.
+ let .Some(other)=setup(rid(90))else{assert false;return}
+ assert install(secret.provision.endpoint_anchor(f.r),other.raw,.None) is .Err(.Anchor)
+ assert install(secret.provision.endpoint_anchor(other.r),f.raw,.None) is .Err(.Anchor)
+ let .Some(cross)=setup(rid(91))else{assert false;return}
+ assert install(secret.provision.endpoint_anchor(cross.r),f.raw,.None) is .Err(.Anchor)
+ // A third independently generated enrollment cannot invent membership.
+ let .Ok(stranger)=secret.provision.generate_endpoint(rid(90),rid(3),1)else{assert false;return}
+ let .Ok(stranger_bound)=secret.provision.bind_endpoint(stranger,secret.provision.admin_public(f.admin),f.genesis)else{assert false;return}
+ assert install(secret.provision.endpoint_anchor(stranger_bound),f.raw,.None) is .Err(.Missing)
+ // Same ID, generation and pins do not establish possession of registered key.
+ let .Ok(impostor)=secret.provision.generate_endpoint(rid(90),rid(2),1)else{assert false;return}
+ let .Ok(im)=secret.provision.bind_endpoint(impostor,secret.provision.admin_public(f.admin),f.genesis)else{assert false;return}
+ let .Ok(iminstalled)=install(secret.provision.endpoint_anchor(im),f.raw,.None)else{assert false;return}
+ let .Some(tm)=tick(110)else{assert false;return};let ch=filled(7)
+ let .Some(announcement)=auth_fresh(f.admin,freshness(f,rid(2),1,pin(iminstalled),ch,100,160))else{assert false;return}
+ assert qualify_lab(iminstalled,im,announcement,ch,tm) is .Err(.Credential)
+ }
+}
+test "signed newer expected pin blocks missing history rollback and alternate signed fork"{
+ provide {secret.crypto.Sodium}{
+ let .Some(f)=setup(rid(90))else{assert false;return};let .Some(rot)=rotate(f)else{assert false;return}
+ let .Ok(old)=install(secret.provision.endpoint_anchor(f.s),f.raw,.None)else{assert false;return}
+ let .Ok(new)=install(secret.provision.endpoint_anchor(rot.s),rot.raw,.Some(old.clone()))else{assert false;return}
+ assert revision(new)==2&&pin(new)!=pin(old)
+ // Even a real admin signature cannot override original lifecycle rules.
+ let invalid=f.first.draft.clone();invalid.revision=2;invalid.previous=f.genesis.clone();invalid.members[1].scopes=secret.identity.BOTH
+ let .Some(illegal)=signed(f.admin,invalid)else{assert false;return};let .Ok(illegalraw)=encode_history([f.first.clone(),illegal])else{assert false;return}
+ assert install(secret.provision.endpoint_anchor(f.s),illegalraw,.Some(old.clone())) is .Err(.Identity(.Generation))
+ let reused=rot.next.draft.clone();reused.pairs[0].key_digest=f.first.draft.pairs[0].key_digest.clone()
+ let .Some(reuse_signed)=signed(f.admin,reused)else{assert false;return};let .Ok(reuse_raw)=encode_history([f.first.clone(),reuse_signed])else{assert false;return}
+ assert install(secret.provision.endpoint_anchor(f.s),reuse_raw,.Some(old.clone())) is .Err(.Identity(.KeyReuse))
+ let .Some(now)=tick(110)else{assert false;return};let .Ok(ch)=secret.crypto.random_bytes32()else{assert false;return}
+ let .Some(raw)=auth_fresh(f.admin,freshness(f,rid(1),2,pin(new),ch,100,160))else{assert false;return}
+ let .Ok(e)=verify_expected_lab(secret.provision.endpoint_anchor(f.s),raw,ch,now)else{assert false;return}
+ assert expected_revision(e)==2&&expected_pin(e)==pin(new)&&expected_bytes(e)==raw&&expected_challenge(e)==ch&&expected_expiry(e)==160
+ let .Ok(floor)=verify_expected_floor(secret.provision.endpoint_anchor(f.s),raw)else{assert false;return}
+ assert floor_revision(floor)==2&&floor_pin(floor)==pin(new)&&floor_challenge(floor)==ch
+ assert monotone_expected(e,0,filled(0)).is_ok()&&monotone_expected(e,1,pin(old)).is_ok()
+ assert qualify_expected_lab(old,f.s,e,now) is .Err(.Stale)
+ assert qualify_expected_lab(new,rot.s,e,now).is_ok()
+ let .Some(older)=auth_fresh(f.admin,freshness(f,rid(1),1,pin(old),ch,100,160))else{assert false;return}
+ let .Ok(stale)=verify_expected_lab(secret.provision.endpoint_anchor(f.s),older,ch,now)else{assert false;return}
+ assert monotone_expected(stale,2,pin(new)) is .Err(.Rollback)
+ assert install(secret.provision.endpoint_anchor(f.s),f.raw,.Some(new.clone())) is .Err(.Rollback)
+ // A different valid admin-signed revision-2 rekey is a fork once rev2 is installed.
+ let .Some(fork)=rotate(f)else{assert false;return}
+ assert install(secret.provision.endpoint_anchor(rot.s),fork.raw,.Some(new.clone())) is .Err(.Fork)
+ let .Ok(forkpin)=secret.identity.commitment(fork.next.draft)else{assert false;return}
+ let .Some(forkraw)=auth_fresh(f.admin,freshness(f,rid(1),2,forkpin,ch,100,160))else{assert false;return}
+ let .Ok(forke)=verify_expected_lab(secret.provision.endpoint_anchor(rot.s),forkraw,ch,now)else{assert false;return}
+ assert monotone_expected(forke,2,pin(new)) is .Err(.Fork)
+ let .Ok(ib)=install(secret.provision.endpoint_anchor(f.r),rot.raw,.None)else{assert false;return}
+ let .Some(braw)=auth_fresh(f.admin,freshness(f,rid(2),2,pin(ib),ch,100,160))else{assert false;return}
+ assert qualify_lab(ib,f.r,braw,ch,now) is .Err(.Credential)
+ assert qualify_lab(ib,rot.r,braw,ch,now).is_ok()
+ }
+}
+test "freshness challenge endpoint signature scope and expiry fail closed"{
+ provide {secret.crypto.Sodium}{
+ let .Some(f)=setup(rid(90))else{assert false;return};let .Ok(i)=install(secret.provision.endpoint_anchor(f.r),f.raw,.None)else{assert false;return}
+ let .Some(now)=tick(110)else{assert false;return};let ch=filled(7)
+ let good=freshness(f,rid(2),1,pin(i),ch,100,160)
+ let .Some(raw)=auth_fresh(f.admin,good)else{assert false;return}
+ let .Ok(c)=qualify_lab(i,f.r,raw,ch,now)else{assert false;return};assert freshness_pin(c)==digest(raw)&&current_challenge(c)==ch&&current_expiry(c)==160
+ assert qualify_lab(i,f.r,[],ch,now) is .Err(.Encoding)
+ assert qualify_lab(i,f.r,raw,[],now) is .Err(.Challenge)
+ assert qualify_lab(i,f.r,raw,filled(8),now) is .Err(.Challenge)
+ let .Some(exp)=tick(160)else{assert false;return};assert qualify_lab(i,f.r,raw,ch,exp) is .Err(.Expired)
+ let .Some(future)=tick(99)else{assert false;return};assert qualify_lab(i,f.r,raw,ch,future) is .Err(.Expired)
+ let tampered=raw.clone();tampered[223]^=1;assert qualify_lab(i,f.r,tampered,ch,now) is .Err(.Signature)
+ assert verify_expected_floor(secret.provision.endpoint_anchor(f.r),tampered) is .Err(.Signature)
+ let .Ok(historical_floor)=verify_expected_floor(secret.provision.endpoint_anchor(f.r),raw)else{assert false;return}
+ assert floor_revision(historical_floor)==1&&floor_pin(historical_floor)==pin(i)
+ // Floor is still reauthenticated after expiry, without refreshing delivery.
+ assert qualify_lab(i,f.r,floor_bytes(historical_floor),ch,exp) is .Err(.Expired)
+ let .Ok(commit)=freshness_commitment(good)else{assert false;return}
+ let .Ok(sig)=secret.provision.sign_receipt(f.r,commit)else{assert false;return};let .Ok(forge)=encode_freshness(good,sig)else{assert false;return}
+ assert qualify_lab(i,f.r,forge,ch,now) is .Err(.Signature)
+ let wrong=good.clone();wrong.member=rid(1)
+ let .Some(ws)=auth_fresh(f.admin,wrong)else{assert false;return};assert qualify_lab(i,f.r,ws,ch,now) is .Err(.Anchor)
+ wrong.genesis=filled(8);wrong.member=rid(2)
+ let .Some(gg)=auth_fresh(f.admin,wrong)else{assert false;return};assert qualify_lab(i,f.r,gg,ch,now) is .Err(.Anchor)
+ let .Some(other)=setup(rid(91))else{assert false;return};let .Some(cross)=auth_fresh(other.admin,freshness(other,rid(2),1,other.genesis,ch,100,160))else{assert false;return}
+ assert qualify_lab(i,f.r,cross,ch,now) is .Err(.Anchor)
+ }
+}
+test "separate actual encrypted endpoint generations revoked live and historical replay"{
+ provide {secret.crypto.Sodium}{
+ let .Some(f)=setup(rid(90))else{assert false;return};let .Some(now)=tick(110)else{assert false;return}
+ let .Ok(i)=install(secret.provision.endpoint_anchor(f.r),f.raw,.None)else{assert false;return};let ch=filled(7)
+ let .Some(raw)=auth_fresh(f.admin,freshness(f,rid(2),1,pin(i),ch,100,160))else{assert false;return}
+ let .Ok(c)=qualify_lab(i,f.r,raw,ch,now)else{assert false;return}
+ let .Some(g)=pair(i,rid(1),rid(2))else{assert false;return}
+ let .Ok(w)=secret.provision.seal_outgoing(f.s,message(f,20,500),secret.provision.public_key(f.r),1,g.key_digest,b"SYNTHETIC-REGISTRY-ONLY")else{assert false;return}
+ let .Ok(env)=secret.wire.parse(w)else{assert false;return}
+ let .Ok(a)=secret.provision.open_local(f.r,env,secret.provision.public_key(f.s),secret.provision.public_key(f.r),1,1,g.key_digest)else{assert false;return}
+ let .Ok(token)=authorize_lab(i,c,f.r,env,a,now)else{assert false;return}
+ assert secret.identity.match_live_lab(registry(i),token,rid(2),env,now)
+ let .Some(nexttime)=tick(111)else{assert false;return}
+ assert authorize_lab(i,c,f.r,env,a,nexttime) is .Err(.Clock)
+ let .Some(rot)=rotate(f)else{assert false;return}
+ let .Ok(i2)=install(secret.provision.endpoint_anchor(rot.r),rot.raw,.Some(i.clone()))else{assert false;return}
+ assert authorize_lab(i2,c,rot.r,env,a,now) is .Err(.Stale)
+ let .Some(raw2)=auth_fresh(f.admin,freshness(f,rid(2),2,pin(i2),ch,100,160))else{assert false;return}
+ let .Ok(c2)=qualify_lab(i2,rot.r,raw2,ch,now)else{assert false;return}
+ assert authorize_lab(i2,c2,rot.r,env,a,now) is .Err(.Identity(.Auth))
+ let .Ok(hist)=secret.provision.open_local(rot.r,env,secret.provision.public_key(f.s),secret.provision.public_key(f.r),1,1,g.key_digest)else{assert false;return}
+ let .Ok(replayed)=secret.identity.authorize_replay(registry(i2),pin(i),rid(2),env,hist,110)else{assert false;return}
+ assert secret.identity.match_replay(registry(i2),replayed,pin(i),rid(2),env,110)
+ let .Some(g2)=pair(i2,rid(1),rid(2))else{assert false;return}
+ assert g2.recipient_generation==2&&g2.key_digest!=g.key_digest
+ let .Ok(w2)=secret.provision.seal_outgoing(rot.s,message(f,21,500),secret.provision.public_key(rot.r),2,g2.key_digest,b"SYNTHETIC-REGISTRY-NEXT")else{assert false;return}
+ let .Ok(env2)=secret.wire.parse(w2)else{assert false;return}
+ let .Ok(a2)=secret.provision.open_local(rot.r,env2,secret.provision.public_key(rot.s),secret.provision.public_key(rot.r),1,2,g2.key_digest)else{assert false;return}
+ assert authorize_lab(i2,c2,rot.r,env2,a2,now).is_ok()
+ let d=rot.next.draft.clone();d.revision=3;d.previous=pin(i2);d.members[1].generation=3;d.members[1].scopes=0;d.members[1].revoked=true;d.pairs=[]
+ let .Some(row3)=signed(f.admin,d)else{assert false;return};let .Ok(w3)=encode_history([f.first.clone(),rot.next.clone(),row3])else{assert false;return}
+ let .Ok(i3)=install(secret.provision.endpoint_anchor(rot.r),w3,.Some(i2.clone()))else{assert false;return}
+ let .Some(raw3)=auth_fresh(f.admin,freshness(f,rid(2),3,pin(i3),ch,100,160))else{assert false;return}
+ assert qualify_lab(i3,rot.r,raw3,ch,now) is .Err(.Revoked)
+ assert authorize_lab(i3,c2,rot.r,env2,a2,now) is .Err(.Stale)
+ assert secret.identity.match_replay(registry(i3),replayed,pin(i),rid(2),env,110)
+ // Sender still active but currently revoked recipient cannot receive old offer.
+ let .Ok(is3)=install(secret.provision.endpoint_anchor(rot.s),w3,.None)else{assert false;return}
+ let .Some(sr3)=auth_fresh(f.admin,freshness(f,rid(1),3,pin(is3),ch,100,160))else{assert false;return}
+ let .Ok(cs3)=qualify_lab(is3,rot.s,sr3,ch,now)else{assert false;return}
+ let .Ok(own)=secret.provision.open_local(rot.s,env2,secret.provision.public_key(rot.s),secret.provision.public_key(rot.r),1,2,g2.key_digest)else{assert false;return}
+ assert authorize_lab(is3,cs3,rot.s,env2,own,now) is .Err(.Revoked)
+ }
+}
+test "actual host tick and challenge current token not interchangeable with lab"{
+ provide {secret.crypto.Sodium,secret.clock.ClockSource}{
+ let .Some(f)=setup(rid(90))else{assert false;return};let .Ok(i)=install(secret.provision.endpoint_anchor(f.r),f.raw,.None)else{assert false;return}
+ let .Ok(n)=secret.clock.read_runtime()else{assert false;return};let anchor=secret.clock.start_runtime(n)
+ let .Ok(n1)=secret.clock.read_runtime()else{assert false;return};let .Ok(rt)=secret.clock.advance_runtime(n1,anchor)else{assert false;return}
+ let at=secret.clock.runtime_tick_seconds(rt);let .Some(lab)=tick(at)else{assert false;return}
+ let .Ok(ch)=secret.crypto.random_bytes32()else{assert false;return}
+ let .Some(raw)=auth_fresh(f.admin,freshness(f,rid(2),1,pin(i),ch,at,at+60))else{assert false;return}
+ let .Ok(e)=verify_expected_runtime(secret.provision.endpoint_anchor(f.r),raw,ch,rt)else{assert false;return};assert qualify_expected_runtime(i,f.r,e,rt).is_ok()
+ assert qualify_expected_lab(i,f.r,e,lab) is .Err(.Clock)
+ let .Ok(el)=verify_expected_lab(secret.provision.endpoint_anchor(f.r),raw,ch,lab)else{assert false;return};assert qualify_expected_runtime(i,f.r,el,rt) is .Err(.Clock)
+ }
+}
+

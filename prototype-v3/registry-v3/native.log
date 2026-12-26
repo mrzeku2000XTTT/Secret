@@ -1,0 +1,26 @@
+query-v2 test scope=workspace release=true
+secret.registry_v3.actual host tick and challenge current token not interchangeable with lab (depth 0, Direct) release
+  pass cases=1
+()
+
+secret.registry_v3.canonical independent freshness wire hash and strict bounds (depth 0, Direct) release
+  pass cases=1
+()
+
+secret.registry_v3.freshness challenge endpoint signature scope and expiry fail closed (depth 0, Direct) release
+  pass cases=1
+()
+
+secret.registry_v3.random independent anchors signed full chain and bounded canonical distribution (depth 0, Direct) release
+  pass cases=1
+()
+
+secret.registry_v3.separate actual encrypted endpoint generations revoked live and historical replay (depth 0, Direct) release
+  pass cases=1
+()
+
+secret.registry_v3.signed newer expected pin blocks missing history rollback and alternate signed fork (depth 0, Direct) release
+  pass cases=1
+()
+
+ok listed=0 picked=6 executed=6 passed=6 failed=0 skipped=0 refused=0

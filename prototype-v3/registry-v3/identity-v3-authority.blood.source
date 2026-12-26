@@ -1,0 +1,9 @@
+// Additive reviewed identity package extension. Trusted local configuration
+// supplies all pins; no untrusted update packet can choose its root authority.
+namespace secret.identity
+pub fn bootstrap_pinned_v3(workspace:[u8],admin:[u8],genesis:[u8],draft:Draft,sig:[u8])->Result<Registry,Error> needs{secret.crypto.Sodium}{
+ if !secret.wire.valid_id(workspace)||!valid32(admin)||!valid32(genesis){return .Err(.Trust)}
+ if commitment(draft)?!=genesis{return .Err(.Trust)}
+ bootstrap(Authority{workspace:cp(workspace),admin:cp(admin)},draft,sig)
+}
+

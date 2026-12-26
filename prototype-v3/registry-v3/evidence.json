@@ -1,0 +1,55 @@
+{
+  "actual_provider": false,
+  "architect_main": "d8aa7793e6875959e44d83db1589289360ef6219",
+  "assignment": "SECRET-IVY-003",
+  "canonical_oracle_sha256": "40ef43461e873927bb2a984b3db9bec37630d5262db7681557c79e93cccfae68",
+  "check": true,
+  "dependencies_sha256": "5e60195154ae8a2480624b4773aafe6616a3cd832e2c39c886160b079e69a934",
+  "foreign_compile_refusals": 9,
+  "limitations": [
+    "runtime owns actual CAS challenge consumption and private physical state",
+    "remote revocation cannot be known without authenticated update; no production PKI",
+    "hostile entire root rollback, key compromise, live network not proven"
+  ],
+  "lint": 0,
+  "live_wallet_or_kaspa": false,
+  "native": {
+    "fail": 0,
+    "pass": 6,
+    "refused": 0
+  },
+  "production_credentials": false,
+  "published": false,
+  "reviewed_pr2": "aa10288afe323b7976c13b4a12cc111e186a80e1",
+  "scope": "synthetic independently provisioned signed registry distribution; separate historical floor/current capability; no endpoint process or persistence claim",
+  "source_sha256": {
+    "identity-v3-authority.blood.source": "dfc50bdc274539df69d9aef7d2a1a7969fbf857d948c5f8f3efab7a06ad19bdd",
+    "package.blood": "ee2eca0ffdd298fce10862d3ad94ab65e0261d69036ed14f8295b9449465e46f",
+    "registry.blood": "29998a18e7da4e00998010cfb0e20ffa62a39c982db04f0d6adb5833df5260af",
+    "tests.blood": "8c47c619e27211e472ccee275362eab7a475732a361613b92de8c87e94554957"
+  },
+  "stage_sha256": "d8bb220a9bfa31cda57ed09395fd6ef6835e879334ce61c170a8bc80faf637e7",
+  "verified_checks": [
+    "separate random synthetic endpoint/admin provision",
+    "exact pinned bootstrap and chain, wrong admin/workspace/unknown member",
+    "same-ID different enrollment key rejects qualification",
+    "valid signed newer expected floor without installed history denies stale history",
+    "signed same revision fork and rollback refused",
+    "valid signed same-generation scope change and historical pair digest reuse refused",
+    "challenge-bound signature, wrong endpoint/member signature, expired/future/missing refuses",
+    "re-authenticated historical floor cannot qualify live",
+    "exact directional typed pair with both endpoint public keys",
+    "actual synthetic encrypted old generation rejected, fresh rekey accepted",
+    "terminal revoke and no remote recipient delivery",
+    "historical replay old pin/time only; lab/runtime noninterchangeable"
+  ],
+  "vm_host_effect": {
+    "executed": 0,
+    "expected_refused": 1
+  },
+  "vm_pure": {
+    "fail": 0,
+    "pass": 1,
+    "refused": 0
+  }
+}

@@ -1,0 +1,231 @@
+// SECRET-IVY-003: local signed registry distribution. Untrusted bytes cannot
+// introduce an admin trust root. Requires a separately provisioned endpoint.
+namespace secret.registry_v3
+pub const MAX_HISTORY_BYTES:u64=222000
+pub const MAX_FRESHNESS_TTL:u64=60
+pub const FRESH_BYTES:u64=224
+@derive(Copy,Eq)
+pub enum Error{Bounds,Encoding,Anchor,Signature,Identity(secret.identity.Error),Rollback,Fork,Missing,Stale,Challenge,Clock,Expired,Revoked,Credential,Permission,Pair,Auth}
+pub struct SignedSnapshot{pub draft:secret.identity.Draft,pub signature:Vec<u8>}
+pub struct Freshness{
+ pub workspace:Vec<u8>,pub member:Vec<u8>,pub genesis:Vec<u8>,pub revision:u64,pub pin:Vec<u8>,
+ pub challenge:Vec<u8>,pub issued:u64,pub expiry:u64
+}
+priv struct AnchorPins{workspace:Vec<u8>,member:Vec<u8>,admin:Vec<u8>,genesis:Vec<u8>}
+pub struct Installed{priv anchor:AnchorPins,priv reg:secret.identity.Registry,priv raw:Vec<u8>,priv pins:Vec<Vec<u8>>}
+// Authenticated knowledge of the administrator's latest expected revision, even
+// when its history packet is missing. Runtime persists this monotone fact
+// before attempting to install; old history must not become usable again.
+pub struct ExpectedFloor{priv anchor:AnchorPins,priv f:Freshness,priv raw:Vec<u8>}
+pub struct Expected{priv anchor:AnchorPins,priv f:Freshness,priv raw:Vec<u8>,priv at:u64,priv runtime:bool}
+pub struct Current{
+ priv anchor:AnchorPins,priv revision:u64,priv pin:Vec<u8>,priv challenge:Vec<u8>,priv signed_pin:Vec<u8>,
+ priv member_generation:u64,priv member_pk:Vec<u8>,priv at:u64,priv issued:u64,priv expiry:u64,priv runtime:bool
+}
+priv fn cp(a:[u8])->Vec<u8>{let v:Vec<u8>=[];v.push_bytes(a);move v}
+priv fn digest(a:[u8])->Vec<u8>{cp(std.crypto.sha256(a))}
+priv fn zero(a:[u8])->bool{for v in a{if v!=0{return false}};true}
+priv fn bytes32(a:[u8])->bool{a.len()==32&&!zero(a)}
+priv fn put(mut a:Vec<u8>,v:u64,n:u64){for i in 0..n{a.push(((v>>(i*8))&255).to_u8())}}
+priv fn read(a:[u8],at:u64,n:u64)->u64{let v:u64=0;for i in 0..n{v|=a[at+i].to_u64()<<(i*8)};v}
+priv fn extract(a:secret.provision.EndpointAnchor)->Result<AnchorPins,Error>{
+ let p=AnchorPins{workspace:secret.provision.anchor_workspace(a),member:secret.provision.anchor_member(a),admin:secret.provision.anchor_admin(a),genesis:secret.provision.anchor_genesis(a)}
+ if !secret.wire.valid_id(p.workspace)||!secret.wire.valid_id(p.member)||!bytes32(p.admin)||!bytes32(p.genesis){return .Err(.Anchor)}
+ .Ok(move p)
+}
+priv fn equal_anchor(a:AnchorPins,b:AnchorPins)->bool{a.workspace==b.workspace&&a.member==b.member&&a.admin==b.admin&&a.genesis==b.genesis}
+pub fn encode_history(rows:[SignedSnapshot])->Result<Vec<u8>,Error>{
+ if rows.len()==0||rows.len()>secret.identity.MAX_REVISIONS{return .Err(.Bounds)}
+ let out=cp(b"SECRGV03");out.push(rows.len().to_u8());out.push(0)
+ for row in rows{
+  let .Ok(raw)=secret.identity.encode_draft(row.draft)else{return .Err(.Encoding)}
+  if raw.len()>3394||row.signature.len()!=64{return .Err(.Bounds)}
+  if out.len()+4+raw.len()+64>MAX_HISTORY_BYTES{return .Err(.Bounds)}
+  put(mut out,raw.len(),4);out.push_bytes(raw);out.push_bytes(row.signature)
+ }
+ .Ok(move out)
+}
+pub fn decode_history(raw:[u8])->Result<Vec<SignedSnapshot>,Error>{
+ if raw.len()<10||raw.len()>MAX_HISTORY_BYTES||raw[0..8]!=b"SECRGV03"||raw[9]!=0{return .Err(.Encoding)}
+ let n=raw[8].to_u64();if n==0||n>secret.identity.MAX_REVISIONS{return .Err(.Bounds)}
+ let rows:Vec<SignedSnapshot>=[];let at:u64=10
+ for _ in 0..n{
+  if raw.len()-at<4{return .Err(.Encoding)}
+  let len=read(raw,at,4);at+=4
+  if len<66||len>3394||len+64>raw.len()-at{return .Err(.Bounds)}
+  let .Ok(d)=secret.identity.decode_draft(raw[at..at+len])else{return .Err(.Encoding)}
+  at+=len;let sig=cp(raw[at..at+64]);at+=64
+  rows.push(SignedSnapshot{draft:move d,signature:move sig})
+ }
+ if at!=raw.len(){return .Err(.Encoding)}
+ let canonical=encode_history(rows)?;if raw!=canonical{return .Err(.Encoding)}
+ .Ok(move rows)
+}
+// One strict signed-history verifier shared by the endpoint and independent
+// administrator. Neither caller may accept trust pins from the packet.
+priv fn verify_history(workspace:[u8],admin:[u8],genesis:[u8],wire:[u8])->Result<(secret.identity.Registry,Vec<Vec<u8>>),Error> needs{secret.crypto.Sodium}{
+ let rows=decode_history(wire)?
+ let .Ok(r0)=secret.identity.bootstrap_pinned_v3(workspace,admin,genesis,rows[0].draft,rows[0].signature)else{return .Err(.Anchor)}
+ let r=r0;let pins:Vec<Vec<u8>>=[secret.identity.latest_pin(r)]
+ for i in 1..rows.len(){
+  let updated=secret.identity.advance(r,rows[i].draft,rows[i].signature)
+  if updated is .Err(e){return .Err(.Identity(e))}
+  let .Ok(next)=updated else{return .Err(.Signature)}
+  r=next;pins.push(secret.identity.latest_pin(r))
+ }
+ .Ok((move r,move pins))
+}
+// Admin root verifies own signed chain without any independent endpoint secret.
+// Returned V2 registry is a historical/policy record, not live permission.
+pub fn verify_admin_history(admin:secret.provision.AdminProvision,genesis:[u8],wire:[u8])->Result<secret.identity.Registry,Error> needs{secret.crypto.Sodium}{
+ let (r,_)=verify_history(secret.provision.admin_workspace(admin),secret.provision.admin_public(admin),genesis,wire)?
+ .Ok(move r)
+}
+// Build the actual reviewed V2 Registry only from separately pinned bootstrap
+// and verified chain. A revoked endpoint is allowed to INSTALL revocation,
+// but cannot qualify/authorize any current delivery thereafter.
+pub fn install(anchor:secret.provision.EndpointAnchor,wire:[u8],prior:Option<Installed>)->Result<Installed,Error> needs{secret.crypto.Sodium}{
+ let a=extract(anchor)?;let (r,pins)=verify_history(a.workspace,a.admin,a.genesis,wire)?
+ if secret.identity.member(r,a.member).is_none(){return .Err(.Missing)}
+ if prior is .Some(old){
+  if !equal_anchor(old.anchor,a){return .Err(.Anchor)}
+  if pins.len()<old.pins.len(){return .Err(.Rollback)}
+  for i in 0..old.pins.len(){if pins[i]!=old.pins[i]{return .Err(.Fork)}}
+ }
+ .Ok(Installed{anchor:move a,reg:move r,raw:cp(wire),pins:move pins})
+}
+// Reopen only an exact history matching the locally stored CAS revision/pin.
+// This does not defeat a hostile rollback of the entire trusted local root.
+pub fn restore(anchor:secret.provision.EndpointAnchor,wire:[u8],required_revision:u64,required_pin:[u8])->Result<Installed,Error> needs{secret.crypto.Sodium}{
+ if !bytes32(required_pin)||required_revision==0||required_revision>secret.identity.MAX_REVISIONS{return .Err(.Missing)}
+ let i=install(anchor,wire,.None)?
+ if revision(i)<required_revision{return .Err(.Rollback)}
+ if revision(i)!=required_revision||pin(i)!=required_pin{return .Err(.Fork)}
+ .Ok(move i)
+}
+pub fn history_bytes(i:Installed)->Vec<u8>{i.raw.clone()}
+pub fn revision(i:Installed)->u64{i.pins.len()}
+pub fn pin(i:Installed)->Vec<u8>{i.pins[i.pins.len()-1].clone()}
+// Trusted local adapter only, for the exact reviewed historical replay policy.
+// Registry is NOT a current distribution freshness certificate.
+pub fn registry(i:Installed)->secret.identity.Registry{i.reg.clone()}
+pub fn member(i:Installed,id:[u8])->Option<secret.identity.MemberGrant>{secret.identity.member(i.reg,id)}
+pub fn pair(i:Installed,sender:[u8],recipient:[u8])->Option<secret.identity.PairGrant>{secret.identity.pair(i.reg,sender,recipient)}
+priv fn fresh_body(f:Freshness)->Result<Vec<u8>,Error>{
+ if !secret.wire.valid_id(f.workspace)||!secret.wire.valid_id(f.member)||!bytes32(f.genesis)||!bytes32(f.pin)||!bytes32(f.challenge)||f.revision==0||f.revision>secret.identity.MAX_REVISIONS||f.issued==0||f.expiry<=f.issued||f.expiry-f.issued>MAX_FRESHNESS_TTL{return .Err(.Bounds)}
+ let out=cp(b"SECFRE03");out.push_bytes(f.workspace);out.push_bytes(f.member);out.push_bytes(f.genesis);put(mut out,f.revision,8);out.push_bytes(f.pin);out.push_bytes(f.challenge);put(mut out,f.issued,8);put(mut out,f.expiry,8)
+ .Ok(move out)
+}
+pub fn freshness_commitment(f:Freshness)->Result<Vec<u8>,Error>{
+ let raw=fresh_body(f)?;let b=cp(b"SECRET-IVY003-REGISTRY-FRESHNESS-V1");put(mut b,raw.len(),8);b.push_bytes(raw);.Ok(digest(b))
+}
+pub fn encode_freshness(f:Freshness,sig:[u8])->Result<Vec<u8>,Error>{
+ if sig.len()!=64{return .Err(.Bounds)};let raw=fresh_body(f)?;raw.push_bytes(sig);.Ok(move raw)
+}
+pub fn decode_freshness(raw:[u8])->Result<(Freshness,Vec<u8>),Error>{
+ if raw.len()!=FRESH_BYTES||raw[0..8]!=b"SECFRE03"{return .Err(.Encoding)}
+ let f=Freshness{workspace:cp(raw[8..24]),member:cp(raw[24..40]),genesis:cp(raw[40..72]),revision:read(raw,72,8),pin:cp(raw[80..112]),challenge:cp(raw[112..144]),issued:read(raw,144,8),expiry:read(raw,152,8)}
+ let sig=cp(raw[160..224]);let canon=encode_freshness(f,sig)?;if canon!=raw{return .Err(.Encoding)}
+ .Ok((move f,move sig))
+}
+priv fn current_member(i:Installed,p:secret.provision.EndpointProvision)->Result<secret.identity.MemberGrant,Error>{
+ let pa=extract(secret.provision.endpoint_anchor(p))?
+ if !equal_anchor(i.anchor,pa){return .Err(.Anchor)}
+ let .Some(m)=member(i,i.anchor.member)else{return .Err(.Missing)}
+ if m.revoked||m.scopes==0{return .Err(.Revoked)}
+ if !secret.provision.matches_member(p,i.anchor.workspace,i.anchor.member,m.public_key,m.generation){return .Err(.Credential)}
+ .Ok(m)
+}
+// Historical knowledge of a signed floor survives expiry/challenge use.
+ // This distinct type cannot qualify current delivery.
+priv fn signature_floor(a:AnchorPins,raw:[u8])->Result<ExpectedFloor,Error> needs{secret.crypto.Sodium}{
+ let (f,sig)=decode_freshness(raw)?
+ if f.workspace!=a.workspace||f.member!=a.member||f.genesis!=a.genesis{return .Err(.Anchor)}
+ let commit=freshness_commitment(f)?;if !secret.crypto.verify_receipt(a.admin,commit,sig){return .Err(.Signature)}
+ .Ok(ExpectedFloor{anchor:a.clone(),f:move f,raw:cp(raw)})
+}
+pub fn verify_expected_floor(anchor:secret.provision.EndpointAnchor,raw:[u8])->Result<ExpectedFloor,Error> needs{secret.crypto.Sodium}{
+ signature_floor(extract(anchor)?,raw)
+}
+pub fn floor_revision(f:ExpectedFloor)->u64{f.f.revision}
+pub fn floor_pin(f:ExpectedFloor)->Vec<u8>{f.f.pin.clone()}
+pub fn floor_challenge(f:ExpectedFloor)->Vec<u8>{f.f.challenge.clone()}
+pub fn floor_bytes(f:ExpectedFloor)->Vec<u8>{f.raw.clone()}
+priv fn verify_expected(a:AnchorPins,raw:[u8],pending:[u8],at:u64,runtime:bool)->Result<Expected,Error> needs{secret.crypto.Sodium}{
+ if !bytes32(pending){return .Err(.Challenge)}
+ let q=signature_floor(a,raw)?;let f=q.f
+ if f.challenge!=pending{return .Err(.Challenge)}
+ if f.issued>at||f.expiry<=at{return .Err(.Expired)}
+ .Ok(Expected{anchor:a.clone(),f:move f,raw:cp(raw),at:at,runtime:runtime})
+}
+pub fn verify_expected_lab(anchor:secret.provision.EndpointAnchor,raw:[u8],pending:[u8],tick:secret.clock.LabTick)->Result<Expected,Error> needs{secret.crypto.Sodium}{
+ let e=verify_expected(extract(anchor)?,raw,pending,secret.clock.lab_tick_seconds(tick),false)?
+ if secret.clock.check_issued_lab(tick,e.f.issued,e.f.expiry).is_err(){return .Err(.Clock)};.Ok(move e)
+}
+pub fn verify_expected_runtime(anchor:secret.provision.EndpointAnchor,raw:[u8],pending:[u8],tick:secret.clock.RuntimeTick)->Result<Expected,Error> needs{secret.crypto.Sodium}{
+ let e=verify_expected(extract(anchor)?,raw,pending,secret.clock.runtime_tick_seconds(tick),true)?
+ if secret.clock.check_issued_runtime(tick,e.f.issued,e.f.expiry).is_err(){return .Err(.Clock)};.Ok(move e)
+}
+pub fn expected_revision(e:Expected)->u64{e.f.revision}
+pub fn expected_pin(e:Expected)->Vec<u8>{e.f.pin.clone()}
+pub fn expected_challenge(e:Expected)->Vec<u8>{e.f.challenge.clone()}
+pub fn expected_expiry(e:Expected)->u64{e.f.expiry}
+pub fn expected_bytes(e:Expected)->Vec<u8>{e.raw.clone()}
+// The persisted prior floor comes only from the trusted endpoint's locked
+// state; no unsigned update packet is allowed to set it.
+pub fn monotone_expected(e:Expected,prior_revision:u64,prior_pin:[u8])->Result<(),Error>{
+ if prior_pin.len()!=32||prior_revision>secret.identity.MAX_REVISIONS||(prior_revision==0)!=zero(prior_pin){return .Err(.Missing)}
+ if e.f.revision<prior_revision{return .Err(.Rollback)}
+ if e.f.revision==prior_revision&&e.f.pin!=prior_pin{return .Err(.Fork)}
+ .Ok(())
+}
+priv fn qualified(i:Installed,p:secret.provision.EndpointProvision,e:Expected,at:u64,runtime:bool)->Result<Current,Error>{
+ if !equal_anchor(e.anchor,i.anchor){return .Err(.Anchor)}
+ if e.at!=at||e.runtime!=runtime||e.f.issued>at||e.f.expiry<=at{return .Err(.Clock)}
+ let f=e.f;if f.revision!=revision(i)||f.pin!=pin(i){return .Err(.Stale)}
+ let m=current_member(i,p)?
+ .Ok(Current{anchor:i.anchor.clone(),revision:f.revision,pin:f.pin.clone(),challenge:f.challenge.clone(),signed_pin:digest(e.raw),
+      member_generation:m.generation,member_pk:m.public_key.clone(),at:at,issued:f.issued,expiry:f.expiry,runtime:runtime})
+}
+pub fn qualify_expected_lab(i:Installed,p:secret.provision.EndpointProvision,e:Expected,tick:secret.clock.LabTick)->Result<Current,Error>{
+ qualified(i,p,e,secret.clock.lab_tick_seconds(tick),false)
+}
+pub fn qualify_expected_runtime(i:Installed,p:secret.provision.EndpointProvision,e:Expected,tick:secret.clock.RuntimeTick)->Result<Current,Error>{
+ qualified(i,p,e,secret.clock.runtime_tick_seconds(tick),true)
+}
+pub fn qualify_lab(i:Installed,p:secret.provision.EndpointProvision,raw:[u8],expected:[u8],tick:secret.clock.LabTick)->Result<Current,Error> needs{secret.crypto.Sodium}{
+ let e=verify_expected_lab(secret.provision.endpoint_anchor(p),raw,expected,tick)?;qualify_expected_lab(i,p,e,tick)
+}
+pub fn qualify_runtime(i:Installed,p:secret.provision.EndpointProvision,raw:[u8],expected:[u8],tick:secret.clock.RuntimeTick)->Result<Current,Error> needs{secret.crypto.Sodium}{
+ let e=verify_expected_runtime(secret.provision.endpoint_anchor(p),raw,expected,tick)?;qualify_expected_runtime(i,p,e,tick)
+}
+pub fn freshness_pin(c:Current)->Vec<u8>{c.signed_pin.clone()}
+pub fn current_challenge(c:Current)->Vec<u8>{c.challenge.clone()}
+pub fn current_expiry(c:Current)->u64{c.expiry}
+priv fn local_match(i:Installed,c:Current,p:secret.provision.EndpointProvision,packet:secret.wire.Envelope,at:u64,runtime:bool)->Result<(),Error>{
+ if !equal_anchor(i.anchor,c.anchor)||c.revision!=revision(i)||c.pin!=pin(i){return .Err(.Stale)}
+ if c.runtime!=runtime||c.at!=at||c.issued>at||c.expiry<=at{return .Err(.Clock)}
+ let m=current_member(i,p)?;if c.member_generation!=m.generation||c.member_pk!=m.public_key{return .Err(.Credential)}
+ let meta=secret.wire.metadata(packet)
+ if meta.workspace!=i.anchor.workspace||(meta.sender!=i.anchor.member&&meta.recipient!=i.anchor.member){return .Err(.Anchor)}
+ let .Some(sender)=member(i,meta.sender)else{return .Err(.Missing)}
+ let .Some(receiver)=member(i,meta.recipient)else{return .Err(.Missing)}
+ if sender.revoked||receiver.revoked{return .Err(.Revoked)}
+ let .Some(pair)=pair(i,meta.sender,meta.recipient)else{return .Err(.Pair)}
+ if !secret.provision.pair_matches_keys(p,meta.workspace,meta.sender,meta.recipient,sender.public_key,receiver.public_key,pair.sender_generation,pair.recipient_generation,pair.key_digest){return .Err(.Pair)}
+ .Ok(())
+}
+// Current is scoped to exactly one checked operation/tick. Trusted endpoint
+// runtime must CAS-consume its pending challenge before any other operation;
+// it is not reusable permission to process additional wire packets.
+pub fn authorize_lab(i:Installed,c:Current,p:secret.provision.EndpointProvision,packet:secret.wire.Envelope,a:secret.crypto.Authenticated,tick:secret.clock.LabTick)->Result<secret.identity.LiveAuthorization,Error>{
+ local_match(i,c,p,packet,secret.clock.lab_tick_seconds(tick),false)?
+ let r=secret.identity.authorize_lab(i.reg,i.anchor.member,packet,a,tick)
+ if r is .Err(e){return .Err(.Identity(e))};let .Ok(token)=r else{return .Err(.Auth)};.Ok(move token)
+}
+pub fn authorize_runtime(i:Installed,c:Current,p:secret.provision.EndpointProvision,packet:secret.wire.Envelope,a:secret.crypto.Authenticated,tick:secret.clock.RuntimeTick)->Result<secret.identity.LiveAuthorization,Error>{
+ local_match(i,c,p,packet,secret.clock.runtime_tick_seconds(tick),true)?
+ let r=secret.identity.authorize_runtime(i.reg,i.anchor.member,packet,a,tick)
+ if r is .Err(e){return .Err(.Identity(e))};let .Ok(token)=r else{return .Err(.Auth)};.Ok(move token)
+}
+

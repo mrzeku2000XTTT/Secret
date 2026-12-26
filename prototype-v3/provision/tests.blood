@@ -1,0 +1,157 @@
+namespace secret.provision
+priv fn w()->Vec<u8>{Vec.filled(16,81u8)}
+priv fn id(r:u8)->Vec<u8>{Vec.filled(16,r)}
+priv fn gpin()->Vec<u8>{Vec.filled(32,17u8)}
+priv fn meta()->secret.wire.Metadata{secret.wire.Metadata{workspace:w(),task:id(9),message:id(7),sender:id(1),recipient:id(2),correlation:id(0),sequence:1,expiry:1000,kind:1}}
+priv fn fix_sum(b:[u8])->Vec<u8>{let out=cp(b[0..b.len()-32]);out.push_bytes(sha(out));move out}
+test "native random independent keypairs and directional secrets are unique"{
+ provide {secret.crypto.Sodium}{
+  let keys:Vec<Vec<u8>>=[];let pairpins:Vec<Vec<u8>>=[]
+  for _ in 0..16{
+   let .Ok(a)=generate_admin(w())else{assert false;return}
+   let .Ok(e)=generate_endpoint(w(),id(1),1)else{assert false;return}
+   let .Ok(r)=generate_endpoint(w(),id(2),1)else{assert false;return}
+   for pk in [admin_public(a),enrollment_public_key(e),enrollment_public_key(r)]{assert !keys.contains(pk);keys.push(pk.clone())}
+   let .Ok(q)=generate_pair(w(),id(1),id(2),1,1,enrollment_public_key(e),enrollment_public_key(r))else{assert false;return}
+   let .Ok(reverse)=generate_pair(w(),id(2),id(1),1,1,enrollment_public_key(r),enrollment_public_key(e))else{assert false;return}
+   for digest in [pair_binding(q).key_digest,pair_binding(reverse).key_digest]{assert !pairpins.contains(digest);pairpins.push(digest.clone())}
+  }
+  assert keys.len()==48&&pairpins.len()==32
+ }
+}
+test "native admin and endpoint private canonical scope, wrong root and key refuse"{
+ provide {secret.crypto.Sodium}{
+  let .Ok(a)=generate_admin(w())else{assert false;return};let pk=admin_public(a)
+  let adminraw=encode_admin_private(a);assert adminraw.len()==120
+  let .Ok(a2)=decode_admin_private(adminraw)else{assert false;return}
+  assert admin_public(a2)==pk&&admin_workspace(a2)==w()&&encode_admin_private(a2)==adminraw
+  let .Ok(sig)=sign_admin(a2,w(),gpin())else{assert false;return};assert secret.crypto.verify_receipt(pk,gpin(),sig)
+  assert sign_admin(a,id(82),gpin()) is .Err(.Workspace)
+  let .Ok(other)=generate_admin(w())else{assert false;return};assert !secret.crypto.verify_receipt(admin_public(other),gpin(),sig)
+  let .Ok(e)=generate_endpoint(w(),id(1),1)else{assert false;return}
+  assert bind_endpoint(e,enrollment_public_key(e),gpin()) is .Err(.Anchor)
+  let .Ok(p)=bind_endpoint(e,pk,gpin())else{assert false;return}
+  let raw=encode_private(p);assert raw.len()==203
+  let .Ok(reopened)=decode_expected(raw,w(),id(1),pk,gpin())else{assert false;return}
+  assert encode_private(reopened)==raw&&matches_member(reopened,w(),id(1),enrollment_public_key(e),1)
+  let anchor=endpoint_anchor(reopened);assert anchor_workspace(anchor)==w()&&anchor_member(anchor)==id(1)&&anchor_admin(anchor)==pk&&anchor_genesis(anchor)==gpin()
+  assert decode_expected(raw,id(82),id(1),pk,gpin()) is .Err(.Anchor)
+  assert decode_expected(raw,w(),id(2),pk,gpin()) is .Err(.Anchor)
+  assert decode_expected(raw,w(),id(1),admin_public(other),gpin()) is .Err(.Anchor)
+  assert decode_expected(raw,w(),id(1),pk,Vec.filled(32,18u8)) is .Err(.Anchor)
+  assert !matches_member(reopened,w(),id(1),admin_public(other),1)
+  assert !matches_member(reopened,w(),id(1),public_key(p),2)
+  assert decode_admin_private(raw).is_err()&&decode_private(adminraw).is_err()
+  let bad=adminraw.clone();bad[56]^=1;assert decode_admin_private(fix_sum(bad)) is .Err(.Identity)
+ }
+}
+test "native scoped installation rejects same ID generation wrong enrolled key"{
+ provide {secret.crypto.Sodium}{
+  let .Ok(a)=generate_admin(w())else{assert false;return};let apk=admin_public(a)
+  let .Ok(es)=generate_endpoint(w(),id(1),1)else{assert false;return};let .Ok(er)=generate_endpoint(w(),id(2),1)else{assert false;return}
+  let .Ok(e3)=generate_endpoint(w(),id(3),1)else{assert false;return};let .Ok(dup)=generate_endpoint(w(),id(1),1)else{assert false;return}
+  let .Ok(ps)=bind_endpoint(es,apk,gpin())else{assert false;return};let .Ok(pr)=bind_endpoint(er,apk,gpin())else{assert false;return}
+  let .Ok(p3)=bind_endpoint(e3,apk,gpin())else{assert false;return};let .Ok(wrong)=bind_endpoint(dup,apk,gpin())else{assert false;return}
+  let .Ok(q)=generate_pair(w(),id(1),id(2),1,1,public_key(ps),public_key(pr))else{assert false;return}
+  assert install_pair(p3,q) is .Err(.Scope)
+  assert install_pair(wrong,q) is .Err(.Identity)
+  let .Ok(cross)=generate_endpoint(id(82),id(1),1)else{assert false;return};let .Ok(cp0)=bind_endpoint(cross,apk,gpin())else{assert false;return}
+  assert install_pair(cp0,q) is .Err(.Scope)
+  let .Ok(s)=install_pair(ps,q)else{assert false;return};let .Ok(r)=install_pair(pr,q)else{assert false;return}
+  let b=pair_binding(q);assert pair_matches_keys(s,w(),id(1),id(2),public_key(s),public_key(r),1,1,b.key_digest)
+  assert pair_matches_keys(r,w(),id(1),id(2),public_key(s),public_key(r),1,1,b.key_digest)
+  assert !pair_matches_keys(s,w(),id(1),id(2),public_key(wrong),public_key(r),1,1,b.key_digest)
+  let .Ok(again)=install_pair(s,q)else{assert false;return};assert encode_private(again)==encode_private(s)
+  let .Ok(conflict)=generate_pair(w(),id(1),id(2),1,1,public_key(s),public_key(r))else{assert false;return}
+  assert install_pair(s,conflict) is .Err(.KeyReuse)
+  let bad=PairSecret{binding:PairBinding{workspace:w(),sender:id(2),recipient:id(1),sender_generation:1,recipient_generation:1,sender_public:public_key(r),recipient_public:public_key(s),key_digest:b.key_digest.clone()},key:q.key.clone()}
+  assert install_pair(s,bad) is .Err(.KeyReuse)
+  let .Ok(future)=generate_pair(w(),id(1),id(2),2,1,public_key(s),public_key(r))else{assert false;return}
+  assert install_pair(s,future).is_err()
+  assert generate_pair(w(),id(1),id(1),1,1,public_key(s),public_key(r)).is_err()
+  assert generate_pair(w(),id(1),id(2),1,1,public_key(s),public_key(s)).is_err()
+  assert generate_endpoint(w(),id(1),2) is .Err(.Generation)
+ }
+}
+test "native exact pair-scoped seal and decrypt, wrong public or role refused"{
+ provide {secret.crypto.Sodium}{
+  let .Ok(a)=generate_admin(w())else{assert false;return};let apk=admin_public(a)
+  let .Ok(e)=generate_endpoint(w(),id(1),1)else{assert false;return};let .Ok(f)=generate_endpoint(w(),id(2),1)else{assert false;return};let .Ok(e3)=generate_endpoint(w(),id(3),1)else{assert false;return}
+  let .Ok(p)=bind_endpoint(e,apk,gpin())else{assert false;return};let .Ok(r)=bind_endpoint(f,apk,gpin())else{assert false;return};let .Ok(other)=bind_endpoint(e3,apk,gpin())else{assert false;return}
+  let .Ok(q)=generate_pair(w(),id(1),id(2),1,1,public_key(p),public_key(r))else{assert false;return};let b=pair_binding(q)
+  let .Ok(p1)=install_pair(p,q)else{assert false;return};let .Ok(r1)=install_pair(r,q)else{assert false;return}
+  let .Ok(raw)=seal_outgoing(p1,meta(),public_key(r1),1,b.key_digest,b"synthetic provision lab")else{assert false;return};let .Ok(m)=secret.wire.parse(raw)else{assert false;return}
+  let .Ok(rec)=open_local(r1,m,public_key(p1),public_key(r1),1,1,b.key_digest)else{assert false;return};assert secret.crypto.plaintext(rec)==b"synthetic provision lab"&&secret.crypto.sender_public_key(rec)==public_key(p1)
+  let .Ok(out)=open_local(p1,m,public_key(p1),public_key(r1),1,1,b.key_digest)else{assert false;return};assert secret.crypto.plaintext(out)==b"synthetic provision lab"
+  assert open_local(other,m,public_key(p1),public_key(r1),1,1,b.key_digest) is .Err(.Scope)
+  assert open_local(r1,m,public_key(other),public_key(r1),1,1,b.key_digest) is .Err(.Identity)
+  assert open_local(r1,m,public_key(p1),public_key(other),1,1,b.key_digest) is .Err(.Identity)
+  assert open_local(r1,m,public_key(p1),public_key(r1),2,1,b.key_digest) is .Err(.Pair)
+  assert open_local(r1,m,public_key(p1),public_key(r1),1,2,b.key_digest) is .Err(.Identity)
+  let wrong=b.key_digest.clone();wrong[0]^=1
+  assert open_local(r1,m,public_key(p1),public_key(r1),1,1,wrong) is .Err(.Pair)
+  assert seal_outgoing(p1,meta(),public_key(other),1,b.key_digest,[]) is .Err(.Identity)
+  assert seal_outgoing(r1,meta(),public_key(r1),1,b.key_digest,[]) is .Err(.Scope)
+  let cross=meta();cross.workspace=id(82);assert seal_outgoing(p1,cross,public_key(r1),1,b.key_digest,[]) is .Err(.Scope)
+  let damaged=raw.clone();damaged[152]^=1;let .Ok(modified)=secret.wire.parse(damaged)else{assert false;return}
+  assert open_local(r1,modified,public_key(p1),public_key(r1),1,1,b.key_digest) is .Err(.Crypto)
+ }
+}
+test "native rotation randomizes signing key and retains exact old scoped decryption only"{
+ provide {secret.crypto.Sodium}{
+  let .Ok(a)=generate_admin(w())else{assert false;return};let apk=admin_public(a)
+  let .Ok(e)=generate_endpoint(w(),id(1),1)else{assert false;return};let .Ok(f)=generate_endpoint(w(),id(2),1)else{assert false;return}
+  let .Ok(s)=bind_endpoint(e,apk,gpin())else{assert false;return};let .Ok(r)=bind_endpoint(f,apk,gpin())else{assert false;return}
+  let .Ok(q)=generate_pair(w(),id(1),id(2),1,1,public_key(s),public_key(r))else{assert false;return};let d=pair_binding(q).key_digest
+  let .Ok(s1)=install_pair(s,q)else{assert false;return};let .Ok(r1)=install_pair(r,q)else{assert false;return}
+  let .Ok(oldraw)=seal_outgoing(s1,meta(),public_key(r1),1,d,b"historical")else{assert false;return}
+  let .Ok(old)=secret.wire.parse(oldraw)else{assert false;return}
+  let oldpk=public_key(s1);let .Ok(s2)=rotate_endpoint(s1)else{assert false;return};let newpk=public_key(s2)
+  assert generation(s2)==2&&newpk!=oldpk&&s2.seed!=s1.seed&&matches_historical_member(s2,w(),id(1),oldpk,1)&&!matches_member(s2,w(),id(1),oldpk,1)
+  let privraw=encode_private(s2);assert privraw[104..136]==s2.seed&&privraw[104..136]!=s1.seed
+  let .Ok(restored)=decode_private(privraw)else{assert false;return}
+  assert encode_private(restored)==privraw
+  let .Ok(previous)=open_local(restored,old,oldpk,public_key(r1),1,1,d)else{assert false;return};assert secret.crypto.plaintext(previous)==b"historical"
+  assert seal_outgoing(restored,meta(),public_key(r1),1,d,[]) is .Err(.Pair)
+  let .Ok(q2)=generate_pair(w(),id(1),id(2),2,1,newpk,public_key(r1))else{assert false;return};let d2=pair_binding(q2).key_digest;assert d2!=d
+  let .Ok(s3)=install_pair(restored,q2)else{assert false;return};let .Ok(r2)=install_pair(r1,q2)else{assert false;return}
+  let .Ok(fresh)=seal_outgoing(s3,meta(),public_key(r2),1,d2,b"current")else{assert false;return};let .Ok(p)=secret.wire.parse(fresh)else{assert false;return}
+  let .Ok(result)=open_local(r2,p,newpk,public_key(r2),2,1,d2)else{assert false;return};assert secret.crypto.plaintext(result)==b"current"
+  assert open_local(r2,p,oldpk,public_key(r2),1,1,d).is_err()
+  let .Ok(sig)=sign_receipt(s3,gpin())else{assert false;return};assert secret.crypto.verify_receipt(newpk,gpin(),sig)&&!secret.crypto.verify_receipt(oldpk,gpin(),sig)
+ }
+}
+test "native private image strict checks against rechecksummed forgery"{
+ provide {secret.crypto.Sodium}{
+  let .Ok(a)=generate_admin(w())else{assert false;return};let apk=admin_public(a)
+  let .Ok(e)=generate_endpoint(w(),id(1),1)else{assert false;return};let .Ok(f)=generate_endpoint(w(),id(2),1)else{assert false;return}
+  let .Ok(s)=bind_endpoint(e,apk,gpin())else{assert false;return};let .Ok(r)=bind_endpoint(f,apk,gpin())else{assert false;return}
+  let .Ok(q)=generate_pair(w(),id(1),id(2),1,1,public_key(s),public_key(r))else{assert false;return};let .Ok(sr)=install_pair(s,q)else{assert false;return}
+  let .Ok(reverse)=generate_pair(w(),id(2),id(1),1,1,public_key(r),public_key(s))else{assert false;return};let .Ok(p)=install_pair(sr,reverse)else{assert false;return}
+  let bytes=encode_private(p);assert bytes.len()==555
+  let .Ok(restored)=decode_private(bytes)else{assert false;return};assert encode_private(restored)==bytes
+  for n in 0..bytes.len(){assert decode_private(bytes[0..n]).is_err()}
+  let tail=bytes.clone();tail.push(0);assert decode_private(tail).is_err()
+  let seed=bytes.clone();seed[104]^=1;assert decode_private(fix_sum(seed)) is .Err(.Identity)
+  let pubkey=bytes.clone();pubkey[139]^=1;assert decode_private(fix_sum(pubkey)) is .Err(.Identity)
+  let key=bytes.clone();key[171+112]^=1;assert decode_private(fix_sum(key)) is .Err(.Pair)
+  let key_pin=bytes.clone();key_pin[171+144]^=1;assert decode_private(fix_sum(key_pin)) is .Err(.Pair)
+  let wrong_local=bytes.clone();wrong_local[171+48]^=1;assert decode_private(fix_sum(wrong_local)) is .Err(.Identity)
+  let no_endpoint=bytes.clone();for x in 171..187{no_endpoint[x]=3};assert decode_private(fix_sum(no_endpoint)) is .Err(.Scope)
+  let future_gen=bytes.clone();future_gen[171+32]=2;assert decode_private(fix_sum(future_gen)) is .Err(.Generation)
+  let reordered=bytes.clone();for x in 0..176{reordered[171+x]=bytes[347+x];reordered[347+x]=bytes[171+x]};assert decode_private(fix_sum(reordered)) is .Err(.Format)
+  let repeated=bytes.clone();for x in 0..176{repeated[347+x]=bytes[171+x]};assert decode_private(fix_sum(repeated)) is .Err(.Format)
+  let over=bytes.clone();over[137]=129;assert decode_private(fix_sum(over)).is_err()
+  let magic=bytes.clone();magic[0]^=1;assert decode_private(fix_sum(magic)).is_err()
+ }
+}
+test "native exact generation bound retains public history only"{
+ provide {secret.crypto.Sodium}{
+  let .Ok(a)=generate_admin(w())else{assert false;return};let .Ok(e)=generate_endpoint(w(),id(1),1)else{assert false;return}
+  let .Ok(p)=bind_endpoint(e,admin_public(a),gpin())else{assert false;return};let first=public_key(p)
+  for _ in 1..MAX_GENERATION{let .Ok(next)=rotate_endpoint(p)else{assert false;return};p=next}
+  assert generation(p)==MAX_GENERATION&&matches_historical_member(p,w(),id(1),first,1)&&!matches_member(p,w(),id(1),first,1)
+  assert rotate_endpoint(p) is .Err(.Generation)
+  let .Ok(q)=decode_private(encode_private(p))else{assert false;return};assert public_key(q)==public_key(p)&&generation(q)==MAX_GENERATION
+ }
+}

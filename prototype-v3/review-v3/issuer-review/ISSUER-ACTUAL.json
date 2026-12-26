@@ -1,0 +1,44 @@
+{
+  "actual_remote_revocation_instantaneous": false,
+  "authority_scope": "local signed latest-at-issuance and monotone authenticated public delivery, not global distributed atomicity",
+  "binary_sha256": "56df5986eacda91430d1b2c8d1f7cfcf9e0aa3a1282af640fab54bde222b5279",
+  "checks": [
+    {
+      "name": "public wrong-role slot issuance refused before private admin or endpoint writes",
+      "passed": true
+    },
+    {
+      "name": "authentic admin signature for wrong private pending challenge does not authorize",
+      "passed": true
+    },
+    {
+      "name": "routine administrator issuance succeeds without access to endpoint private state",
+      "passed": true
+    },
+    {
+      "name": "same-challenge late signed revision1 cannot overwrite delivered revision2 before expect",
+      "passed": true
+    },
+    {
+      "name": "failed late target delivery may still advance local admin clock; no joint transaction claimed",
+      "passed": true
+    },
+    {
+      "name": "new endpoint challenge cannot downgrade previously delivered authenticated higher revision",
+      "passed": true
+    },
+    {
+      "name": "actual latest authenticated floor/history can install after refusal",
+      "passed": true
+    },
+    {
+      "name": "no publication or task delivery occurred during issuance-only tests",
+      "passed": true
+    }
+  ],
+  "network": false,
+  "private_raw_or_hashes_logged": false,
+  "process_calls": 15,
+  "synthetic_only": true,
+  "whole_workspace_rollback_protected": false
+}

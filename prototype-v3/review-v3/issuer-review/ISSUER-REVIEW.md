@@ -1,0 +1,27 @@
+# SECRET-IVY-003 independent public issuer review
+
+**Scope:** actual synthetic isolated endpoint release SHA256 `56df5986eacda91430d1b2c8d1f7cfcf9e0aa3a1282af640fab54bde222b5279`. Not a production security audit, no remote service, no real wallet/key use. The earlier static review and exact source ledger remain unchanged as `ENDPOINT-*`.
+
+## Actual issuer result
+
+8/8 assertions passed across 15 separate native process invocations under `unshare -Urn`. Four new private lab roots were provisioned with independently randomized native identities. Public signed observations were independently verified using Ed25519 (Python `cryptography`) against their out-of-band pinned admin public key, workspace, member, genesis, exact challenge and bounded issuance interval. No generated seed, pair secret, private ledger digest, fixture path or raw packet appears in the sanitized receipt. All disposable roots were removed.
+
+- A role-wrong but otherwise public request was refused without any admin or endpoint file effect.
+- Admin issued a valid signed observation for a modified public challenge. The endpoint refused it because the private pending challenge did not match; no endpoint file changed. A public request remains a request for public registry information, not evidence of authorization or requester identity.
+- Routine issuance succeeded with the endpoint's private state file physically held outside that root, demonstrating the public-only issuer path.
+- After revoking an unrelated member, the administrator delivered signed revision 2. The endpoint had not yet consumed that observation. An intentionally reinstalled old valid local lab admin image attempted to deliver revision 1. Delivery refused, leaving all endpoint files and the exact revision 2 ticket bytes unchanged, including their modes and modification times. A different newly generated endpoint challenge did not permit a downgrade either. Only the admin's local clock state could advance before failed delivery; no joint transaction is asserted.
+- The original latest admin state was then restored in this disposable test, revision 2 was correctly signed and delivered for the newest challenge, and the active endpoint durably installed the matching authenticated required registry revision without authenticating/delivering any task message.
+
+The old-admin-image substitution is specifically a controlled delay/reordering stand-in. It models a valid earlier signed registry observation reaching an endpoint after delivery of a newer one. It is **not** evidence that an adversary with wholesale admin/root rollback privileges is defeated. The current public freshness file is a useful local pre-consumption monotone floor when it exists and validates under the immutable local admin anchor. If an attacker can remove or replace the whole root including public files and private floor, this protection does not apply.
+
+## Source review after corrections
+
+- `admin_v3.blood`: sequential single-session public request read, then private admin signing/revalidated latest revision/clock update, then target-root exclusive delivery that rechecks the original public anchor/request. Existing matching, signature-valid local freshness blocks a lower revision even with another challenge, same-revision conflicting pin, and older issue timestamp for the same exact challenge/revision. Untrusted malformed prior public bytes are not treated as an authority floor. The ticket is written before history; endpoint expect/install separately validates matching signed freshness/history and requires its own challenge. No simultaneous root locks.
+- `coordinator_v3.blood`: independently enrolled root anchors, provision keys/registry bindings, rotation affects the required directional keys; root-local CAS with prior immutable marker comparison. Both endpoint and administrator rotation save paths now resample the trusted-mode clock **under exclusive root lock**, after reloading previous state and checking exact old bytes/anchor. A stale preflight tick alone cannot authorize persistence. This was an additional source correction; actual full rotation/crash QA belongs to the separate independent runtime/storage lanes.
+- Immutable separately installed endpoint anchor is checked before interpreting private endpoint state. This blocks cross-member donor-state substitution when the independent marker is unchanged. It does not protect wholesale rollback or replacement of all root files.
+
+## Remaining boundaries (do not claim)
+
+No global atomic multi-root rotation, no automatic recovery from partially distributed rotation, no trust without locally installed OOB anchor, no immediate revocation guarantee for disconnected endpoints or an already-issued valid observation, no protection from malicious admin or whole-root rollback, no trusted remote time, no remote key exchange or production deployment. A real distributed deployment needs an authenticated provisioning/delivery/recovery design, operational time/rekey policy and third-party audit. Routine admin issuance uses only the public retained anchor/request; bootstrap/rotation are explicitly trusted local ceremony involving provision secrets and independent local roots.
+
+Reproduce locally: `PYTHONDONTWRITEBYTECODE=1 python issuer_review.py /path/to/exact/native-release`. The harness performs no network activity and writes only disposable synthetic roots and sanitized `ISSUER-ACTUAL.json`.

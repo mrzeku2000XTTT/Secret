@@ -1,0 +1,4 @@
+Package{
+ name:"secret_clock",src:".",caps:[],deps:[],
+ ffi:Ffi{symbols:["secret_clock_snapshot"],linux:Link{c_sources:["posix_clock.c"]}}
+}

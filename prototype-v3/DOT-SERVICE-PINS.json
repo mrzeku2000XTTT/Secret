@@ -1,0 +1,86 @@
+{
+  "commit": "d8aa7793e6875959e44d83db1589289360ef6219",
+  "nativeRelaySha256": "00adbfe80abd629d34adece8fccf986ef63606010495f6e05fed3c086b6d9fe7",
+  "files": [
+    {
+      "path": "service/receipts/README.md",
+      "sha256": "a50ec3e53f9b0b900e98b5e5cddf8f4ed6d581532c3bf07174a7b9e97e57e0d2",
+      "gitBlob": "6b101743b944b73129a772b409c405bf44ecb547"
+    },
+    {
+      "path": "service/receipts/SOURCE-SHA256.txt",
+      "sha256": "5d5f08bbfeb3f468ffd0650ff8dd839c293bf0ae3e8a615da510df6ae466db62",
+      "gitBlob": "5cb0f11ce4efc03662cd63d0eb5fa13b3d477cb6"
+    },
+    {
+      "path": "service/receipts/VECTORS.json",
+      "sha256": "42da90b3fc091a40b695d6827e55b262e70188b1f822991f9beb8c6615ea1145",
+      "gitBlob": "1b42c218e07ee463dec06a6a637cd8cfd5f4abc1"
+    },
+    {
+      "path": "service/receipts/VERIFICATION.json",
+      "sha256": "0b8a786a66f00aa33da3858e485c4e5bd078c5187c55a7b74cd0f0d7842fe46b",
+      "gitBlob": "025708fda1cbb3225b015b90e427499a1e696425"
+    },
+    {
+      "path": "service/receipts/batch.blood",
+      "sha256": "1834f0212e0e0b5e8742eb1fe42af48f220e17193276e02188ad722a7c005595",
+      "gitBlob": "fbddd914c93cdd81538abfdf2c62ae69fdd8a1a7"
+    },
+    {
+      "path": "service/receipts/generate_vectors.py",
+      "sha256": "0810a209a3452271b420bdc57e2d1d08ec2fe4f07f0c121c49019ac8fabf1fcd",
+      "gitBlob": "0555de5f6ae1ea8965baf54d9b0b488131fc21d3"
+    },
+    {
+      "path": "service/receipts/gold.blood",
+      "sha256": "8e422f63987a9a92825943cce77005f81684ee769487fb33a618bc8fe7424aef",
+      "gitBlob": "9b999cdebcc33016b5f22b8edfac8547ba107f45"
+    },
+    {
+      "path": "service/receipts/package.blood",
+      "sha256": "d0367399dbe55aad3c7148fa3ed549a8e70c27dbb38c1962cbc40a7685e80465",
+      "gitBlob": "22cd6ea0076d1cff08064f8f88ab8c2247e0e5ea"
+    },
+    {
+      "path": "service/receipts/tests.blood",
+      "sha256": "3db7c155387ef1b10a056ddbc723b12810f75c5f5ca5cf1c820bcdbebf95a2e0",
+      "gitBlob": "ded662872d2ffe16622ba097d13f419b734bdee1"
+    },
+    {
+      "path": "service/relay/README.md",
+      "sha256": "5110b75cd4b16ab1d9f70f895aeef807d85bd6fb6b8ac2f9961cc5d7a9ad829d",
+      "gitBlob": "17beb1b1973470c0f3ff377c5b1d5d7a7f56e010"
+    },
+    {
+      "path": "service/relay/SOURCE-SHA256.txt",
+      "sha256": "66f4d414255e8f1b7e4a79e23b38603c4f7d746e26b1cf644cd05dc38d8d510d",
+      "gitBlob": "4cdf240b502b434e009d6eba9433bc280bca269d"
+    },
+    {
+      "path": "service/relay/VERIFICATION.json",
+      "sha256": "f45b8f6fd7414dfeb574b1c4059538b54abb1f0ce492400eafaacb82272f93de",
+      "gitBlob": "efbb46965ee542ae8c0e3342a0c7d9828f4e927b"
+    },
+    {
+      "path": "service/relay/package.blood",
+      "sha256": "afbf4fca90142a54f59ec981e83b2ed8b864454794952023d292e69c775bd249",
+      "gitBlob": "f3f90eb759aee298ec77288a87a415126ba8da37"
+    },
+    {
+      "path": "service/relay/relay.blood",
+      "sha256": "2037302bf1658e179a19af7b3d3c7345bc607cbf6e0da72c8e04aec7b8fcf102",
+      "gitBlob": "ef425328c71a973b94ae9fcc38769128c2dfcc5b"
+    },
+    {
+      "path": "service/relay/tests.blood",
+      "sha256": "3c47c302a23a6516372af720528ebfa73f50195c7c590a7e2b4856e09b3fbcb5",
+      "gitBlob": "b26a68299ac8c4e8f5b7fc5989e3aa1085e761eb"
+    },
+    {
+      "path": "service/relay/verify_relay.py",
+      "sha256": "c73a376306b5e1754ba6f049de8adbcf85e9d485e818e9569d38e6eaaa5adc3c",
+      "gitBlob": "8fe67b1ab69b7d48d6d4739479fddc6069d07524"
+    }
+  ]
+}

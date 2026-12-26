@@ -1,0 +1,29 @@
+// Local synthetic single-writer POSIX adapter. Session is opaque and process-local.
+namespace secret.durable
+pub extern service Posix {
+ fn open_dir(root:[u8],mode:i32)->i32 = "secret_durable_open_mode";
+ fn cleanup_pending(token:i32)->i32 = "secret_durable_recover_pending";
+ fn close_dir(token:i32)->i32 = "secret_durable_close";
+ fn exists_file(token:i32,name:[u8])->i32 = "secret_durable_exists";
+ fn read_file(token:i32,name:[u8],mut out:[u8])->i32 = "secret_durable_read";
+ fn replace_file(token:i32,name:[u8],prior:[u8],next:[u8],immutable:i32)->i32 = "secret_durable_replace";
+}
+pub const MAX_FILE:u64=8388608
+@derive(Copy,Eq)
+pub enum Error {Path,Permission,Busy,Missing,Existing,Stale,Bounds,Io,CommitUnknown,Corrupt,Scope,Replay,Clock,Identity,Transition,Pending}
+pub struct Session {priv token:i32}
+priv fn cp(a:[u8])->Vec<u8>{let b:Vec<u8>=[];b.push_bytes(a);move b}
+priv fn str_bytes(s:str)->Vec<u8>{let b:Vec<u8>=[];for i in 0..s.len(){b.push(s.byte(i))};move b}
+priv fn err(x:i32)->Error{match x{-1=>.Path,-2=>.Permission,-3=>.Busy,-4=>.Missing,-5=>.Existing,-6=>.Stale,-7=>.Bounds,-8=>.Io,-9=>.CommitUnknown,-10=>.Corrupt,-11=>.Pending,_=>.Io}}
+priv fn do_open(root:str,mode:i32)->Result<Session,Error> needs{Posix}{let n=Posix.open_dir(str_bytes(root),mode);if n<=0{return .Err(err(n))};.Ok(Session{token:n})}
+pub fn open_read(root:str)->Result<Session,Error> needs{Posix}{do_open(root,0)}
+pub fn open_write(root:str)->Result<Session,Error> needs{Posix}{do_open(root,1)}
+pub fn open_create(root:str)->Result<Session,Error> needs{Posix}{do_open(root,2)}
+pub fn open_recover(root:str)->Result<Session,Error> needs{Posix}{do_open(root,3)}
+pub fn open(root:str)->Result<Session,Error> needs{Posix}{open_write(root)}
+pub fn recover_pending(s:Session)->Result<bool,Error> needs{Posix}{let n=Posix.cleanup_pending(s.token);if n!=0&&n!=1{return .Err(err(n))};.Ok(n==1)}
+pub fn close(mut s:Session)->Result<(),Error> needs{Posix}{let n=Posix.close_dir(s.token);if n!=0{return .Err(err(n))};s.token=0;.Ok(())}
+pub fn exists(s:Session,name:str)->Result<bool,Error> needs{Posix}{let n=Posix.exists_file(s.token,str_bytes(name));if n!=0&&n!=1{return .Err(err(n))};.Ok(n==1)}
+pub fn read(s:Session,name:str,max:u64)->Result<Vec<u8>,Error> needs{Posix}{if max==0||max>MAX_FILE{return .Err(.Bounds)};let b=Vec.filled(max,0u8);let n=Posix.read_file(s.token,str_bytes(name),mut b);if n<0{return .Err(err(n))};if n.to_u64()>max{return .Err(.Corrupt)};.Ok(cp(b[0..n.to_u64()]))}
+pub fn replace(s:Session,name:str,prior:[u8],next:[u8])->Result<(),Error> needs{Posix}{if prior.len()>MAX_FILE||next.len()==0||next.len()>MAX_FILE{return .Err(.Bounds)};let n=Posix.replace_file(s.token,str_bytes(name),prior,next,0);if n!=0{return .Err(err(n))};.Ok(())}
+pub fn publish(s:Session,name:str,wire:[u8])->Result<(),Error> needs{Posix}{if wire.len()==0||wire.len()>secret.wire.MAX_WIRE{return .Err(.Bounds)};if secret.wire.parse(wire).is_err(){return .Err(.Corrupt)};let n=Posix.replace_file(s.token,str_bytes(name),[],wire,1);if n!=0{return .Err(err(n))};.Ok(())}
