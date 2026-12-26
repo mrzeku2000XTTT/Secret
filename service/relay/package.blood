@@ -1,0 +1,1 @@
+Package{name:"secret_relay",src:".",entry:"secret.relay.main",caps:[.Net,.Stdio,.Env],test_caps:[],deps:[]}

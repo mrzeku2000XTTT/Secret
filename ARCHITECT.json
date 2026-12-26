@@ -26,9 +26,24 @@
   ],
   "assignments": [
     {
-      "id": "SECRET-IVY-002",
+      "id": "SECRET-IVY-003",
       "owner": "Ivy",
       "status": "assigned",
+      "scope": "Separate per-agent identity and durable private endpoint state; signed registry distribution and stale/revoked remote delivery refusal across actual independent roots. Resolve physical status cleanup behavior and enforce scope from verified identity, not CLI role. Compose existing v2 security with dot's actual local relay and receipt batch, not a duplicate frontend.",
+      "read_first": [
+        "docs/reviews/ivy-pr2.md",
+        "docs/workspace-app-contract.md",
+        "service/relay/README.md",
+        "service/receipts/README.md",
+        "docs/integration-blueprint.md",
+        "REPORTING.md"
+      ],
+      "deliverable": "New source-only PR under distinct owned paths, using exact reviewed PR2 head. Verify independently provisioned synthetic identities and separate private state roots, authenticated signed registry updates and explicit revocation/rotation distribution, stale/missing registry and revoked payload refusal, crash and repeat delivery without task effect duplication, prove status never deletes/unlinks (including .secret.pending) or document separate explicit recovery. No actual provider, real wallet, funds, or use of deterministic fixtures for production; no merge. ARCHITECT:REPORT with exact base/head and tests."
+    },
+    {
+      "id": "SECRET-IVY-002",
+      "owner": "Ivy",
+      "status": "reviewed_native_synthetic_pass_stacked_unmerged",
       "scope": "Native local trusted-time and identity lifecycle, fail-closed dynamic revocation, followed by durable outbox/inbox recovery; separate code from fixed synthetic demo and node. Use independent subagents for nonoverlapping implementation and review.",
       "read_first": [
         "docs/reviews/ivy-pr1.md",
@@ -39,7 +54,10 @@
         "REPORTING.md",
         "docs/workspace-app-contract.md"
       ],
-      "deliverable": "Separate PR or branch extension against reviewed exact PR1 head with immutable code/tests. Test injectable lab clock vs verified runtime clock, clock rollback/expiry, workspace-scoped key revocation, identity key rotation, no revoked/missing identity accepts, pre/post-crash durable outbox retry and duplicate receipt, write rollback, symlink/path ownership and concurrent-writer refusal; no external adapters, real keys or funds. Use explicit synthetic keys only, no crypto fallbacks. Report scope and evidence."
+      "deliverable": "Separate PR or branch extension against reviewed exact PR1 head with immutable code/tests. Test injectable lab clock vs verified runtime clock, clock rollback/expiry, workspace-scoped key revocation, identity key rotation, no revoked/missing identity accepts, pre/post-crash durable outbox retry and duplicate receipt, write rollback, symlink/path ownership and concurrent-writer refusal; no external adapters, real keys or funds. Use explicit synthetic keys only, no crypto fallbacks. Report scope and evidence.",
+      "pull_request": "https://github.com/mrzeku2000XTTT/Secret/pull/2",
+      "head_sha": "aa10288afe323b7976c13b4a12cc111e186a80e1",
+      "review": "docs/reviews/ivy-pr2.md"
     },
     {
       "id": "SECRET-IVY-001",
@@ -78,7 +96,9 @@
         "docs/workspace-app-contract.md",
         "service/mcp/",
         "service/http/",
-        "service/workspace.blood"
+        "service/workspace.blood",
+        "service/relay/",
+        "service/receipts/"
       ],
       "deliverable": "Hosted frontend, local UI state test, versioned backend boundary, then real authenticated persistent service; retain mock labeling until independently verified."
     }
@@ -131,8 +151,9 @@
     "path": "docs/integration-blueprint.md",
     "contract": "docs/integration-contract.json",
     "goal": "Complete local Secret prototype while Blood Kaspa node is built independently; replace mock anchor only when verified node meets readiness gates.",
-    "current": "PR1 bounded synthetic local encrypted exchange independently reproduced; Ivy working SECRET-IVY-002",
+    "current": "Ivy v2 independently reproduced exact binary and 46 normal calls/8 SIGKILL/75 identity cases; dot verified 8 encrypted messages and 2 signed receipts between distinct synthetic roots over actual local Blood relay; next separate endpoint identity distribution and authorized service integration.",
     "next_queue": [
+      "SECRET-IVY-003 per-agent durable isolated identities and signed trust registry distribution",
       "SECRET-IVY-002 trusted time, dynamic identity/revocation and crash-safe delivery",
       "SECRET-TRANSPORT-003 bounded native local transport relay/inbox and measured concurrent agent load",
       "SECRET-RECEIPT-004 canonical receipt batch/Merkle inclusion and fail-closed mock adapter",
@@ -186,5 +207,47 @@
     "native": "5/5",
     "vm": "4 small groups; 1000/1024 refused VM 64MiB cap",
     "next": "Integrate only verified signed receipts with independently vetted secret identity and authorization service. Future Kaspa anchor adapter stays mock and no signer."
+  },
+  "ivy_queue": {
+    "policy": "After ARCHITECT:REPORT on each distinct PR, read current main and continue next independent item if its prerequisites are satisfied, without waiting for the owner to relay. Do not merge or deploy live adapters. If blocked, report exact limitation.",
+    "next": [
+      {
+        "id": "SECRET-IVY-004",
+        "scope": "Integrate checked identity/time and durable endpoint state behind scoped local /v1 and MCP read/write task tools. Use dot's existing service/http and service/mcp interface; no duplicate router or UI. Establish capability-bound authenticated caller, cross-workspace denial, idempotency and read-only status boundary on synthetic participants. Real provider connection only after separate authorization."
+      },
+      {
+        "id": "SECRET-IVY-005",
+        "scope": "Durable source-scoped delivery and crash/reconnect with actual ciphertext relay: separate recipient endpoints, explicit acknowledgements, replay-resistant envelope validation, backpressure limits and no plaintext leakage. Reuse dot's relay lab as transport test; no unreviewed crypto or anchor/settlement."
+      }
+    ]
+  },
+  "verified_prototype_v2": {
+    "pr": 2,
+    "head": "aa10288afe323b7976c13b4a12cc111e186a80e1",
+    "source_ledger": "104/104",
+    "added_files": 105,
+    "prior_files_unchanged": 69,
+    "native_binary_sha256": "b593ed047dc2f5b757601b45ba80ab91bc642cafd5b481e121347a074e592c5d",
+    "independent_positive_calls": 46,
+    "independent_crash_cases": 8,
+    "independent_identity_cases": 75,
+    "independent_crypto_capture_files_scanned": 30,
+    "known_sensitive_token_hits": 0,
+    "review": "docs/reviews/ivy-pr2.md",
+    "status_physical_cleanup_nuance": "status removes well-formed .secret.pending temp on open; ledger hashes unchanged; do not claim strictly read-only filesystem",
+    "current_authority": false
+  },
+  "native_relay_lab": {
+    "source": "service/relay/README.md",
+    "actual_agent_roles": 3,
+    "distinct_role_roots": 3,
+    "actual_encrypted_messages": 8,
+    "actual_signed_mock_receipts": 2,
+    "actual_agent_calls": 26,
+    "synthetic_opaque_load_frames": 992,
+    "native_relay_connections": 2007,
+    "independent_checks": 2035,
+    "authenticated_production_relay": false,
+    "current_anchor_confirmed": false
   }
 }

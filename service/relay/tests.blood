@@ -1,0 +1,21 @@
+namespace secret.relay
+test "opaque bounded slot put get repeat and conflict"{
+ let s=new_store()
+ assert get(s,1).is_none()
+ assert put(mut s,1,[1,2,3])==0
+ assert put(mut s,1,[1,2,3])==1
+ assert put(mut s,1,[1,2,4])==2
+ assert get(s,1)==.Some([1u8,2,3])
+ assert usage(s)==3
+ assert put(mut s,0,[1])==4
+ assert put(mut s,MAX_SLOT+1,[1])==4
+ assert put(mut s,MAX_SLOT,[])==4
+}
+test "capacity limit and exact retention"{
+ let s=new_store()
+ let payload:Vec<u8>=Vec.filled(MAX_PAYLOAD,42u8)
+ for i in 1..129{assert put(mut s,i,payload)==0}
+ assert usage(s)==MAX_BYTES
+ assert put(mut s,129,payload)==5
+ assert put(mut s,1,payload)==1
+}
