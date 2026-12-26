@@ -1,0 +1,30 @@
+{
+  "admin_public_key": "7631c0d25e7873ad06c81bec03882231930e07dc6c0ee32e6e9f9d143aab0c79",
+  "production_keys": false,
+  "python_crypto": "cryptography Ed25519, hashlib SHA256",
+  "rows": [
+    {
+      "admin_signature": "e207327a9c5038f40ab41ce40f1a7a756ce34832bbb62654133a44617b4e7a26ecf4131fdbcf6fb9afc8ed9682842253d280772237ee3f76b9e38fd63b923c0d",
+      "canonical_bytes": 560,
+      "canonical_sha256": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+      "registry_commitment": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+      "revision": 1
+    },
+    {
+      "admin_signature": "11846a802e5e9a18eb2667574975a4054654c2b762afcc4b7a24ad07f0c264c8b5a8e5ae6f09e4bc2e40910bae4cf0baac750ccdc85ecef7c69018f79ca4ac0e",
+      "canonical_bytes": 560,
+      "canonical_sha256": "3ab87d9a65a06531036308880022be80f66b0508ed259c78b8221bef34ba0c90",
+      "registry_commitment": "8e71d9c34ac914865b8fb5b11a06c1339ba3d042a490d921ae63726c772afbf7",
+      "revision": 2
+    },
+    {
+      "admin_signature": "abb3dda3d2fde6bf4f8843804698f9a12216e5331e2d631a99565afdb17b676df8f4cfb535621a70a1361143b647f2d5751b414902e6312a2d7fdfa053a47405",
+      "canonical_bytes": 240,
+      "canonical_sha256": "f7054ddd4879bed298eebdf202ecaf1025ac894476deccdabbe716285602546a",
+      "registry_commitment": "e766bc58b8519504a4384ed5940529c79f3ed8399e1eedc65af11e21cede68f1",
+      "revision": 3
+    }
+  ],
+  "scope": "PUBLIC_SYNTHETIC_FIXTURE_ONLY",
+  "workspace": "81 repeated 16"
+}

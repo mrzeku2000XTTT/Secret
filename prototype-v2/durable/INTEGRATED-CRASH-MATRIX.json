@@ -1,0 +1,3509 @@
+{
+  "actualCases": [
+    {
+      "actualSIGKILL": true,
+      "barrier": "{\"labOnlyCrashBarrier\":\"beforeWorkspaceIntent\"}",
+      "before": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000001,
+            "events": [],
+            "rawSha": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d",
+          "trust.ledger": "4fcb22dd52fc0a341f461243ab83c6d0ae1858e677360f01b22361c02a796bc3",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000003,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "4fcb22dd52fc0a341f461243ab83c6d0ae1858e677360f01b22361c02a796bc3",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "blockedBeforeRecovery": null,
+      "committedWirePreserved": false,
+      "direction": "send",
+      "duplicateRetry": {
+        "action": "send",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 1,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": true,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "14224fb53db7cf7e6f2e1b2f440669c0cb6a9be8c9342f1e288b5c8e3dd10b48",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": "Offered",
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "sender",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 1,
+        "taskCount": 1,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": "ea881e60f2dd90a8d5636e845053812b2c24931a556a1a3184b43e01e3beee27"
+      },
+      "final": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000022,
+            "events": [
+              {
+                "at": 1700000022,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "ea881e60f2dd90a8d5636e845053812b2c24931a556a1a3184b43e01e3beee27"
+              }
+            ],
+            "rawSha": "57d7655947892752b6f0125cbd0125c34f7c938083f69b8ec7dadb801c428534"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "ea881e60f2dd90a8d5636e845053812b2c24931a556a1a3184b43e01e3beee27",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "57d7655947892752b6f0125cbd0125c34f7c938083f69b8ec7dadb801c428534",
+          "trust.ledger": "7de2c2b5f2c7563b0bc6c6ce682a37bf6e89cda149734580b476e9a13361eef5",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000022,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "57d7655947892752b6f0125cbd0125c34f7c938083f69b8ec7dadb801c428534",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "7de2c2b5f2c7563b0bc6c6ce682a37bf6e89cda149734580b476e9a13361eef5",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "finalAfterDuplicate": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000023,
+            "events": [
+              {
+                "at": 1700000022,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "ea881e60f2dd90a8d5636e845053812b2c24931a556a1a3184b43e01e3beee27"
+              }
+            ],
+            "rawSha": "14224fb53db7cf7e6f2e1b2f440669c0cb6a9be8c9342f1e288b5c8e3dd10b48"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "ea881e60f2dd90a8d5636e845053812b2c24931a556a1a3184b43e01e3beee27",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "14224fb53db7cf7e6f2e1b2f440669c0cb6a9be8c9342f1e288b5c8e3dd10b48",
+          "trust.ledger": "51ce21f95e0e3f1ce22b230d99ae10bc7148eaf04d836c11730910c6e3b35395",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000023,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "14224fb53db7cf7e6f2e1b2f440669c0cb6a9be8c9342f1e288b5c8e3dd10b48",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "51ce21f95e0e3f1ce22b230d99ae10bc7148eaf04d836c11730910c6e3b35395",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "globalLockRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Storage (if delivery was interrupted, reopen and retry exact slot)\n"
+      },
+      "oneLogicalEffect": true,
+      "pending": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000001,
+            "events": [],
+            "rawSha": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d",
+          "trust.ledger": "4fcb22dd52fc0a341f461243ab83c6d0ae1858e677360f01b22361c02a796bc3",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000003,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "4fcb22dd52fc0a341f461243ab83c6d0ae1858e677360f01b22361c02a796bc3",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "phase": "before",
+      "recover": null,
+      "retry": {
+        "action": "send",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 1,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "57d7655947892752b6f0125cbd0125c34f7c938083f69b8ec7dadb801c428534",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": "Offered",
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "sender",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 1,
+        "taskCount": 1,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": "ea881e60f2dd90a8d5636e845053812b2c24931a556a1a3184b43e01e3beee27"
+      },
+      "roleStatus": {
+        "action": "status",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 0,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": null,
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "sender",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 0,
+        "taskCount": 0,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": null
+      },
+      "settled": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000001,
+            "events": [],
+            "rawSha": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d",
+          "trust.ledger": "4fcb22dd52fc0a341f461243ab83c6d0ae1858e677360f01b22361c02a796bc3",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000003,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "4fcb22dd52fc0a341f461243ab83c6d0ae1858e677360f01b22361c02a796bc3",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "status": {
+        "action": "status",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 0,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": null,
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": null,
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "admin",
+        "roleActive": false,
+        "roleGeneration": 0,
+        "roleInitialized": false,
+        "schema": "secret-local-status-v2",
+        "slot": 0,
+        "taskCount": 0,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": null
+      },
+      "wrongModeRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Trust\n"
+      },
+      "wrongTimeRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Clock\n"
+      }
+    },
+    {
+      "actualSIGKILL": true,
+      "barrier": "{\"labOnlyCrashBarrier\":\"afterWorkspaceIntent\"}",
+      "before": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000001,
+            "events": [],
+            "rawSha": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d",
+          "trust.ledger": "4fcb22dd52fc0a341f461243ab83c6d0ae1858e677360f01b22361c02a796bc3",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000003,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "4fcb22dd52fc0a341f461243ab83c6d0ae1858e677360f01b22361c02a796bc3",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "blockedBeforeRecovery": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Recovery\n"
+      },
+      "committedWirePreserved": false,
+      "direction": "send",
+      "duplicateRetry": {
+        "action": "send",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 1,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": true,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "eadd69fbf0936ff1ced452ce36b3f222c1a986d1019f6e21912ac89fbc2f0219",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": "Offered",
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "sender",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 1,
+        "taskCount": 1,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": "418256a7bcbd44d976a440b8df2e7ea66667cb6988b17e6c528db92960443cb9"
+      },
+      "final": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000022,
+            "events": [
+              {
+                "at": 1700000022,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "418256a7bcbd44d976a440b8df2e7ea66667cb6988b17e6c528db92960443cb9"
+              }
+            ],
+            "rawSha": "48d57bffca007c57025f6c3681fab64271b3da36f5b2cc632e92c7b8b1c5dd41"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "418256a7bcbd44d976a440b8df2e7ea66667cb6988b17e6c528db92960443cb9",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "48d57bffca007c57025f6c3681fab64271b3da36f5b2cc632e92c7b8b1c5dd41",
+          "trust.ledger": "d4e389e10c199e0aba60e56e1f85a7e1be197c7bc13b01b11bf10961e5ddb83f",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000022,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "48d57bffca007c57025f6c3681fab64271b3da36f5b2cc632e92c7b8b1c5dd41",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "d4e389e10c199e0aba60e56e1f85a7e1be197c7bc13b01b11bf10961e5ddb83f",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "finalAfterDuplicate": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000023,
+            "events": [
+              {
+                "at": 1700000022,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "418256a7bcbd44d976a440b8df2e7ea66667cb6988b17e6c528db92960443cb9"
+              }
+            ],
+            "rawSha": "eadd69fbf0936ff1ced452ce36b3f222c1a986d1019f6e21912ac89fbc2f0219"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "418256a7bcbd44d976a440b8df2e7ea66667cb6988b17e6c528db92960443cb9",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "eadd69fbf0936ff1ced452ce36b3f222c1a986d1019f6e21912ac89fbc2f0219",
+          "trust.ledger": "227e9079fb99205dee2560926db8ea0ce9b3ff49b6cd28085e14aaaee0f14016",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000023,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "eadd69fbf0936ff1ced452ce36b3f222c1a986d1019f6e21912ac89fbc2f0219",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "227e9079fb99205dee2560926db8ea0ce9b3ff49b6cd28085e14aaaee0f14016",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "globalLockRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Storage (if delivery was interrupted, reopen and retry exact slot)\n"
+      },
+      "oneLogicalEffect": true,
+      "pending": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000001,
+            "events": [],
+            "rawSha": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d",
+          "trust.ledger": "359b3a0182954228c4a8be658f926a2b57365f276ffe7895a56fb15fd4b5c33f",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000020,
+          "pending": {
+            "next": "6a99b129d12173d33b2b466b5b558288f631918b00888e93af788aa32b3bb768",
+            "old": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d",
+            "role": "sender"
+          },
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "359b3a0182954228c4a8be658f926a2b57365f276ffe7895a56fb15fd4b5c33f",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "phase": "global",
+      "recover": {
+        "action": "recover",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 0,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": null,
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": null,
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "abortedPendingBeforeJournal",
+        "role": "admin",
+        "roleActive": false,
+        "roleGeneration": 0,
+        "roleInitialized": false,
+        "schema": "secret-local-status-v2",
+        "slot": 0,
+        "taskCount": 0,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": null
+      },
+      "retry": {
+        "action": "send",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 1,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "48d57bffca007c57025f6c3681fab64271b3da36f5b2cc632e92c7b8b1c5dd41",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": "Offered",
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "sender",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 1,
+        "taskCount": 1,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": "418256a7bcbd44d976a440b8df2e7ea66667cb6988b17e6c528db92960443cb9"
+      },
+      "roleStatus": {
+        "action": "status",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 0,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": null,
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "pendingOldNoTaskEffect",
+        "role": "sender",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 0,
+        "taskCount": 0,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": null
+      },
+      "settled": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000001,
+            "events": [],
+            "rawSha": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d",
+          "trust.ledger": "67e6a566ee5918dc0fdd7c180756ef50ab406f7e9e7653f610b7f5c25839a393",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000020,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "67e6a566ee5918dc0fdd7c180756ef50ab406f7e9e7653f610b7f5c25839a393",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "status": {
+        "action": "status",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 0,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": null,
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": null,
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "pendingOldNoTaskEffect",
+        "role": "admin",
+        "roleActive": false,
+        "roleGeneration": 0,
+        "roleInitialized": false,
+        "schema": "secret-local-status-v2",
+        "slot": 0,
+        "taskCount": 0,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": null
+      },
+      "wrongModeRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Trust\n"
+      },
+      "wrongTimeRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Clock\n"
+      }
+    },
+    {
+      "actualSIGKILL": true,
+      "barrier": "{\"labOnlyCrashBarrier\":\"afterRoleJournal\"}",
+      "before": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000001,
+            "events": [],
+            "rawSha": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d",
+          "trust.ledger": "4fcb22dd52fc0a341f461243ab83c6d0ae1858e677360f01b22361c02a796bc3",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000003,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "4fcb22dd52fc0a341f461243ab83c6d0ae1858e677360f01b22361c02a796bc3",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "blockedBeforeRecovery": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Recovery\n"
+      },
+      "committedWirePreserved": true,
+      "direction": "send",
+      "duplicateRetry": {
+        "action": "send",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 1,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": true,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "dee46e2506f7d25452d870fcb273f9f2485200a694664a10182ad8b414d08d40",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": "Offered",
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "sender",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 1,
+        "taskCount": 1,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": "0b88630cac53c0c69c56d52006c46b3e017754da461e1544db5f1ab999bb1161"
+      },
+      "final": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000022,
+            "events": [
+              {
+                "at": 1700000020,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "0b88630cac53c0c69c56d52006c46b3e017754da461e1544db5f1ab999bb1161"
+              }
+            ],
+            "rawSha": "88cb61e783f4656d1eb20720392263fb146e40d77c1b8ff06a5fb2f1ddfc3adb"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "0b88630cac53c0c69c56d52006c46b3e017754da461e1544db5f1ab999bb1161",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "88cb61e783f4656d1eb20720392263fb146e40d77c1b8ff06a5fb2f1ddfc3adb",
+          "trust.ledger": "d183257cd18d74157e8376c240f84416458756b4b10a298ee7084677c22d1e5f",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000022,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "88cb61e783f4656d1eb20720392263fb146e40d77c1b8ff06a5fb2f1ddfc3adb",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "d183257cd18d74157e8376c240f84416458756b4b10a298ee7084677c22d1e5f",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "finalAfterDuplicate": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000023,
+            "events": [
+              {
+                "at": 1700000020,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "0b88630cac53c0c69c56d52006c46b3e017754da461e1544db5f1ab999bb1161"
+              }
+            ],
+            "rawSha": "dee46e2506f7d25452d870fcb273f9f2485200a694664a10182ad8b414d08d40"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "0b88630cac53c0c69c56d52006c46b3e017754da461e1544db5f1ab999bb1161",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "dee46e2506f7d25452d870fcb273f9f2485200a694664a10182ad8b414d08d40",
+          "trust.ledger": "bdf10c6b8b97fa6387b391ff244a54b2e1b0f7a81ed2afdf0bc32220ebc949dc",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000023,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "dee46e2506f7d25452d870fcb273f9f2485200a694664a10182ad8b414d08d40",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "bdf10c6b8b97fa6387b391ff244a54b2e1b0f7a81ed2afdf0bc32220ebc949dc",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "globalLockRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Storage (if delivery was interrupted, reopen and retry exact slot)\n"
+      },
+      "oneLogicalEffect": true,
+      "pending": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000020,
+            "events": [
+              {
+                "at": 1700000020,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "0b88630cac53c0c69c56d52006c46b3e017754da461e1544db5f1ab999bb1161"
+              }
+            ],
+            "rawSha": "dd04ce50d44194c2807eafa3507fbadd5a3d9b1b620c022caeec745fe7372423"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "dd04ce50d44194c2807eafa3507fbadd5a3d9b1b620c022caeec745fe7372423",
+          "trust.ledger": "f739c70650e4a8dd5481534eb943f21369e01f6d82564c9ca87feda0344bbe1e",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000020,
+          "pending": {
+            "next": "dd04ce50d44194c2807eafa3507fbadd5a3d9b1b620c022caeec745fe7372423",
+            "old": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d",
+            "role": "sender"
+          },
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "f739c70650e4a8dd5481534eb943f21369e01f6d82564c9ca87feda0344bbe1e",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "phase": "journal",
+      "recover": {
+        "action": "recover",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 0,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": null,
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": null,
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "finalizedAlreadyCommittedJournal",
+        "role": "admin",
+        "roleActive": false,
+        "roleGeneration": 0,
+        "roleInitialized": false,
+        "schema": "secret-local-status-v2",
+        "slot": 0,
+        "taskCount": 0,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": null
+      },
+      "retry": {
+        "action": "send",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 1,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": true,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "88cb61e783f4656d1eb20720392263fb146e40d77c1b8ff06a5fb2f1ddfc3adb",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": "Offered",
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "sender",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 1,
+        "taskCount": 1,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": "0b88630cac53c0c69c56d52006c46b3e017754da461e1544db5f1ab999bb1161"
+      },
+      "roleStatus": {
+        "action": "status",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 1,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "dd04ce50d44194c2807eafa3507fbadd5a3d9b1b620c022caeec745fe7372423",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": "Offered",
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "pendingNewAlreadyCommitted",
+        "role": "sender",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 0,
+        "taskCount": 1,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": null
+      },
+      "settled": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000020,
+            "events": [
+              {
+                "at": 1700000020,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "0b88630cac53c0c69c56d52006c46b3e017754da461e1544db5f1ab999bb1161"
+              }
+            ],
+            "rawSha": "dd04ce50d44194c2807eafa3507fbadd5a3d9b1b620c022caeec745fe7372423"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "dd04ce50d44194c2807eafa3507fbadd5a3d9b1b620c022caeec745fe7372423",
+          "trust.ledger": "802668669d635ac6a523c66ee10573470f4b7d7ad2efa11d41445d0bae1335fa",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000020,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "dd04ce50d44194c2807eafa3507fbadd5a3d9b1b620c022caeec745fe7372423",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "802668669d635ac6a523c66ee10573470f4b7d7ad2efa11d41445d0bae1335fa",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "status": {
+        "action": "status",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 0,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": null,
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": null,
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "pendingNewAlreadyCommitted",
+        "role": "admin",
+        "roleActive": false,
+        "roleGeneration": 0,
+        "roleInitialized": false,
+        "schema": "secret-local-status-v2",
+        "slot": 0,
+        "taskCount": 0,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": null
+      },
+      "wrongModeRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Trust\n"
+      },
+      "wrongTimeRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Clock\n"
+      }
+    },
+    {
+      "actualSIGKILL": true,
+      "barrier": "{\"labOnlyCrashBarrier\":\"afterWorkspaceFinalize\"}",
+      "before": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000001,
+            "events": [],
+            "rawSha": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d",
+          "trust.ledger": "4fcb22dd52fc0a341f461243ab83c6d0ae1858e677360f01b22361c02a796bc3",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000003,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "c47f5a07167644cbc6a6c1e60d071283ade194fb3d7e3368a3ecc2534a2eb77d",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "4fcb22dd52fc0a341f461243ab83c6d0ae1858e677360f01b22361c02a796bc3",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "blockedBeforeRecovery": null,
+      "committedWirePreserved": true,
+      "direction": "send",
+      "duplicateRetry": {
+        "action": "send",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 1,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": true,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "835d0ae48d0b033e050860f238b36e571dd30b2014dd018a740554fb3ec21cbc",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": "Offered",
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "sender",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 1,
+        "taskCount": 1,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": "c25466e5ac593c1f5b3fd2d10ebc23c7efc659c6b306e6aac390866902369d4e"
+      },
+      "final": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000022,
+            "events": [
+              {
+                "at": 1700000020,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "c25466e5ac593c1f5b3fd2d10ebc23c7efc659c6b306e6aac390866902369d4e"
+              }
+            ],
+            "rawSha": "c43fa50ee7c44f5c37eb3084175cd2e562217ca7d30d6a0bdc0f10d29fcdc166"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "c25466e5ac593c1f5b3fd2d10ebc23c7efc659c6b306e6aac390866902369d4e",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "c43fa50ee7c44f5c37eb3084175cd2e562217ca7d30d6a0bdc0f10d29fcdc166",
+          "trust.ledger": "f2b76fc295aa0ec29b9f7422136fae242be65464d1e9fd466dfea8c901347e16",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000022,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "c43fa50ee7c44f5c37eb3084175cd2e562217ca7d30d6a0bdc0f10d29fcdc166",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "f2b76fc295aa0ec29b9f7422136fae242be65464d1e9fd466dfea8c901347e16",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "finalAfterDuplicate": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000023,
+            "events": [
+              {
+                "at": 1700000020,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "c25466e5ac593c1f5b3fd2d10ebc23c7efc659c6b306e6aac390866902369d4e"
+              }
+            ],
+            "rawSha": "835d0ae48d0b033e050860f238b36e571dd30b2014dd018a740554fb3ec21cbc"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "c25466e5ac593c1f5b3fd2d10ebc23c7efc659c6b306e6aac390866902369d4e",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "835d0ae48d0b033e050860f238b36e571dd30b2014dd018a740554fb3ec21cbc",
+          "trust.ledger": "abe4037409684225e3077a49a33ecdeac774c9dd91ab71fdf7f135e395ef6fd5",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000023,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "835d0ae48d0b033e050860f238b36e571dd30b2014dd018a740554fb3ec21cbc",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "abe4037409684225e3077a49a33ecdeac774c9dd91ab71fdf7f135e395ef6fd5",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "globalLockRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Storage (if delivery was interrupted, reopen and retry exact slot)\n"
+      },
+      "oneLogicalEffect": true,
+      "pending": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000020,
+            "events": [
+              {
+                "at": 1700000020,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "c25466e5ac593c1f5b3fd2d10ebc23c7efc659c6b306e6aac390866902369d4e"
+              }
+            ],
+            "rawSha": "371f11ad3f0f5e99e97bef0ca42f7459cadee67b8e91f8e63d22ac20d3972bf4"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "371f11ad3f0f5e99e97bef0ca42f7459cadee67b8e91f8e63d22ac20d3972bf4",
+          "trust.ledger": "8136ed21e32cd018580d1ba4b7829fdd72c2981181806470622fc5a026fbe109",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000020,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "371f11ad3f0f5e99e97bef0ca42f7459cadee67b8e91f8e63d22ac20d3972bf4",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "8136ed21e32cd018580d1ba4b7829fdd72c2981181806470622fc5a026fbe109",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "phase": "finalized",
+      "recover": null,
+      "retry": {
+        "action": "send",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 1,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": true,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "c43fa50ee7c44f5c37eb3084175cd2e562217ca7d30d6a0bdc0f10d29fcdc166",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": "Offered",
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "sender",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 1,
+        "taskCount": 1,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": "c25466e5ac593c1f5b3fd2d10ebc23c7efc659c6b306e6aac390866902369d4e"
+      },
+      "roleStatus": {
+        "action": "status",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 1,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "371f11ad3f0f5e99e97bef0ca42f7459cadee67b8e91f8e63d22ac20d3972bf4",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": "Offered",
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "sender",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 0,
+        "taskCount": 1,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": null
+      },
+      "settled": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000020,
+            "events": [
+              {
+                "at": 1700000020,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "c25466e5ac593c1f5b3fd2d10ebc23c7efc659c6b306e6aac390866902369d4e"
+              }
+            ],
+            "rawSha": "371f11ad3f0f5e99e97bef0ca42f7459cadee67b8e91f8e63d22ac20d3972bf4"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "371f11ad3f0f5e99e97bef0ca42f7459cadee67b8e91f8e63d22ac20d3972bf4",
+          "trust.ledger": "8136ed21e32cd018580d1ba4b7829fdd72c2981181806470622fc5a026fbe109",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000020,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "371f11ad3f0f5e99e97bef0ca42f7459cadee67b8e91f8e63d22ac20d3972bf4",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "8136ed21e32cd018580d1ba4b7829fdd72c2981181806470622fc5a026fbe109",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "status": {
+        "action": "status",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 0,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": null,
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": null,
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "admin",
+        "roleActive": false,
+        "roleGeneration": 0,
+        "roleInitialized": false,
+        "schema": "secret-local-status-v2",
+        "slot": 0,
+        "taskCount": 0,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": null
+      },
+      "wrongModeRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Trust\n"
+      },
+      "wrongTimeRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Clock\n"
+      }
+    },
+    {
+      "actualSIGKILL": true,
+      "barrier": "{\"labOnlyCrashBarrier\":\"beforeWorkspaceIntent\"}",
+      "before": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000010,
+            "events": [
+              {
+                "at": 1700000010,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+          "trust.ledger": "1ab15141aab6c88fc3a29baa5a2cec8303998b1ab3b452ff89cfb7d2777cb454",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000010,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "1ab15141aab6c88fc3a29baa5a2cec8303998b1ab3b452ff89cfb7d2777cb454",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "blockedBeforeRecovery": null,
+      "committedWirePreserved": false,
+      "direction": "receive",
+      "duplicateRetry": {
+        "action": "receive",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 1,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": true,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "0dca8633808463eac7a112c41406232dcbd2e244f00cde404b02ad07cc1e38f1",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": "Offered",
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "recipient",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 1,
+        "taskCount": 1,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+      },
+      "final": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000022,
+            "events": [
+              {
+                "at": 1700000022,
+                "direction": 2,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "d0ae7812f3487e719b2f33e7dc6b3b56754414a29bc8f77040de1cb56a282f2b"
+          },
+          "sender": {
+            "anchorTime": 1700000010,
+            "events": [
+              {
+                "at": 1700000010,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "d0ae7812f3487e719b2f33e7dc6b3b56754414a29bc8f77040de1cb56a282f2b",
+          "sender.ledger": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+          "trust.ledger": "79d61b1100fd692a0cd6c7b62994b21097d40363576c51feb13f249e16ed904c",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000022,
+          "pending": null,
+          "pins": {
+            "recipient": "d0ae7812f3487e719b2f33e7dc6b3b56754414a29bc8f77040de1cb56a282f2b",
+            "sender": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "79d61b1100fd692a0cd6c7b62994b21097d40363576c51feb13f249e16ed904c",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "finalAfterDuplicate": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000023,
+            "events": [
+              {
+                "at": 1700000022,
+                "direction": 2,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "0dca8633808463eac7a112c41406232dcbd2e244f00cde404b02ad07cc1e38f1"
+          },
+          "sender": {
+            "anchorTime": 1700000010,
+            "events": [
+              {
+                "at": 1700000010,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "0dca8633808463eac7a112c41406232dcbd2e244f00cde404b02ad07cc1e38f1",
+          "sender.ledger": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+          "trust.ledger": "a05c04e9ca4d3de4bc253ee9d29d165adb59ab387f391db67fd6998cf3f2b0bc",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000023,
+          "pending": null,
+          "pins": {
+            "recipient": "0dca8633808463eac7a112c41406232dcbd2e244f00cde404b02ad07cc1e38f1",
+            "sender": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "a05c04e9ca4d3de4bc253ee9d29d165adb59ab387f391db67fd6998cf3f2b0bc",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "globalLockRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Storage (if delivery was interrupted, reopen and retry exact slot)\n"
+      },
+      "oneLogicalEffect": true,
+      "pending": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000010,
+            "events": [
+              {
+                "at": 1700000010,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+          "trust.ledger": "1ab15141aab6c88fc3a29baa5a2cec8303998b1ab3b452ff89cfb7d2777cb454",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000010,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "1ab15141aab6c88fc3a29baa5a2cec8303998b1ab3b452ff89cfb7d2777cb454",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "phase": "before",
+      "recover": null,
+      "retry": {
+        "action": "receive",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 1,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "d0ae7812f3487e719b2f33e7dc6b3b56754414a29bc8f77040de1cb56a282f2b",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": "Offered",
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "recipient",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 1,
+        "taskCount": 1,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+      },
+      "roleStatus": {
+        "action": "status",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 0,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": null,
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "recipient",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 0,
+        "taskCount": 0,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": null
+      },
+      "settled": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000010,
+            "events": [
+              {
+                "at": 1700000010,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+          "trust.ledger": "1ab15141aab6c88fc3a29baa5a2cec8303998b1ab3b452ff89cfb7d2777cb454",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000010,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "1ab15141aab6c88fc3a29baa5a2cec8303998b1ab3b452ff89cfb7d2777cb454",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "status": {
+        "action": "status",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 0,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": null,
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": null,
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "admin",
+        "roleActive": false,
+        "roleGeneration": 0,
+        "roleInitialized": false,
+        "schema": "secret-local-status-v2",
+        "slot": 0,
+        "taskCount": 0,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": null
+      },
+      "wrongModeRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Trust\n"
+      },
+      "wrongTimeRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Clock\n"
+      }
+    },
+    {
+      "actualSIGKILL": true,
+      "barrier": "{\"labOnlyCrashBarrier\":\"afterWorkspaceIntent\"}",
+      "before": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000010,
+            "events": [
+              {
+                "at": 1700000010,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+          "trust.ledger": "1ab15141aab6c88fc3a29baa5a2cec8303998b1ab3b452ff89cfb7d2777cb454",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000010,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "1ab15141aab6c88fc3a29baa5a2cec8303998b1ab3b452ff89cfb7d2777cb454",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "blockedBeforeRecovery": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Recovery\n"
+      },
+      "committedWirePreserved": false,
+      "direction": "receive",
+      "duplicateRetry": {
+        "action": "receive",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 1,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": true,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "0dca8633808463eac7a112c41406232dcbd2e244f00cde404b02ad07cc1e38f1",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": "Offered",
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "recipient",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 1,
+        "taskCount": 1,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+      },
+      "final": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000022,
+            "events": [
+              {
+                "at": 1700000022,
+                "direction": 2,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "d0ae7812f3487e719b2f33e7dc6b3b56754414a29bc8f77040de1cb56a282f2b"
+          },
+          "sender": {
+            "anchorTime": 1700000010,
+            "events": [
+              {
+                "at": 1700000010,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "d0ae7812f3487e719b2f33e7dc6b3b56754414a29bc8f77040de1cb56a282f2b",
+          "sender.ledger": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+          "trust.ledger": "79d61b1100fd692a0cd6c7b62994b21097d40363576c51feb13f249e16ed904c",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000022,
+          "pending": null,
+          "pins": {
+            "recipient": "d0ae7812f3487e719b2f33e7dc6b3b56754414a29bc8f77040de1cb56a282f2b",
+            "sender": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "79d61b1100fd692a0cd6c7b62994b21097d40363576c51feb13f249e16ed904c",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "finalAfterDuplicate": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000023,
+            "events": [
+              {
+                "at": 1700000022,
+                "direction": 2,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "0dca8633808463eac7a112c41406232dcbd2e244f00cde404b02ad07cc1e38f1"
+          },
+          "sender": {
+            "anchorTime": 1700000010,
+            "events": [
+              {
+                "at": 1700000010,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "0dca8633808463eac7a112c41406232dcbd2e244f00cde404b02ad07cc1e38f1",
+          "sender.ledger": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+          "trust.ledger": "a05c04e9ca4d3de4bc253ee9d29d165adb59ab387f391db67fd6998cf3f2b0bc",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000023,
+          "pending": null,
+          "pins": {
+            "recipient": "0dca8633808463eac7a112c41406232dcbd2e244f00cde404b02ad07cc1e38f1",
+            "sender": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "a05c04e9ca4d3de4bc253ee9d29d165adb59ab387f391db67fd6998cf3f2b0bc",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "globalLockRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Storage (if delivery was interrupted, reopen and retry exact slot)\n"
+      },
+      "oneLogicalEffect": true,
+      "pending": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000010,
+            "events": [
+              {
+                "at": 1700000010,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+          "trust.ledger": "062f93e996ed7f43581eaa88deb8b287cb2678fbcf250fb6a986a3f7ef566f05",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000020,
+          "pending": {
+            "next": "a5f4b291e0693b1531ff951db8eef509714bda875cbf9b0dc0bf2a7b80ebdc40",
+            "old": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "role": "recipient"
+          },
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "062f93e996ed7f43581eaa88deb8b287cb2678fbcf250fb6a986a3f7ef566f05",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "phase": "global",
+      "recover": {
+        "action": "recover",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 0,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": null,
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": null,
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "abortedPendingBeforeJournal",
+        "role": "admin",
+        "roleActive": false,
+        "roleGeneration": 0,
+        "roleInitialized": false,
+        "schema": "secret-local-status-v2",
+        "slot": 0,
+        "taskCount": 0,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": null
+      },
+      "retry": {
+        "action": "receive",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 1,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "d0ae7812f3487e719b2f33e7dc6b3b56754414a29bc8f77040de1cb56a282f2b",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": "Offered",
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "recipient",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 1,
+        "taskCount": 1,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+      },
+      "roleStatus": {
+        "action": "status",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 0,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": null,
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "pendingOldNoTaskEffect",
+        "role": "recipient",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 0,
+        "taskCount": 0,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": null
+      },
+      "settled": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000010,
+            "events": [
+              {
+                "at": 1700000010,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+          "trust.ledger": "d0bbfe7f70883a633237ae89ac1fd63c68ddeb3ee046918eacc0fdf4063ae4ab",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000020,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "d0bbfe7f70883a633237ae89ac1fd63c68ddeb3ee046918eacc0fdf4063ae4ab",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "status": {
+        "action": "status",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 0,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": null,
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": null,
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "pendingOldNoTaskEffect",
+        "role": "admin",
+        "roleActive": false,
+        "roleGeneration": 0,
+        "roleInitialized": false,
+        "schema": "secret-local-status-v2",
+        "slot": 0,
+        "taskCount": 0,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": null
+      },
+      "wrongModeRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Trust\n"
+      },
+      "wrongTimeRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Clock\n"
+      }
+    },
+    {
+      "actualSIGKILL": true,
+      "barrier": "{\"labOnlyCrashBarrier\":\"afterRoleJournal\"}",
+      "before": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000010,
+            "events": [
+              {
+                "at": 1700000010,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+          "trust.ledger": "1ab15141aab6c88fc3a29baa5a2cec8303998b1ab3b452ff89cfb7d2777cb454",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000010,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "1ab15141aab6c88fc3a29baa5a2cec8303998b1ab3b452ff89cfb7d2777cb454",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "blockedBeforeRecovery": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Recovery\n"
+      },
+      "committedWirePreserved": true,
+      "direction": "receive",
+      "duplicateRetry": {
+        "action": "receive",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 1,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": true,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "3238dca4ae466e33c06b9cb8bea0cdcba812d114ee4c9eae29b1a5042d663756",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": "Offered",
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "recipient",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 1,
+        "taskCount": 1,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+      },
+      "final": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000022,
+            "events": [
+              {
+                "at": 1700000020,
+                "direction": 2,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "9942dc4c139b5c07ba2514082ffa6ffab8c1a0c9e586dcf745d7ee90b203435b"
+          },
+          "sender": {
+            "anchorTime": 1700000010,
+            "events": [
+              {
+                "at": 1700000010,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "9942dc4c139b5c07ba2514082ffa6ffab8c1a0c9e586dcf745d7ee90b203435b",
+          "sender.ledger": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+          "trust.ledger": "fcce4dde3bf8b665c0a9d7df73f03deeb3ed569c7ca8f5cfd8e609e1def6482c",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000022,
+          "pending": null,
+          "pins": {
+            "recipient": "9942dc4c139b5c07ba2514082ffa6ffab8c1a0c9e586dcf745d7ee90b203435b",
+            "sender": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "fcce4dde3bf8b665c0a9d7df73f03deeb3ed569c7ca8f5cfd8e609e1def6482c",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "finalAfterDuplicate": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000023,
+            "events": [
+              {
+                "at": 1700000020,
+                "direction": 2,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "3238dca4ae466e33c06b9cb8bea0cdcba812d114ee4c9eae29b1a5042d663756"
+          },
+          "sender": {
+            "anchorTime": 1700000010,
+            "events": [
+              {
+                "at": 1700000010,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "3238dca4ae466e33c06b9cb8bea0cdcba812d114ee4c9eae29b1a5042d663756",
+          "sender.ledger": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+          "trust.ledger": "148cea9cc232a2b4068913244ca6cf64b0d4794c8cfa5b711c4c5674c19c9986",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000023,
+          "pending": null,
+          "pins": {
+            "recipient": "3238dca4ae466e33c06b9cb8bea0cdcba812d114ee4c9eae29b1a5042d663756",
+            "sender": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "148cea9cc232a2b4068913244ca6cf64b0d4794c8cfa5b711c4c5674c19c9986",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "globalLockRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Storage (if delivery was interrupted, reopen and retry exact slot)\n"
+      },
+      "oneLogicalEffect": true,
+      "pending": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000020,
+            "events": [
+              {
+                "at": 1700000020,
+                "direction": 2,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "a5f4b291e0693b1531ff951db8eef509714bda875cbf9b0dc0bf2a7b80ebdc40"
+          },
+          "sender": {
+            "anchorTime": 1700000010,
+            "events": [
+              {
+                "at": 1700000010,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "a5f4b291e0693b1531ff951db8eef509714bda875cbf9b0dc0bf2a7b80ebdc40",
+          "sender.ledger": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+          "trust.ledger": "062f93e996ed7f43581eaa88deb8b287cb2678fbcf250fb6a986a3f7ef566f05",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000020,
+          "pending": {
+            "next": "a5f4b291e0693b1531ff951db8eef509714bda875cbf9b0dc0bf2a7b80ebdc40",
+            "old": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "role": "recipient"
+          },
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "062f93e996ed7f43581eaa88deb8b287cb2678fbcf250fb6a986a3f7ef566f05",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "phase": "journal",
+      "recover": {
+        "action": "recover",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 0,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": null,
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": null,
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "finalizedAlreadyCommittedJournal",
+        "role": "admin",
+        "roleActive": false,
+        "roleGeneration": 0,
+        "roleInitialized": false,
+        "schema": "secret-local-status-v2",
+        "slot": 0,
+        "taskCount": 0,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": null
+      },
+      "retry": {
+        "action": "receive",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 1,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": true,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "9942dc4c139b5c07ba2514082ffa6ffab8c1a0c9e586dcf745d7ee90b203435b",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": "Offered",
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "recipient",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 1,
+        "taskCount": 1,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+      },
+      "roleStatus": {
+        "action": "status",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 1,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "a5f4b291e0693b1531ff951db8eef509714bda875cbf9b0dc0bf2a7b80ebdc40",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": "Offered",
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "pendingNewAlreadyCommitted",
+        "role": "recipient",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 0,
+        "taskCount": 1,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": null
+      },
+      "settled": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000020,
+            "events": [
+              {
+                "at": 1700000020,
+                "direction": 2,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "a5f4b291e0693b1531ff951db8eef509714bda875cbf9b0dc0bf2a7b80ebdc40"
+          },
+          "sender": {
+            "anchorTime": 1700000010,
+            "events": [
+              {
+                "at": 1700000010,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "a5f4b291e0693b1531ff951db8eef509714bda875cbf9b0dc0bf2a7b80ebdc40",
+          "sender.ledger": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+          "trust.ledger": "b8ee603b60a21b645577c2cc48ce78f9bbb93af892ff3b79ee41e494ae85a44b",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000020,
+          "pending": null,
+          "pins": {
+            "recipient": "a5f4b291e0693b1531ff951db8eef509714bda875cbf9b0dc0bf2a7b80ebdc40",
+            "sender": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "b8ee603b60a21b645577c2cc48ce78f9bbb93af892ff3b79ee41e494ae85a44b",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "status": {
+        "action": "status",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 0,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": null,
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": null,
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "pendingNewAlreadyCommitted",
+        "role": "admin",
+        "roleActive": false,
+        "roleGeneration": 0,
+        "roleInitialized": false,
+        "schema": "secret-local-status-v2",
+        "slot": 0,
+        "taskCount": 0,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": null
+      },
+      "wrongModeRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Trust\n"
+      },
+      "wrongTimeRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Clock\n"
+      }
+    },
+    {
+      "actualSIGKILL": true,
+      "barrier": "{\"labOnlyCrashBarrier\":\"afterWorkspaceFinalize\"}",
+      "before": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000002,
+            "events": [],
+            "rawSha": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7"
+          },
+          "sender": {
+            "anchorTime": 1700000010,
+            "events": [
+              {
+                "at": 1700000010,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+          "sender.ledger": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+          "trust.ledger": "1ab15141aab6c88fc3a29baa5a2cec8303998b1ab3b452ff89cfb7d2777cb454",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000010,
+          "pending": null,
+          "pins": {
+            "recipient": "1ac13ff83dc6978e5156272c34153728be6ecc7b754a2d55407966d27d43b4f7",
+            "sender": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "1ab15141aab6c88fc3a29baa5a2cec8303998b1ab3b452ff89cfb7d2777cb454",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "blockedBeforeRecovery": null,
+      "committedWirePreserved": true,
+      "direction": "receive",
+      "duplicateRetry": {
+        "action": "receive",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 1,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": true,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "3238dca4ae466e33c06b9cb8bea0cdcba812d114ee4c9eae29b1a5042d663756",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": "Offered",
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "recipient",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 1,
+        "taskCount": 1,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+      },
+      "final": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000022,
+            "events": [
+              {
+                "at": 1700000020,
+                "direction": 2,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "9942dc4c139b5c07ba2514082ffa6ffab8c1a0c9e586dcf745d7ee90b203435b"
+          },
+          "sender": {
+            "anchorTime": 1700000010,
+            "events": [
+              {
+                "at": 1700000010,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "9942dc4c139b5c07ba2514082ffa6ffab8c1a0c9e586dcf745d7ee90b203435b",
+          "sender.ledger": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+          "trust.ledger": "fcce4dde3bf8b665c0a9d7df73f03deeb3ed569c7ca8f5cfd8e609e1def6482c",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000022,
+          "pending": null,
+          "pins": {
+            "recipient": "9942dc4c139b5c07ba2514082ffa6ffab8c1a0c9e586dcf745d7ee90b203435b",
+            "sender": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "fcce4dde3bf8b665c0a9d7df73f03deeb3ed569c7ca8f5cfd8e609e1def6482c",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "finalAfterDuplicate": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000023,
+            "events": [
+              {
+                "at": 1700000020,
+                "direction": 2,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "3238dca4ae466e33c06b9cb8bea0cdcba812d114ee4c9eae29b1a5042d663756"
+          },
+          "sender": {
+            "anchorTime": 1700000010,
+            "events": [
+              {
+                "at": 1700000010,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "3238dca4ae466e33c06b9cb8bea0cdcba812d114ee4c9eae29b1a5042d663756",
+          "sender.ledger": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+          "trust.ledger": "148cea9cc232a2b4068913244ca6cf64b0d4794c8cfa5b711c4c5674c19c9986",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000023,
+          "pending": null,
+          "pins": {
+            "recipient": "3238dca4ae466e33c06b9cb8bea0cdcba812d114ee4c9eae29b1a5042d663756",
+            "sender": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "148cea9cc232a2b4068913244ca6cf64b0d4794c8cfa5b711c4c5674c19c9986",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "globalLockRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Storage (if delivery was interrupted, reopen and retry exact slot)\n"
+      },
+      "oneLogicalEffect": true,
+      "pending": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000020,
+            "events": [
+              {
+                "at": 1700000020,
+                "direction": 2,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "a5f4b291e0693b1531ff951db8eef509714bda875cbf9b0dc0bf2a7b80ebdc40"
+          },
+          "sender": {
+            "anchorTime": 1700000010,
+            "events": [
+              {
+                "at": 1700000010,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "a5f4b291e0693b1531ff951db8eef509714bda875cbf9b0dc0bf2a7b80ebdc40",
+          "sender.ledger": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+          "trust.ledger": "b8ee603b60a21b645577c2cc48ce78f9bbb93af892ff3b79ee41e494ae85a44b",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000020,
+          "pending": null,
+          "pins": {
+            "recipient": "a5f4b291e0693b1531ff951db8eef509714bda875cbf9b0dc0bf2a7b80ebdc40",
+            "sender": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "b8ee603b60a21b645577c2cc48ce78f9bbb93af892ff3b79ee41e494ae85a44b",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "phase": "finalized",
+      "recover": null,
+      "retry": {
+        "action": "receive",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 1,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": true,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "9942dc4c139b5c07ba2514082ffa6ffab8c1a0c9e586dcf745d7ee90b203435b",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": "Offered",
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "recipient",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 1,
+        "taskCount": 1,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+      },
+      "roleStatus": {
+        "action": "status",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 1,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": "a5f4b291e0693b1531ff951db8eef509714bda875cbf9b0dc0bf2a7b80ebdc40",
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": "Offered",
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "recipient",
+        "roleActive": true,
+        "roleGeneration": 1,
+        "roleInitialized": true,
+        "schema": "secret-local-status-v2",
+        "slot": 0,
+        "taskCount": 1,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": null
+      },
+      "settled": {
+        "journals": {
+          "recipient": {
+            "anchorTime": 1700000020,
+            "events": [
+              {
+                "at": 1700000020,
+                "direction": 2,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "a5f4b291e0693b1531ff951db8eef509714bda875cbf9b0dc0bf2a7b80ebdc40"
+          },
+          "sender": {
+            "anchorTime": 1700000010,
+            "events": [
+              {
+                "at": 1700000010,
+                "direction": 1,
+                "slot": 1,
+                "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+                "wireSha": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734"
+              }
+            ],
+            "rawSha": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2"
+          },
+          "worker": {
+            "anchorTime": 1700000003,
+            "events": [],
+            "rawSha": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          }
+        },
+        "rawFiles": {
+          ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "message-1.bin": "45e45f8627f73b9f64fdc67c7e591b31911647dab4a07bdb3e856fe0b1792734",
+          "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+          "recipient.ledger": "a5f4b291e0693b1531ff951db8eef509714bda875cbf9b0dc0bf2a7b80ebdc40",
+          "sender.ledger": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+          "trust.ledger": "b8ee603b60a21b645577c2cc48ce78f9bbb93af892ff3b79ee41e494ae85a44b",
+          "worker.ledger": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+        },
+        "trust": {
+          "anchorTime": 1700000020,
+          "pending": null,
+          "pins": {
+            "recipient": "a5f4b291e0693b1531ff951db8eef509714bda875cbf9b0dc0bf2a7b80ebdc40",
+            "sender": "e7a920baec7fff85aafd952188dba7ab16210777066f7e450a6933461bd3ada2",
+            "worker": "71d28b3419a7f2393ab005cebd16235432c2eaba1cda405a3428d759420ec00c"
+          },
+          "rawSha": "b8ee603b60a21b645577c2cc48ce78f9bbb93af892ff3b79ee41e494ae85a44b",
+          "signedEntries": [
+            {
+              "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+              "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+            }
+          ]
+        }
+      },
+      "status": {
+        "action": "status",
+        "anchorAdapter": "mock",
+        "anchorConfirmed": false,
+        "anchorStatus": "unconfirmed",
+        "apiDeployed": false,
+        "authenticatedMessages": 0,
+        "childStatus": null,
+        "clock": "deterministic-lab",
+        "duplicate": false,
+        "fullWorkspaceRollbackProtected": false,
+        "ledgerSha256": null,
+        "mockAnchorRoot": null,
+        "mode": "synthetic-local-v2-lab",
+        "networkContacted": false,
+        "ok": true,
+        "parentStatus": null,
+        "productionAuthenticated": false,
+        "receiptCommitment": null,
+        "recovery": "none",
+        "role": "admin",
+        "roleActive": false,
+        "roleGeneration": 0,
+        "roleInitialized": false,
+        "schema": "secret-local-status-v2",
+        "slot": 0,
+        "taskCount": 0,
+        "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+        "trustRevision": 1,
+        "walletUsed": false,
+        "wireSha256": null
+      },
+      "wrongModeRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Trust\n"
+      },
+      "wrongTimeRefusal": {
+        "exit": 2,
+        "stderr": "Secret synthetic v2 refusal: Clock\n"
+      }
+    }
+  ],
+  "actualSigkills": 8,
+  "binarySHA": "b593ed047dc2f5b757601b45ba80ab91bc642cafd5b481e121347a074e592c5d",
+  "eachRealGlobalLockRefused": true,
+  "explicitAdminRecoverOnly": true,
+  "network": false,
+  "networkAfter": {
+    "lo": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "networkBefore": {
+    "lo": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "networkNamespace": "net:[4026532479]",
+  "passed": 8,
+  "pendingStatusReadOnly": true,
+  "positiveRootTouched": false,
+  "productionAuth": false,
+  "scope": "independent actual integrated native send/receive four-boundary SIGKILL matrix, private lab synthetic only; no whole-root rollback or power-loss guarantee",
+  "wholeRootRollbackProtected": false,
+  "wrongTimeAndWrongModeRefusedWithoutWrites": true
+}

@@ -1,0 +1,75 @@
+{
+  "scope": "actual fresh isolated synthetic local v2 role exchanges; no external agents",
+  "nativeSHA256": "d19ed9269dbd24eb873d1b431488dedf3a67e3d093643cef0eea9d884c56b6ce",
+  "build": {
+    "check": "pass",
+    "lintFindings": 0,
+    "release": "built"
+  },
+  "modes": [
+    {
+      "mode": "lab",
+      "processCalls": 23,
+      "exitZero": 23,
+      "encryptedMessages": 8,
+      "receiptCount": 2,
+      "roleCounts": [
+        4,
+        8,
+        4
+      ],
+      "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+      "clock": "deterministic-lab",
+      "filesSHA256": {
+        "message-1.bin": "d182befdfd7a8de4d82aa0afda3828e91c753e74c3409c239f5f00946ccb7e77",
+        "message-2.bin": "f668e2da11085db7350363faec4cc4562b5b1da9a0bc337158d2663e2c376a01",
+        "message-3.bin": "fe94c68b32623053435794c4fe5bcf37d20ef3e74e0038c882c59327aa7495c7",
+        "message-4.bin": "9b215d506399346092108578b6f621a2750fe46af952842e36e37466ee9a85b0",
+        "message-5.bin": "c5fb5106b1670a756567d4fa458259b55e790a95d216df1973ed46ed106b0236",
+        "message-6.bin": "af192e70c521e839c03ffcc0018af64b2bfd0a6276ae75d111d7ea37938daab0",
+        "message-7.bin": "9a3f05d8bbafeada02e7411c2cc3aa2a00facc7013e928f34b52bcedfadd65c5",
+        "message-8.bin": "002e73e739f2debd9df664a3c1da1245795c2d1f789183899e58df24db6db2a2"
+      },
+      "journalSHA256": {
+        "recipient.ledger": "f89006925dfa169567f086069dcb548a36b4e94745d46bffb16049f981a2064f",
+        "sender.ledger": "ab248210f2a10f6a8e69a5373d2058a02abc13093bf766a87d3f36c5d397027c",
+        "trust.ledger": "41028a00771aed161994e865513e5c86bf77b4b8653f758f9abb52c8dcd64ac6",
+        "worker.ledger": "074785f785c80d7875b18795080200cadd6ee6f17d4b120ad6b6fd3eb8dbe8f5"
+      },
+      "anchorConfirmed": false,
+      "actualNetwork": false
+    },
+    {
+      "mode": "runtime",
+      "processCalls": 23,
+      "exitZero": 23,
+      "encryptedMessages": 8,
+      "receiptCount": 2,
+      "roleCounts": [
+        4,
+        8,
+        4
+      ],
+      "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+      "clock": "same-boot-host-wall-monotonic-checked",
+      "filesSHA256": {
+        "message-1.bin": "36476ca9f7588dcf36d8051029894871d5bfd8e84e8ce222637a8b5a83c2b70b",
+        "message-2.bin": "3ad5f4fac35488ce233312590ed33823e1c2601caca48399a07179e0c80b6b59",
+        "message-3.bin": "20cf22dd086d5634159bbc2d226153572d832a03991a681eeb15afdb703aa96e",
+        "message-4.bin": "f84525ed6b903478b61c4aa5054b21512d90a2fa0e2fdc23c802618c8357ed6d",
+        "message-5.bin": "1f9f8e00414cfc6e892dcfd4d2e1811a54c47b282078bbf09a63b81cbb5d7ba2",
+        "message-6.bin": "b1f21bee1dd1ca60cb059fe890e42034d529be114e7a0e4d1e8c33d240ced436",
+        "message-7.bin": "5cd751d2c9b282fc40c77360d0f151d98385a3bde14f1a990a12840a0ef50787",
+        "message-8.bin": "1caab97eb60597e05dcf5b506adb5e27a7c56f63a1d9db54ce4172e41c4c6165"
+      },
+      "journalSHA256": {
+        "recipient.ledger": "f83b35d83794fa24dfd3a52c423b83432a7320be94670c3cef72f85c8ac8e90c",
+        "sender.ledger": "b4904e08f166194cd7f613b92bb34a809297da55bbc22ab0357afb9bef7d990a",
+        "trust.ledger": "b3f9baf4e209e9e79d764317b90c6e8514919e08127594308224aaf0b157a6d6",
+        "worker.ledger": "0d2e9026de7912aafc54c65629acc39b339b9d1c99cec196057a29b1430f2325"
+      },
+      "anchorConfirmed": false,
+      "actualNetwork": false
+    }
+  ]
+}

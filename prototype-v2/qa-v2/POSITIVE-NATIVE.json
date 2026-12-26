@@ -1,0 +1,76 @@
+{
+  "scope": "actual corrected isolated synthetic local v2 role exchanges; no external agents",
+  "nativeSHA256": "b593ed047dc2f5b757601b45ba80ab91bc642cafd5b481e121347a074e592c5d",
+  "build": {
+    "check": "pass",
+    "lintFindings": 0,
+    "release": "built"
+  },
+  "preliminaryRelease": "d19ed9269dbd24eb873d1b431488dedf3a67e3d093643cef0eea9d884c56b6ce was superseded after crash decoder bug; successful normal runs are not crash proof",
+  "modes": [
+    {
+      "mode": "lab",
+      "processCalls": 23,
+      "exitZero": 23,
+      "encryptedMessages": 8,
+      "receiptCount": 2,
+      "roleCounts": [
+        4,
+        8,
+        4
+      ],
+      "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+      "clock": "deterministic-lab",
+      "filesSHA256": {
+        "message-1.bin": "7498cbcd9e703c9aee868bdf63b0f69d677dabd04cecbc5c3e6f7e9d7ddb436a",
+        "message-2.bin": "fa1b5d42de47643ad9740ad6c5c73fe4493efed5506199986574c3bf8d782a55",
+        "message-3.bin": "ecc297fb1b97b82b4fc7c79f66086db89e9456d8a11af7fb192a430bc750d477",
+        "message-4.bin": "26c437650ce01e8b94773ab01a9d7c8d923e577501aca08ee440114800d9f7a4",
+        "message-5.bin": "c1733f9be59cbc655cbcaeed94ec99c6ac26454aed266d399f903f7c530be82d",
+        "message-6.bin": "ab26577888ddd772427f35a9a3a425ebca34acde3275a0f6f2bdc7430146d248",
+        "message-7.bin": "4fccc8be6f556555302bc9712ae249e804de717cb9b28f1d56aae4bf51dd7e8b",
+        "message-8.bin": "2bcb414db238275ff91c6e0a77caba73aa1b3f357cb365ecfa77782dd53bd554"
+      },
+      "journalSHA256": {
+        "recipient.ledger": "95d7a495431a815c8a69715dfe0e835773071dbbd214e2a595412c8e6bea0202",
+        "sender.ledger": "572a793555c88530ff5fd3ea2f40e2ee5b80decd003e6c8efa1a5d35aba2063f",
+        "trust.ledger": "641a2f143529fad9307698aa356840ba20539b32b8e826d1aae6596eb31a2086",
+        "worker.ledger": "916dc05298c55befc4334ce75dd585a0596a7c2c32793aa18bd9efcbda2d5e95"
+      },
+      "anchorConfirmed": false,
+      "actualNetwork": false
+    },
+    {
+      "mode": "runtime",
+      "processCalls": 23,
+      "exitZero": 23,
+      "encryptedMessages": 8,
+      "receiptCount": 2,
+      "roleCounts": [
+        4,
+        8,
+        4
+      ],
+      "trustPin": "d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a",
+      "clock": "same-boot-host-wall-monotonic-checked",
+      "filesSHA256": {
+        "message-1.bin": "4043203958385eb17a2048742ab2f3bc57cb99dc5cb166fe143c3641efbb1f9e",
+        "message-2.bin": "a10db7e8fcebb08cde73fd81483e53e881644ea9bd8e0115000d1d6815b44104",
+        "message-3.bin": "0d6bc1eba5cc82b1813f856984b3334dcb8173cbd3167cd52a12608ca3cc315b",
+        "message-4.bin": "c49b8355741e97b34649a65ca85c924cf712ec49e7f1cbf1e05b9a8141418f93",
+        "message-5.bin": "183d8b8096ed0356fa4530f8b96ac18b566a539991939354cbd891bf143f32d3",
+        "message-6.bin": "9b4010ccc531e8b8d10b0ee228c679da9ce604f91f8a0457a0ea1fd14e8498b6",
+        "message-7.bin": "dd74de2caed027d4552c0150cc51f8c452e8e68640cad62e62fbbbcedf52251b",
+        "message-8.bin": "79827a7163b77175becd3740af91eaea4549e5b3afeb598bbe23f67bf6b299fa"
+      },
+      "journalSHA256": {
+        "recipient.ledger": "7e152307c1547b7333dd36393b5a77a2942cd3c77231a91229e26846e31940ca",
+        "sender.ledger": "fddec48aa84ac7b25af9368af7d6df2836363ef94c700b4810a747c081271a8b",
+        "trust.ledger": "845a46b6ed429fd0e56faea59a8649d8eee36d81320e3a1f784a4d306d896319",
+        "worker.ledger": "052ac74506f716a84357878badcb89a4170ecd95de7763aba2b07410ba289e4e"
+      },
+      "anchorConfirmed": false,
+      "actualNetwork": false
+    }
+  ]
+}

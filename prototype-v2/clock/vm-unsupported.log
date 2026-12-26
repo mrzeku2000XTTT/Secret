@@ -1,0 +1,4 @@
+query-v2 test scope=workspace
+secret.clock.native-host live OS sample and cold guarded tick (depth 0, Direct) unprepared
+refused secret.clock.native-host live OS sample and cold guarded tick: host effects require native execution
+listed=0 picked=1 executed=0 passed=0 failed=0 skipped=0 refused=1

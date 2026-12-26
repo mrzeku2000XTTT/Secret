@@ -1,0 +1,23 @@
+# SECRET-IVY-002 independent clock/runtime composition review
+
+Scope: reviewed exact time_v2.blood SHA-256 954fa70e0fda60c9135ba53594f4071c046bd8426c9c5061afa6cd871958654b, immutable clock package da1eb79f…6f75, and the exact durable journal/shape adapter files listed in ACTUAL.json. No edits to runtime sources, no network, credentials, real-time adjustment or reboot. This is a standalone bounded native/VM review of the actual candidate time helper and actual journal APIs, not the full application build.
+
+## Verified
+
+- In public opaque package review, a checked host RuntimeTick cannot be constructed from lab time, parsed anchor bytes, raw host sample, or direct private struct literal. Existing clock/BOUNDARY-ACTUAL.json records six foreign compilation refusals.
+- The runtime helper uses disjoint Lab/Runtime variants. A caller-supplied lab numeric time is refused in runtime mode; absent lab time is refused in lab mode. Both role and workspace anchor bytes must parse for the selected mode, advance under the same sample, and produce exactly equal resulting anchor and timestamp.
+- Actual native host sample: initial workspace/role origin, two later host reads, cold scope check, older role reconciled against latest workspace, reversed ordering refused, expiry checked. No host IDs or timestamps emitted in these tests.
+- Cross-role wall rollback: an older role at 90 on its own would accept lab time 100, but workspace already at 110; the exact helper rejects the composed operation. Later time 111 passes, with the exact new anchor. A role ahead of workspace is refused.
+- Wrong mode, malformed anchor, zero lab time and boot/origin mismatch refuse.
+- Earlier statically reviewed time_v2 SHA 9e63fc84…3f checked wall and BOOTTIME-after only. Corrected source 954fa70e…654b now requires exact equality or old role BOOTTIME-after ≤ new workspace BOOTTIME-before, plus role wall ≤ workspace wall. Two individually parseable synthetic overlapping brackets are refused by the actual corrected helper. Same sample remains accepted. This avoids treating ambiguous overlapping samples as chronological order.
+
+Native 6/6, VM 5/5 pure tests and one explicit native-effect refusal (VM exit2); these are actual exact source executions, not an isolated rewritten simulation.
+
+## Integration obligations remaining
+
+1. A valid older complete role journal is distinguishable from its current complete journal by full generation/digest, **not by clock order alone**. The test builds actual journal bytes with one valid synthetic PR1 wire event, then reopens the older zero-event journal with its valid original time anchor. A newer workspace anchor plus a fresh lab tick accepts the old role clock, which is necessary for normally inactive roles. This is not a recorded live entrypoint acceptance. The workspace durable state must atomically bind current role-generation/hash (or the entire role journals in one authoritative image), trust-registry generation, and latest workspace clock. The runtime must refuse an older or mismatched existing authoritative journal before logical effects, rather than treating this successful clock comparison as sufficient.
+2. Primitive clock upper limit is 24h remaining; durable journal's stricter event shape limit is 1h. A signed fixture wire with remaining 3601 seconds passes primitive clock but actual journal append refuses; exact 3600 boundary passes shape. Identity live observation separately enforces 1h as well (source review). Effective protocol policy is 1h; must authenticate current registry + check policy before any irreversible effect. No expiry bypass claimed. Receiver sees authenticated expiry but no authenticated origin issuance field (PR1 wire). Local issuance can be bounded explicitly. 
+3. Trusted host + persisted journal assumptions remain. The checked tick is a snapshot, not perpetual authority: sample once per locked local durable operation, apply immediately, persist and acknowledge only after stable storage. Do not use cached tick as current time. Clock accepts only same boot; legitimate clock correction over fixed 2s skew, NTP step, reboot, or high sample delay can fail closed. Do not auto-reanchor existing state. Full recovery after actual reboot is not supported. 
+4. Runtime anchor bytes contain an origin and latest boot-derived tag/time and are local-private; reports should include booleans/results only, not anchor bytes or actual timestamps. Old synthetic test journal timestamps above are public fixtures, not user data.
+
+The authoritative workspace/cold process and cross-role rollback gate must be reviewed after its source is available. No full M2/M3 acceptance claim from these controls.

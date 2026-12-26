@@ -1,0 +1,50 @@
+// Canonical SECRET-IVY-001 v1 envelope. Parsing does not authenticate.
+namespace secret.wire
+pub const MAX_PLAINTEXT:u64=65536
+pub const HEADER_BYTES:u64=152
+pub const MAX_WIRE:u64=65768
+pub const OFFER:u8=1
+pub const ACCEPT:u8=2
+pub const REJECT:u8=3
+pub const PROGRESS:u8=4
+pub const RESULT:u8=5
+pub const RECEIPT:u8=6
+pub const CANCEL:u8=7
+@derive(Copy,Eq)
+pub enum Error {Malformed,Version,Suite,Kind,Bounds,Identity,Correlation}
+pub struct Metadata {workspace:Vec<u8>,task:Vec<u8>,message:Vec<u8>,sender:Vec<u8>,recipient:Vec<u8>,correlation:Vec<u8>,sequence:u64,expiry:u64,kind:u8}
+pub struct Envelope {priv m:Metadata,priv h:Vec<u8>,priv n:Vec<u8>,priv c:Vec<u8>,priv s:Vec<u8>}
+priv fn cp(x:[u8])->Vec<u8>{let b:Vec<u8>=[];for v in x{b.push(v)};b}
+priv fn put(mut b:Vec<u8>,x:[u8]){for v in x{b.push(v)}}
+priv fn le(mut b:Vec<u8>,v:u64,n:u64){for i in 0..n{b.push(((v>>(i*8))&255).to_u8())}}
+priv fn num(b:[u8],at:u64,n:u64)->u64{let v:u64=0;for i in 0..n{v|=b[at+i].to_u64()<<(8*i)};v}
+priv fn zero(x:[u8])->bool{for v in x{if v!=0{return false}};true}
+pub fn valid_id(x:[u8])->bool{x.len()==16&&!zero(x)}
+priv fn validate(m:Metadata,n:[u8],plain:u64)->Result<(),Error>{
+ if m.kind<OFFER||m.kind>CANCEL{return .Err(.Kind)}
+ if !valid_id(m.workspace)||!valid_id(m.task)||!valid_id(m.message)||!valid_id(m.sender)||!valid_id(m.recipient)||m.sender==m.recipient||m.sequence==0||m.expiry==0{return .Err(.Identity)}
+ if m.correlation.len()!=16||(m.kind==OFFER&&!zero(m.correlation))||(m.kind!=OFFER&&zero(m.correlation))||m.message==m.correlation{return .Err(.Correlation)}
+ if n.len()!=24||zero(n)||plain>MAX_PLAINTEXT{return .Err(.Bounds)}
+ .Ok(())
+}
+pub fn header(m:Metadata,n:[u8],plaintext_len:u64)->Result<Vec<u8>,Error>{
+ validate(m,n,plaintext_len)?;let b=cp(b"SECRETV1");put(mut b,[1,1,m.kind,0]);put(mut b,m.workspace);put(mut b,m.task);put(mut b,m.message);put(mut b,m.sender);put(mut b,m.recipient);put(mut b,m.correlation);le(mut b,m.sequence,8);le(mut b,m.expiry,8);put(mut b,n);le(mut b,plaintext_len,4);.Ok(move b)
+}
+pub fn assemble(m:Metadata,n:[u8],cipher:[u8],sig:[u8])->Result<Vec<u8>,Error>{
+ if cipher.len()<16||cipher.len()>MAX_PLAINTEXT+16||sig.len()!=64{return .Err(.Bounds)}
+ let b=header(m,n,cipher.len()-16)?;put(mut b,cipher);put(mut b,sig);.Ok(move b)
+}
+pub fn parse(raw:[u8])->Result<Envelope,Error>{
+ if raw.len()<232||raw.len()>MAX_WIRE{return .Err(.Bounds)}
+ if raw[0..8]!=b"SECRETV1"||raw[11]!=0{return .Err(.Malformed)};if raw[8]!=1{return .Err(.Version)};if raw[9]!=1{return .Err(.Suite)}
+ let m=Metadata{workspace:cp(raw[12..28]),task:cp(raw[28..44]),message:cp(raw[44..60]),sender:cp(raw[60..76]),recipient:cp(raw[76..92]),correlation:cp(raw[92..108]),sequence:num(raw,108,8),expiry:num(raw,116,8),kind:raw[10]};let n=cp(raw[124..148]);let plain=num(raw,148,4)
+ validate(m,n,plain)?;if raw.len()!=HEADER_BYTES+plain+16+64{return .Err(.Malformed)}
+ let h=header(m,n,plain)?;if h!=raw[0..HEADER_BYTES]{return .Err(.Malformed)}
+ .Ok(Envelope{m:move m,h:move h,n:move n,c:cp(raw[HEADER_BYTES..HEADER_BYTES+plain+16]),s:cp(raw[HEADER_BYTES+plain+16..raw.len()])})
+}
+pub fn metadata(p:Envelope)->Metadata{p.m.clone()}
+pub fn aad(p:Envelope)->Vec<u8>{p.h.clone()}
+pub fn nonce(p:Envelope)->Vec<u8>{p.n.clone()}
+pub fn ciphertext(p:Envelope)->Vec<u8>{p.c.clone()}
+pub fn signature(p:Envelope)->Vec<u8>{p.s.clone()}
+pub fn raw(p:Envelope)->Vec<u8>{let b=p.h.clone();put(mut b,p.c);put(mut b,p.s);b}

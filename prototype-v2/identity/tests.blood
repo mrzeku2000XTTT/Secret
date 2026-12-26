@@ -1,0 +1,163 @@
+namespace secret.identity
+priv fn ws()->Vec<u8>{Vec.filled(16,81u8)}
+priv fn rid(r:u8)->Vec<u8>{Vec.filled(16,r)}
+priv fn seed(r:u8,g:u64)->Vec<u8>{let b=cp(b"SECRET-IVY002-PUBLIC-ED25519-FIXTURE");b.push(r);put(mut b,g);sha(b)}
+priv fn admin_seed(w:[u8])->Vec<u8>{let b=cp(b"SECRET-IVY002-PUBLIC-ADMIN-FIXTURE");b.push_bytes(w);sha(b)}
+priv fn pair_key(s:u8,r:u8,sg:u64,rg:u64)->Vec<u8>{let b=cp(b"SECRET-IVY002-PUBLIC-PAIR-FIXTURE");b.push(s);b.push(r);put(mut b,sg);put(mut b,rg);sha(b)}
+priv fn grant(r:u8,g:u64,sc:u8)->Option<MemberGrant> needs{secret.crypto.Sodium}{
+ let .Ok(i)=secret.crypto.fixture_identity(seed(r,g))else{return .None};.Some(MemberGrant{id:rid(r),public_key:secret.crypto.public_key(i),generation:g,scopes:sc,revoked:false})
+}
+priv fn pair_grant(s:u8,r:u8,sg:u64,rg:u64)->Option<PairGrant> needs{secret.crypto.Sodium}{
+ let .Ok(d)=secret.crypto.pair_key_digest_for(pair_key(s,r,sg,rg))else{return .None};.Some(PairGrant{sender:rid(s),recipient:rid(r),sender_generation:sg,recipient_generation:rg,key_digest:move d})
+}
+priv fn fixture_draft(w:[u8])->Option<Draft> needs{secret.crypto.Sodium}{
+ let .Some(a)=grant(1,1,OFFER)else{return .None};let .Some(b)=grant(2,1,BOTH)else{return .None};let .Some(c)=grant(3,1,WORK)else{return .None}
+ let .Some(p1)=pair_grant(1,2,1,1)else{return .None};let .Some(p2)=pair_grant(2,1,1,1)else{return .None};let .Some(p3)=pair_grant(2,3,1,1)else{return .None};let .Some(p4)=pair_grant(3,2,1,1)else{return .None}
+ .Some(Draft{workspace:cp(w),revision:1,previous:Vec.filled(32,0u8),members:[move a,move b,move c],pairs:[move p1,move p2,move p3,move p4]})
+}
+priv fn sign_draft(d:Draft,w:[u8])->Option<Vec<u8>> needs{secret.crypto.Sodium}{
+ let .Ok(a)=secret.crypto.fixture_identity(admin_seed(w))else{return .None};let .Ok(c)=commitment(d)else{return .None};let .Ok(s)=secret.crypto.sign_receipt(secret.crypto.synthetic_secret_key(a),c)else{return .None};.Some(move s)
+}
+priv fn fixture_registry(w:[u8])->Option<Registry> needs{secret.crypto.Sodium}{
+ let .Ok(a)=fixture_authority(w)else{return .None};let .Some(d)=fixture_draft(w)else{return .None}
+ let .Some(s)=sign_draft(d,w)else{return .None};let .Ok(r)=bootstrap(a,d,s)else{return .None};.Some(move r)
+}
+priv fn rotated(r:Registry,new_gen:u64)->Option<Draft> needs{secret.crypto.Sodium}{
+ let d=latest(r);let .Some(g)=grant(2,new_gen,BOTH)else{return .None};d.members[1]=g
+ let .Some(p1)=pair_grant(1,2,1,new_gen)else{return .None};let .Some(p2)=pair_grant(2,1,new_gen,1)else{return .None};let .Some(p3)=pair_grant(2,3,new_gen,1)else{return .None};let .Some(p4)=pair_grant(3,2,1,new_gen)else{return .None}
+ d.pairs=[move p1,move p2,move p3,move p4];d.revision+=1;d.previous=latest_pin(r);.Some(move d)
+}
+priv fn revoked(r:Registry)->Draft{
+ let d=latest(r);d.members[1].revoked=true;d.members[1].scopes=0;d.members[1].generation+=1
+ d.pairs=[];d.revision+=1;d.previous=latest_pin(r);move d
+}
+priv fn tick(n:u64)->Option<secret.clock.LabTick>{
+ let .Ok(t)=secret.clock.lab_now(n)else{return .None};let .Ok(tk)=secret.clock.advance_lab(t,secret.clock.start_lab(t))else{return .None};.Some(move tk)
+}
+priv fn packet(w:[u8],s:u8,r:u8,sg:u64,rg:u64,kind:u8,msg:u8,expiry:u64)->Option<(secret.wire.Envelope,secret.crypto.Authenticated)> needs{secret.crypto.Sodium}{
+ let m=secret.wire.Metadata{workspace:cp(w),task:rid(99),message:rid(msg),sender:rid(s),recipient:rid(r),correlation:if kind==secret.wire.OFFER{Vec.filled(16,0u8)}else{rid(98)},sequence:1,expiry:expiry,kind:kind}
+ let n=Vec.filled(24,msg);let key=pair_key(s,r,sg,rg);let msg_bytes=b"SYNTHETIC-IVY002"
+ let .Ok(i)=secret.crypto.fixture_identity(seed(s,sg))else{return .None}
+ let .Ok(h)=secret.wire.header(m,n,msg_bytes.len())else{return .None}
+ let .Ok(sealed)=secret.crypto.seal(key,secret.crypto.synthetic_secret_key(i),n,h,msg_bytes)else{return .None}
+ let .Ok(raw)=secret.wire.assemble(m,n,sealed.ciphertext,sealed.signature)else{return .None}
+ let .Ok(p)=secret.wire.parse(raw)else{return .None};let .Ok(a)=secret.crypto.open(key,secret.crypto.public_key(i),n,h,sealed.ciphertext,sealed.signature)else{return .None}
+ .Some((move p,move a))
+}
+test "independent canonical registry commitment and Ed25519 admin signature vectors"{
+provide {secret.crypto.Sodium}{
+let .Some(r)=fixture_registry(ws())else{assert false;return}
+let d1=latest(r)
+let .Ok(c1)=commitment(d1)else{assert false;return};assert c1==hx(b"d9d6f23bb0e0c79cef8885c0f7a9c1ca09b9bd6c905be80f389522904193016a")
+let .Ok(raw1)=encode_draft(d1)else{assert false;return};assert raw1.len()==560&&sha(raw1)==hx(b"f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135")
+let .Some(sig1)=sign_draft(d1,ws())else{assert false;return};assert sig1==hx(b"e207327a9c5038f40ab41ce40f1a7a756ce34832bbb62654133a44617b4e7a26ecf4131fdbcf6fb9afc8ed9682842253d280772237ee3f76b9e38fd63b923c0d")
+let .Some(d2)=rotated(r,2)else{assert false;return}
+let .Ok(c2)=commitment(d2)else{assert false;return};assert c2==hx(b"8e71d9c34ac914865b8fb5b11a06c1339ba3d042a490d921ae63726c772afbf7")
+let .Ok(raw2)=encode_draft(d2)else{assert false;return};assert raw2.len()==560&&sha(raw2)==hx(b"3ab87d9a65a06531036308880022be80f66b0508ed259c78b8221bef34ba0c90")
+let .Some(sig2)=sign_draft(d2,ws())else{assert false;return};assert sig2==hx(b"11846a802e5e9a18eb2667574975a4054654c2b762afcc4b7a24ad07f0c264c8b5a8e5ae6f09e4bc2e40910bae4cf0baac750ccdc85ecef7c69018f79ca4ac0e")
+let .Ok(r2)=advance(r,d2,sig2)else{assert false;return};let d3=revoked(r2)
+let .Ok(c3)=commitment(d3)else{assert false;return};assert c3==hx(b"e766bc58b8519504a4384ed5940529c79f3ed8399e1eedc65af11e21cede68f1")
+let .Ok(raw3)=encode_draft(d3)else{assert false;return};assert raw3.len()==240&&sha(raw3)==hx(b"f7054ddd4879bed298eebdf202ecaf1025ac894476deccdabbe716285602546a")
+let .Some(sig3)=sign_draft(d3,ws())else{assert false;return};assert sig3==hx(b"abb3dda3d2fde6bf4f8843804698f9a12216e5331e2d631a99565afdb17b676df8f4cfb535621a70a1361143b647f2d5751b414902e6312a2d7fdfa053a47405")
+}
+}
+test "canonical signed registry and malicious self-grant reject"{
+ provide {secret.crypto.Sodium}{
+ let .Ok(a)=fixture_authority(ws())else{assert false;return}
+ assert authority_public_key(a)==hx(b"7631c0d25e7873ad06c81bec03882231930e07dc6c0ee32e6e9f9d143aab0c79")
+ assert fixture_authority(rid(4)).is_err()
+ let .Some(d)=fixture_draft(ws())else{assert false;return};let .Ok(raw)=encode_draft(d)else{assert false;return}
+ let .Ok(round)=decode_draft(raw)else{assert false;return};assert encode_draft(round)==.Ok(raw.clone())
+ let extra=raw.clone();extra.push(0);assert decode_draft(extra).is_err()
+ let wrong=raw.clone();wrong[66+57]=2;assert decode_draft(wrong).is_err()
+ let .Some(s)=sign_draft(d,ws())else{assert false;return};let .Ok(r)=bootstrap(a,d,s)else{assert false;return}
+ let .Ok(cpin)=commitment(d)else{assert false;return};assert revision(r)==1&&latest_pin(r)==cpin
+ // Member signing a self-grant is not the pinned workspace administrator.
+ let change=latest(r);change.revision=2;change.previous=latest_pin(r);change.members[2].scopes=BOTH
+ let .Ok(commit)=commitment(change)else{assert false;return};let .Ok(memberkey)=secret.crypto.fixture_identity(seed(3,1))else{assert false;return}
+ let .Ok(forged)=secret.crypto.sign_receipt(secret.crypto.synthetic_secret_key(memberkey),commit)else{assert false;return}
+ assert advance(r,change,forged) is .Err(.Signature)
+ let bad=d.clone();bad.members.swap(0,1);assert encode_draft(bad).is_err()
+ let b2=d.clone();b2.pairs[0].recipient_generation=2;assert encode_draft(b2) is .Err(.Generation)
+ let wrong_sig=s.clone();wrong_sig[0]^=1;assert bootstrap(a,d,wrong_sig) is .Err(.Signature)
+ let .Some(other)=fixture_draft(rid(82))else{assert false;return};let .Some(sign_other)=sign_draft(other,rid(82))else{assert false;return}
+ assert bootstrap(a,other,sign_other) is .Err(.Workspace)
+ let .Ok(a2)=fixture_authority(rid(82))else{assert false;return};assert bootstrap(a2,other,s) is .Err(.Signature);assert bootstrap(a2,other,sign_other).is_ok()
+ }
+}
+test "live authenticated observation scopes and exact wire binding"{
+ provide {secret.crypto.Sodium}{
+ let .Some(r)=fixture_registry(ws())else{assert false;return};let .Some(now)=tick(100)else{assert false;return}
+ let .Some((p,a))=packet(ws(),1,2,1,1,secret.wire.OFFER,20,1000)else{assert false;return}
+ let .Ok(t)=authorize_lab(r,rid(2),p,a,now)else{assert false;return}
+ assert match_live_lab(r,t,rid(2),p,now)
+ assert !match_live_lab(r,t,rid(1),p,now)
+ let ev=live_evidence(t);assert ev.workspace==ws()&&ev.sender_generation==1&&ev.recipient_generation==1&&!ev.outgoing&&ev.sender_scopes==OFFER
+ let .Some((p2,a2))=packet(ws(),1,2,1,1,secret.wire.OFFER,21,1000)else{assert false;return}
+ assert authorize_lab(r,rid(2),p,a2,now) is .Err(.Auth);assert !match_live_lab(r,t,rid(2),p2,now)
+ let .Some(next)=tick(101)else{assert false;return};assert !match_live_lab(r,t,rid(2),p,next)
+ let .Some((wrong,wa))=packet(rid(82),1,2,1,1,secret.wire.OFFER,22,1000)else{assert false;return}
+ assert authorize_lab(r,rid(2),wrong,wa,now) is .Err(.Workspace)
+ assert authorize_lab(r,rid(3),p,a,now) is .Err(.Recipient)
+ let .Some((bad,ba))=packet(ws(),3,2,1,1,secret.wire.OFFER,23,1000)else{assert false;return};assert authorize_lab(r,rid(2),bad,ba,now) is .Err(.Permission)
+ let .Some((unknown,ua))=packet(ws(),4,2,1,1,secret.wire.OFFER,24,1000)else{assert false;return};assert authorize_lab(r,rid(2),unknown,ua,now) is .Err(.Registration)
+ let .Some((nopair,na))=packet(ws(),1,3,1,1,secret.wire.OFFER,25,1000)else{assert false;return};assert authorize_lab(r,rid(1),nopair,na,now) is .Err(.Pair)
+ let .Some((old,oa))=packet(ws(),1,2,1,1,secret.wire.OFFER,26,100)else{assert false;return};assert authorize_lab(r,rid(2),old,oa,now) is .Err(.Expired)
+ let .Some((future,fa))=packet(ws(),1,2,1,1,secret.wire.OFFER,27,3701)else{assert false;return};assert authorize_lab(r,rid(2),future,fa,now) is .Err(.Expired)
+ }
+}
+test "signed rotation revocation immediate stale live and historical replay only"{
+ provide {secret.crypto.Sodium}{
+ let .Some(r)=fixture_registry(ws())else{assert false;return};let pin1=latest_pin(r);let .Some(now)=tick(100)else{assert false;return}
+ let .Some((p,a))=packet(ws(),2,1,1,1,secret.wire.ACCEPT,20,1000)else{assert false;return}
+ let .Ok(prior)=authorize_lab(r,rid(1),p,a,now)else{assert false;return}
+ let .Some(d)=rotated(r,2)else{assert false;return};let .Some(sig)=sign_draft(d,ws())else{assert false;return};let .Ok(r2)=advance(r,d,sig)else{assert false;return}
+ assert revision(r2)==2&&latest_pin(r2)!=pin1
+ assert !match_live_lab(r2,prior,rid(1),p,now)
+ assert authorize_lab(r2,rid(1),p,a,now) is .Err(.Auth)
+ let .Some((pnew,anew))=packet(ws(),2,1,2,1,secret.wire.ACCEPT,22,1000)else{assert false;return}
+ let .Ok(fresh)=authorize_lab(r2,rid(1),pnew,anew,now)else{assert false;return};assert match_live_lab(r2,fresh,rid(1),pnew,now)
+ let .Some((wrongpair,wrongauth))=packet(ws(),1,2,1,1,secret.wire.OFFER,23,1000)else{assert false;return};assert authorize_lab(r2,rid(1),wrongpair,wrongauth,now) is .Err(.Auth)
+ let .Ok(replay)=authorize_replay(r2,pin1,rid(1),p,a,100)else{assert false;return}
+ assert match_replay(r2,replay,pin1,rid(1),p,100)&&!match_replay(r2,replay,pin1,rid(1),p,101)&&!match_replay(r2,replay,latest_pin(r2),rid(1),p,100)
+ assert !match_replay(r2,replay,pin1,rid(1),pnew,100)
+ assert authorize_replay(r2,latest_pin(r2),rid(1),p,a,100) is .Err(.Auth)
+ assert advance(r2,d,sig) is .Err(.Version)
+ let stale=d.clone();stale.revision=3;let .Some(stalesig)=sign_draft(stale,ws())else{assert false;return};assert advance(r2,stale,stalesig) is .Err(.Previous)
+ let rev=revoked(r2);let .Some(revsig)=sign_draft(rev,ws())else{assert false;return};let .Ok(r3)=advance(r2,rev,revsig)else{assert false;return}
+ assert !match_live_lab(r3,fresh,rid(1),pnew,now)&&authorize_lab(r3,rid(1),pnew,anew,now) is .Err(.Revoked)
+ assert match_replay(r3,replay,pin1,rid(1),p,100)
+ let .Some(hist)=historical_member(r3,pin1,rid(2))else{assert false;return};assert !hist.revoked&&hist.generation==1
+ let .Some(cur)=member(r3,rid(2))else{assert false;return};assert cur.revoked&&cur.generation==3&&cur.scopes==0
+ let .Some(pair_old)=historical_pair(r3,pin1,rid(2),rid(1))else{assert false;return};assert pair_old.sender_generation==1&&pair(r3,rid(2),rid(1)).is_none()
+ let react=latest(r3);react.revision=4;react.previous=latest_pin(r3);let .Some(new)=grant(2,4,BOTH)else{assert false;return};react.members[1]=new
+ let .Some(rs)=sign_draft(react,ws())else{assert false;return};assert advance(r3,react,rs) is .Err(.Revoked)
+ let del=latest(r3);del.revision=4;del.previous=latest_pin(r3);del.members=[del.members[0].clone(),del.members[2].clone()]
+ let .Some(ds)=sign_draft(del,ws())else{assert false;return};assert advance(r3,del,ds) is .Err(.Registration)
+ }
+}
+test "rotation prevents historical signing and directional key reuse even admin signed"{
+ provide {secret.crypto.Sodium}{
+ let .Some(r)=fixture_registry(ws())else{assert false;return};let .Some(good)=rotated(r,2)else{assert false;return}
+ let bad=good.clone();bad.pairs[0].key_digest=latest(r).pairs[0].key_digest.clone()
+ let .Some(s)=sign_draft(bad,ws())else{assert false;return};assert advance(r,bad,s) is .Err(.KeyReuse)
+ let .Some(s2)=sign_draft(good,ws())else{assert false;return};let .Ok(r2)=advance(r,good,s2)else{assert false;return}
+ let .Some(again)=rotated(r2,3)else{assert false;return}
+ again.members[1].public_key=latest(r).members[1].public_key.clone()
+ let .Some(s3)=sign_draft(again,ws())else{assert false;return};assert advance(r2,again,s3) is .Err(.KeyReuse)
+ let selfgrant=latest(r2);selfgrant.revision=3;selfgrant.previous=latest_pin(r2);selfgrant.members[0].scopes=BOTH
+ let .Some(sg)=sign_draft(selfgrant,ws())else{assert false;return};assert advance(r2,selfgrant,sg) is .Err(.Generation)
+ }
+}
+test "runtime expiry capability cannot be substituted by lab token"{
+ provide {secret.crypto.Sodium,secret.clock.ClockSource}{
+ let .Some(r)=fixture_registry(ws())else{assert false;return}
+ let .Ok(now0)=secret.clock.read_runtime()else{assert false;return};let prior=secret.clock.start_runtime(now0)
+ let .Ok(now1)=secret.clock.read_runtime()else{assert false;return};let .Ok(rt)=secret.clock.advance_runtime(now1,prior)else{assert false;return}
+ let t=secret.clock.runtime_tick_seconds(rt);let .Some(lab)=tick(t)else{assert false;return}
+ let .Some((p,a))=packet(ws(),1,2,1,1,secret.wire.OFFER,40,t+100)else{assert false;return}
+ let .Ok(live)=authorize_runtime(r,rid(2),p,a,rt)else{assert false;return};let .Ok(fake)=authorize_lab(r,rid(2),p,a,lab)else{assert false;return}
+ assert match_live_runtime(r,live,rid(2),p,rt)&&match_live_lab(r,fake,rid(2),p,lab)
+ assert !match_live_runtime(r,fake,rid(2),p,rt)&&!match_live_lab(r,live,rid(2),p,lab)
+ }
+}

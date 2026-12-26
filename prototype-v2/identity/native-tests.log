@@ -1,0 +1,26 @@
+query-v2 test scope=workspace
+secret.identity.canonical signed registry and malicious self-grant reject (depth 0, Direct) native
+  pass cases=1
+()
+
+secret.identity.independent canonical registry commitment and Ed25519 admin signature vectors (depth 0, Direct) native
+  pass cases=1
+()
+
+secret.identity.live authenticated observation scopes and exact wire binding (depth 0, Direct) native
+  pass cases=1
+()
+
+secret.identity.rotation prevents historical signing and directional key reuse even admin signed (depth 0, Direct) native
+  pass cases=1
+()
+
+secret.identity.runtime expiry capability cannot be substituted by lab token (depth 0, Direct) native
+  pass cases=1
+()
+
+secret.identity.signed rotation revocation immediate stale live and historical replay only (depth 0, Direct) native
+  pass cases=1
+()
+
+ok listed=0 picked=6 executed=6 passed=6 failed=0 skipped=0 refused=0

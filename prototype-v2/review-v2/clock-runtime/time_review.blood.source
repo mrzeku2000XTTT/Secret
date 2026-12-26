@@ -1,0 +1,89 @@
+namespace secret.agent_v2
+priv fn review_lab(n:u64)->Option<TimeSample>{let .Ok(x)=secret.clock.lab_now(n)else{return .None};.Some(.Lab(x))}
+priv fn review_lab_anchor(n:u64)->Vec<u8>{let .Some(x)=review_lab(n)else{return []};initial_anchor(x)}
+priv fn review_put(mut b:Vec<u8>,v:u64){for i in 0..8{b.push(((v>>(8*i))&255).to_u8())}}
+priv fn review_runtime_anchor(wall:u64,before:u64,after:u64)->Vec<u8>{
+ let b:Vec<u8>=[];b.push_bytes(b"SECRTM02");b.push_bytes(Vec.filled(32,7u8))
+ let w=secret.clock.MIN_RUNTIME_SECONDS*1000000000+100000000000
+ review_put(mut b,w);review_put(mut b,100);review_put(mut b,120)
+ review_put(mut b,wall);review_put(mut b,before);review_put(mut b,after);move b
+}
+priv fn review_hex(raw:[u8])->Vec<u8>{
+ let r:Vec<u8>=[];for i in 0..raw.len()/2{let x=raw[i*2];let y=raw[i*2+1];r.push((if x>=97{x-87}else{x-48})*16+(if y>=97{y-87}else{y-48}))};move r
+}
+test "review cross-role clock rollback refused despite older role accepting alone"{
+ let mode=secret.durable.Mode.Lab
+ let workspace=review_lab_anchor(110);let role=review_lab_anchor(90)
+ let .Some(s)=review_lab(100)else{assert false;return}
+ assert(anchor_order(mode,workspace,role));assert(checked_time(s,role).is_some())
+ assert(checked_time(s,workspace).is_none());assert(checked_both(mode,s,workspace,role).is_none())
+ let .Some(fresh)=review_lab(111)else{assert false;return}
+ let .Some(t)=checked_both(mode,fresh,workspace,role)else{assert false;return}
+ assert(tick_seconds(t)==111&&anchor_bytes(t)==review_lab_anchor(111))
+ let future=review_lab_anchor(112);assert(!anchor_order(mode,workspace,future));assert(checked_both(mode,fresh,workspace,future).is_none())
+}
+test "review mixed profile anchors and malformed values fail closed"{
+ let lab=review_lab_anchor(100)
+ let .Some(s)=review_lab(101)else{assert false;return}
+ let runtime=review_runtime_anchor(secret.clock.MIN_RUNTIME_SECONDS*1000000000+100000000000,100,120)
+ assert(checked_both(.Lab,s,runtime,lab).is_none());assert(checked_both(.Lab,s,lab,runtime).is_none())
+ assert(checked_both(.Runtime,s,runtime,runtime).is_none());assert(checked_both(.Runtime,s,lab,lab).is_none())
+ let zero=lab.clone();for i in 8..16{zero[i]=0}
+ assert(anchor_order(.Lab,lab,zero));assert(checked_both(.Lab,s,lab,zero).is_none())
+ assert(checked_both(.Lab,s,[],lab).is_none());assert(checked_both(.Lab,s,lab,[]).is_none())
+}
+test "review older valid entire role image is not detected by time alone"{
+ let mode=secret.durable.Mode.Lab
+ let w=Vec.filled(16,1u8);let role=Vec.filled(16,4u8)
+ let wire=review_hex(b"__WIRE_HEX__")
+ let expiry:u64=2000000000;let old=expiry-10;let latest=expiry-9
+ let .Ok(prior)=secret.durable.new_journal(mode,w,role,review_lab_anchor(old))else{assert false;return}
+ let .Ok(append)=secret.durable.append_event(prior,old,wire,review_lab_anchor(old),Vec.filled(32,9u8))else{assert false;return}
+ let .Ok(current)=secret.durable.advance_anchor(append.journal,review_lab_anchor(latest))else{assert false;return}
+ assert(secret.durable.events(current).len()==1&&secret.durable.events(prior).len()==0)
+ let .Ok(reopened_old)=secret.durable.parse_journal(mode,w,role,secret.durable.journal_bytes(prior))else{assert false;return}
+ let .Some(s)=review_lab(latest+1)else{assert false;return}
+ let wa=secret.durable.clock_anchor(current);let ra=secret.durable.clock_anchor(reopened_old)
+ // This is a required integration-level journal-generation binding, NOT
+ // authorization by time_v2 or an actual stale effect being accepted.
+ assert(anchor_order(mode,wa,ra));assert(checked_both(mode,s,wa,ra).is_some())
+}
+test "review clock TTL upper bound vs stricter actual journal policy"{
+ let .Some(s)=review_lab(2000000000-3601)else{assert false;return};let old=initial_anchor(s)
+ let .Some(t)=checked_both(.Lab,s,old,old)else{assert false;return}
+ assert(check_expiry(t,2000000000));assert(check_issued(t,2000000000-3601,2000000000))
+ let .Ok(j)=secret.durable.new_journal(.Lab,Vec.filled(16,1u8),Vec.filled(16,4u8),old)else{assert false;return}
+ let wire=review_hex(b"__WIRE_HEX__")
+ assert secret.durable.append_event(j,tick_seconds(t),wire,anchor_bytes(t),Vec.filled(32,9u8)) is .Err(.Clock)
+ // Exact one hour boundary accepted by journal shape gate.
+ let .Some(n)=review_lab(2000000000-3600)else{assert false;return};let .Some(x)=checked_both(.Lab,n,old,old)else{assert false;return}
+ assert(secret.durable.append_event(j,tick_seconds(x),wire,anchor_bytes(x),Vec.filled(32,9u8)).is_ok())
+}
+test "review corrected anchor order refuses overlapping role brackets"{
+ let w=secret.clock.MIN_RUNTIME_SECONDS*1000000000+100000000000+1000000000
+ let global=review_runtime_anchor(w,1000000100,1000000120)
+ let role=review_runtime_anchor(w,1000000110,1000000115)
+ assert(secret.clock.parse_runtime_anchor(global).is_ok()&&secret.clock.parse_runtime_anchor(role).is_ok())
+ // Corrected helper requires byte-equal sample or chronology-proven
+ // nonoverlap. Both individual anchors parse, but relation is refused.
+ assert(!anchor_order(.Runtime,global,role));assert(anchor_order(.Runtime,global,global))
+ let changed=role.clone();changed[8]^=1;assert(!anchor_order(.Runtime,global,changed))
+}
+test "review actual-host same boot cross-role advancement and clock mode refusal"{
+ provide {secret.clock.ClockSource}{
+  assert(sample_time(.Runtime,.Some(100)).is_none());assert(sample_time(.Lab,.None).is_none())
+  let .Some(first)=sample_time(.Runtime,.None)else{assert false;return}
+  let origin=initial_anchor(first)
+  let .Some(next)=sample_time(.Runtime,.None)else{assert false;return}
+  let .Some(tick)=checked_both(.Runtime,next,origin,origin)else{assert false;return}
+  let global=anchor_bytes(tick)
+  assert(anchor_order(.Runtime,global,origin));assert(!anchor_order(.Runtime,origin,global))
+  let .Some(fresh)=sample_time(.Runtime,.None)else{assert false;return}
+  let .Some(late)=checked_both(.Runtime,fresh,global,origin)else{assert false;return}
+  assert(tick_seconds(late)>=tick_seconds(tick))
+  assert(check_expiry(late,tick_seconds(late)+30));assert(!check_expiry(late,tick_seconds(late)))
+  let .Some(lab)=sample_time(.Lab,.Some(100))else{assert false;return}
+  assert(checked_both(.Runtime,lab,global,origin).is_none())
+  assert(checked_both(.Lab,fresh,review_lab_anchor(100),review_lab_anchor(90)).is_none())
+ }
+}

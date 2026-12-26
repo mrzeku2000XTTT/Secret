@@ -1,0 +1,132 @@
+namespace secret.state
+// POLICY-ONLY fixtures: private transition helper, no manufactured Authenticated capability.
+// Real crypto/application tests belong to the native integration entrypoint.
+priv fn b(n:u64,x:u8)->Vec<u8>{Vec.filled(n,x)}
+priv fn ident(n:u8)->Vec<u8>{b(16,n)}
+priv fn policy_fixture(local:u8)->Option<State>{
+ let .Ok(s)=create(ident(1),ident(local))else{return .None}
+ if register_identity(mut s,ident(2),b(32,2),true,false).is_err(){return .None};if register_identity(mut s,ident(3),b(32,3),true,true).is_err(){return .None};if register_identity(mut s,ident(4),b(32,4),false,true).is_err(){return .None}
+ for x in [(2u8,3u8,11u8),(3,2,12),(3,4,13),(4,3,14)]{if local==x.0||local==x.1{if register_pair(mut s,ident(x.0),ident(x.1),b(32,x.2)).is_err(){return .None}}}
+ .Some(move s)
+}
+priv fn pv(task:u8,msg:u8,a:u8,r:u8,c:u8,seq:u64,k:u8,expiry:u64,nonce_byte:u8,alter:u8,workspace:u8)->Option<secret.wire.Envelope>{
+ let m=secret.wire.Metadata{workspace:ident(workspace),task:ident(task),message:ident(msg),sender:ident(a),recipient:ident(r),correlation:ident(c),sequence:seq,expiry:expiry,kind:k}
+ let .Ok(raw)=secret.wire.assemble(m,b(24,nonce_byte),b(16,alter),b(64,1))else{return .None};let .Ok(p)=secret.wire.parse(raw)else{return .None};.Some(move p)
+}
+priv fn evt(task:u8,msg:u8,a:u8,r:u8,c:u8,seq:u64,k:u8)->Option<secret.wire.Envelope>{pv(task,msg,a,r,c,seq,k,1000,msg,7,1)}
+priv fn ok(mut s:State,p:Option<secret.wire.Envelope>,status:Status)->bool{let .Some(e)=p else{return false};if apply_policy(mut s,e,100) is .Ok(o){return o.status==status&&!o.duplicate};false}
+priv fn bad(mut s:State,p:Option<secret.wire.Envelope>,expected:Error,now:u64)->bool{let .Some(e)=p else{return false};let r=report(s);if apply_policy(mut s,e,now) is .Err(x){let q=report(s);return x==expected&&r.tasks==q.tasks&&r.messages==q.messages&&r.last_now==q.last_now};false}
+test "policy only: three role independent delegated tasks and receipts"{
+ let .Some(s)=policy_fixture(3)else{assert false;return}
+ assert ok(mut s,evt(8,20,2,3,0,1,secret.wire.OFFER),.Offered)
+ assert ok(mut s,evt(8,21,3,2,20,1,secret.wire.ACCEPT),.Accepted)
+ assert ok(mut s,evt(9,22,3,4,0,1,secret.wire.OFFER),.Offered)
+ assert ok(mut s,evt(9,23,4,3,22,1,secret.wire.ACCEPT),.Accepted)
+ assert ok(mut s,evt(9,24,4,3,23,2,secret.wire.RESULT),.Completed)
+ assert ok(mut s,evt(8,25,3,2,21,2,secret.wire.RESULT),.Completed)
+ assert ok(mut s,evt(9,26,3,4,24,2,secret.wire.RECEIPT),.Receipted)
+ assert ok(mut s,evt(8,27,2,3,25,2,secret.wire.RECEIPT),.Receipted)
+ assert report(s).messages==8&&report(s).tasks==2&&task_status(s,ident(8))==.Some(.Receipted)&&task_status(s,ident(9))==.Some(.Receipted)
+}
+test "policy only: duplicate exact effect, changed message, duplicate expired"{
+ let .Some(s)=policy_fixture(3)else{assert false;return};let .Some(e)=evt(8,20,2,3,0,1,secret.wire.OFFER)else{assert false;return}
+ assert ok(mut s,.Some(e.clone()),.Offered);assert ok(mut s,evt(8,21,3,2,20,1,secret.wire.ACCEPT),.Accepted)
+ let .Ok(o)=apply_policy(mut s,e,100)else{assert false;return};assert o.duplicate&&o.status==.Offered&&report(s).messages==2&&task_status(s,ident(8))==.Some(.Accepted)
+ assert bad(mut s,pv(8,20,2,3,0,1,secret.wire.OFFER,1000,20,8,1),.Replay,100)
+ assert bad(mut s,.Some(e.clone()),.Expired,1000);assert bad(mut s,.Some(e),.Clock,99)
+}
+test "policy only: expiry direction workspace registration replay and nonce before mutation"{
+ let .Some(s)=policy_fixture(3)else{assert false;return}
+ assert bad(mut s,pv(8,20,2,3,0,1,secret.wire.OFFER,100,20,7,1),.Expired,100)
+ assert bad(mut s,pv(8,20,2,3,0,1,secret.wire.OFFER,3701,20,7,1),.Expired,100)
+ assert bad(mut s,pv(8,20,2,3,0,1,secret.wire.OFFER,1000,20,7,9),.Workspace,100)
+ assert bad(mut s,evt(8,20,2,4,0,1,secret.wire.OFFER),.Recipient,100)
+ assert bad(mut s,evt(8,20,5,3,0,1,secret.wire.OFFER),.Identity,100)
+ assert bad(mut s,evt(8,20,4,3,0,1,secret.wire.OFFER),.Permission,100)
+ assert bad(mut s,evt(8,20,2,3,0,2,secret.wire.OFFER),.Order,100)
+ assert ok(mut s,evt(8,20,2,3,0,1,secret.wire.OFFER),.Offered)
+ assert bad(mut s,pv(9,22,2,3,0,2,secret.wire.OFFER,1000,20,7,1),.Nonce,100)
+ assert bad(mut s,evt(9,22,2,3,0,1,secret.wire.OFFER),.Order,100)
+ assert register_identity(mut s,ident(9),b(32,9),true,true) is .Err(.Registration)
+ assert register_pair(mut s,ident(3),ident(2),b(32,9)) is .Err(.Registration)
+}
+test "policy only: ordered progress and wrong actor/correlation rejected"{
+ let .Some(s)=policy_fixture(3)else{assert false;return}
+ assert ok(mut s,evt(8,20,2,3,0,1,secret.wire.OFFER),.Offered)
+ assert bad(mut s,evt(8,21,3,2,20,1,secret.wire.RESULT),.Transition,100)
+ assert bad(mut s,evt(8,21,2,3,20,2,secret.wire.ACCEPT),.Permission,100)
+ assert bad(mut s,evt(8,21,3,2,19,1,secret.wire.ACCEPT),.Correlation,100)
+ assert ok(mut s,evt(8,21,3,2,20,1,secret.wire.ACCEPT),.Accepted)
+ assert ok(mut s,evt(8,22,3,2,21,2,secret.wire.PROGRESS),.Accepted)
+ assert bad(mut s,evt(8,23,2,3,22,2,secret.wire.RECEIPT),.Transition,100)
+ assert ok(mut s,evt(8,23,3,2,22,3,secret.wire.RESULT),.Completed)
+ assert bad(mut s,evt(8,24,2,3,23,2,secret.wire.CANCEL),.Transition,100)
+ assert ok(mut s,evt(8,24,2,3,23,2,secret.wire.RECEIPT),.Receipted)
+ assert bad(mut s,evt(8,25,2,3,24,3,secret.wire.RECEIPT),.Transition,100)
+}
+test "policy only: cancellation and rejection terminal"{
+ let .Some(s)=policy_fixture(3)else{assert false;return}
+ assert ok(mut s,evt(8,20,2,3,0,1,secret.wire.OFFER),.Offered)
+ assert ok(mut s,evt(8,21,3,2,20,1,secret.wire.REJECT),.Rejected)
+ assert bad(mut s,evt(8,22,3,2,21,2,secret.wire.ACCEPT),.Transition,100)
+ assert ok(mut s,evt(9,22,2,3,0,2,secret.wire.OFFER),.Offered)
+ assert ok(mut s,evt(9,23,2,3,22,3,secret.wire.CANCEL),.Cancelled)
+ assert bad(mut s,evt(9,24,3,2,23,2,secret.wire.ACCEPT),.Transition,100)
+}
+test "policy only: registry local explicit direction and no key reuse"{
+ let .Ok(s)=create(ident(1),ident(3))else{assert false;return}
+ assert register_pair(mut s,ident(3),ident(2),b(32,11)) is .Err(.Identity)
+ assert register_identity(mut s,ident(3),b(32,3),true,true).is_ok()
+ assert register_identity(mut s,ident(2),b(32,3),true,false) is .Err(.Registration)
+ assert register_identity(mut s,ident(2),b(32,2),true,false).is_ok()
+ assert register_identity(mut s,ident(4),b(32,4),false,true).is_ok()
+ assert register_pair(mut s,ident(2),ident(4),b(32,11)) is .Err(.Identity)
+ assert register_pair(mut s,ident(2),ident(3),b(32,11)).is_ok()
+ assert register_pair(mut s,ident(3),ident(2),b(32,11)) is .Err(.Registration)
+ assert register_pair(mut s,ident(3),ident(2),b(32,12)).is_ok()
+ assert report(s).pairs==2&&report(s).identities==3
+}
+test "policy only: bounded task admission and preserved counters on overflow"{
+ let .Some(s)=policy_fixture(3)else{assert false;return};for i in 0u64..64{assert ok(mut s,evt((10+i).to_u8(),(100+i).to_u8(),2,3,0,i+1,secret.wire.OFFER),.Offered)}
+ assert report(s).tasks==64&&report(s).messages==64;assert bad(mut s,evt(74,164,2,3,0,65,secret.wire.OFFER),.Quota,100);assert report(s).tasks==64&&report(s).messages==64
+}
+test "policy only: 256-message limit refuses new effect without forgetting replay history"{
+ let .Some(s)=policy_fixture(3)else{assert false;return}
+ assert ok(mut s,evt(8,20,2,3,0,1,secret.wire.OFFER),.Offered);assert ok(mut s,evt(8,21,3,2,20,1,secret.wire.ACCEPT),.Accepted)
+ let last=ident(21)
+ for i in 0u64..255{
+  let msg=b(16,200);msg[0]=i.to_u8();msg[1]=199;let n=b(24,200);n[0]=i.to_u8();n[1]=199
+  let m=secret.wire.Metadata{workspace:ident(1),task:ident(8),message:msg.clone(),sender:ident(3),recipient:ident(2),correlation:last.clone(),sequence:i+2,expiry:1000,kind:secret.wire.PROGRESS}
+  let .Ok(raw)=secret.wire.assemble(m,n,b(16,7),b(64,1))else{assert false;return};let .Ok(p)=secret.wire.parse(raw)else{assert false;return}
+  if i<254{assert ok(mut s,.Some(p),.Accepted);last=move msg}else{assert bad(mut s,.Some(p),.Quota,100)}
+ }
+ assert report(s).messages==256&&report(s).tasks==1
+ let .Some(e)=evt(8,20,2,3,0,1,secret.wire.OFFER)else{assert false;return};let .Ok(o)=apply_policy(mut s,e,100)else{assert false;return};assert o.duplicate&&o.status==.Offered&&report(s).messages==256
+}
+
+// Native actual libsodium-backed tests. No real keys: deterministic public synthetic fixtures.
+priv fn auth_fixture()->Option<State> needs {secret.crypto.Sodium}{
+ let .Ok(s)=create(ident(1),ident(3))else{return .None}
+ let .Ok(a)=secret.crypto.fixture_identity(b(32,2))else{return .None};let .Ok(r)=secret.crypto.fixture_identity(b(32,3))else{return .None}
+ if register_identity(mut s,ident(2),secret.crypto.public_key(a),true,false).is_err()||register_identity(mut s,ident(3),secret.crypto.public_key(r),false,true).is_err(){return .None}
+ let .Ok(d)=secret.crypto.pair_key_digest_for(b(32,11))else{return .None};let .Ok(e)=secret.crypto.pair_key_digest_for(b(32,12))else{return .None}
+ if register_pair(mut s,ident(2),ident(3),d).is_err()||register_pair(mut s,ident(3),ident(2),e).is_err(){return .None};.Some(move s)
+}
+priv fn signed_fixture(key:u8,seed:u8,msg:u8,a:u8,r:u8,c:u8,seq:u64,kind:u8,payload:[u8])->Option<(secret.wire.Envelope,secret.crypto.Authenticated)> needs {secret.crypto.Sodium}{
+ let .Ok(i)=secret.crypto.fixture_identity(b(32,seed))else{return .None}
+ let m=secret.wire.Metadata{workspace:ident(1),task:ident(8),message:ident(msg),sender:ident(a),recipient:ident(r),correlation:ident(c),sequence:seq,expiry:1000,kind:kind};let n=b(24,msg)
+ let .Ok(h)=secret.wire.header(m,n,payload.len())else{return .None};let .Ok(z)=secret.crypto.seal(b(32,key),secret.crypto.synthetic_secret_key(i),n,h,payload)else{return .None};let .Ok(raw)=secret.wire.assemble(m,n,z.ciphertext,z.signature)else{return .None};let .Ok(p)=secret.wire.parse(raw)else{return .None}
+ let .Ok(t)=secret.crypto.open(b(32,key),secret.crypto.public_key(i),secret.wire.nonce(p),secret.wire.aad(p),secret.wire.ciphertext(p),secret.wire.signature(p))else{return .None};.Some((move p,move t))
+}
+test "native authenticated exact offer accept, duplicate effect, misbound pair and signer" {
+ provide {secret.crypto.Sodium} {
+ let .Some(s)=auth_fixture()else{assert false;return}
+ let .Some(w1)=signed_fixture(99,2,20,2,3,0,1,secret.wire.OFFER,b"task")else{assert false;return};assert apply(mut s,w1.0,w1.1,100) is .Err(.Auth);assert report(s).messages==0
+ let .Some(w2)=signed_fixture(11,99,20,2,3,0,1,secret.wire.OFFER,b"task")else{assert false;return};assert apply(mut s,w2.0,w2.1,100) is .Err(.Auth);assert report(s).messages==0
+ let .Some(a)=signed_fixture(11,2,20,2,3,0,1,secret.wire.OFFER,b"task")else{assert false;return};let .Some(bad)=signed_fixture(11,2,20,2,3,0,1,secret.wire.OFFER,b"altered")else{assert false;return}
+ assert apply(mut s,bad.0,a.1,100) is .Err(.Auth);assert report(s).messages==0
+ let .Ok(o)=apply(mut s,a.0,a.1,100)else{assert false;return};assert !o.duplicate&&o.status==.Offered&&report(s).messages==1
+ let .Ok(d)=apply(mut s,a.0,a.1,100)else{assert false;return};assert d.duplicate&&d.status==.Offered&&report(s).messages==1
+ let .Some(x)=signed_fixture(12,3,21,3,2,20,1,secret.wire.ACCEPT,b"accept")else{assert false;return};let .Ok(o2)=apply(mut s,x.0,x.1,101)else{assert false;return};assert o2.status==.Accepted&&report(s).messages==2
+}
+}

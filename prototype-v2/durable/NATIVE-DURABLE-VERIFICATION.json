@@ -1,0 +1,194 @@
+{
+  "binarySHA": "ac2e1a7ea3c096425b8b5c68a06e1d4206898f3cc2688c05eaa705f16d564bd8",
+  "concurrencyGuarantee": "single writer for cooperative participants; lock held through all operations; same UID attacker outside model",
+  "nativeCryptoAuthenticationClaim": false,
+  "network": false,
+  "networkAfter": {
+    "lo": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "networkBefore": {
+    "lo": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "networkNamespace": "net:[4026532308]",
+  "observedGroups": 18,
+  "observedNextSHA": "49f8f2b22d3a41e703c36a96097ba1740e0c2ed8274453c65a16eeb6f55b6709",
+  "observedPriorSHA": "e92c12051edb4c376f2f210336a858eae189edf54cb0439f768040d6aef83851",
+  "passedNativeGroups": 17,
+  "productionKeys": false,
+  "results": [
+    {
+      "allRegularSingleLink": true,
+      "case": "native synthetic exact journal bytes",
+      "fileMode": "0600",
+      "knownSyntheticPlaintextAbsent": true,
+      "newSHA": "49f8f2b22d3a41e703c36a96097ba1740e0c2ed8274453c65a16eeb6f55b6709",
+      "oldSHA": "e92c12051edb4c376f2f210336a858eae189edf54cb0439f768040d6aef83851",
+      "rootMode": "0700",
+      "rootOwner": 1000,
+      "wireSHA": "5851a60bd0507aff06239c522990bafd9f7f237c893a21b7233895c6cb8b8011"
+    },
+    {
+      "barrier": "BARRIER AFTER_LEDGER_BEFORE_RELAY",
+      "case": "native Blood process kill between durable ledger and relay publication",
+      "competitorRefused": "OPEN_Busy",
+      "duplicate": true,
+      "exactRetryNoMutation": true,
+      "freshStatus": "STATUS 1",
+      "killExit": -9,
+      "ledgerSHA": "49f8f2b22d3a41e703c36a96097ba1740e0c2ed8274453c65a16eeb6f55b6709",
+      "priorNoRelay": true,
+      "wireSHA": "5851a60bd0507aff06239c522990bafd9f7f237c893a21b7233895c6cb8b8011"
+    },
+    {
+      "abandonedTemp": true,
+      "barrier": "BARRIER 1",
+      "case": "POSIX stable boundary 1",
+      "finalJournalSHA": "49f8f2b22d3a41e703c36a96097ba1740e0c2ed8274453c65a16eeb6f55b6709",
+      "finalRelaySHA": "5851a60bd0507aff06239c522990bafd9f7f237c893a21b7233895c6cb8b8011",
+      "freshStatus": "STATUS 0",
+      "killExit": -9,
+      "priorOrNextSHA": "e92c12051edb4c376f2f210336a858eae189edf54cb0439f768040d6aef83851",
+      "stage": "temp fsync before rename",
+      "visibleAfterKill": "prior"
+    },
+    {
+      "abandonedTemp": false,
+      "barrier": "BARRIER 2",
+      "case": "POSIX stable boundary 2",
+      "finalJournalSHA": "49f8f2b22d3a41e703c36a96097ba1740e0c2ed8274453c65a16eeb6f55b6709",
+      "finalRelaySHA": "5851a60bd0507aff06239c522990bafd9f7f237c893a21b7233895c6cb8b8011",
+      "freshStatus": "STATUS 1",
+      "killExit": -9,
+      "priorOrNextSHA": "49f8f2b22d3a41e703c36a96097ba1740e0c2ed8274453c65a16eeb6f55b6709",
+      "stage": "rename completed before directory fsync",
+      "visibleAfterKill": "next"
+    },
+    {
+      "abandonedTemp": false,
+      "barrier": "BARRIER 3",
+      "case": "POSIX stable boundary 3",
+      "finalJournalSHA": "49f8f2b22d3a41e703c36a96097ba1740e0c2ed8274453c65a16eeb6f55b6709",
+      "finalRelaySHA": "5851a60bd0507aff06239c522990bafd9f7f237c893a21b7233895c6cb8b8011",
+      "freshStatus": "STATUS 1",
+      "killExit": -9,
+      "priorOrNextSHA": "49f8f2b22d3a41e703c36a96097ba1740e0c2ed8274453c65a16eeb6f55b6709",
+      "stage": "directory fsync before readback",
+      "visibleAfterKill": "next"
+    },
+    {
+      "abandonedTemp": false,
+      "barrier": "BARRIER 4",
+      "case": "POSIX stable boundary 4",
+      "finalJournalSHA": "49f8f2b22d3a41e703c36a96097ba1740e0c2ed8274453c65a16eeb6f55b6709",
+      "finalRelaySHA": "5851a60bd0507aff06239c522990bafd9f7f237c893a21b7233895c6cb8b8011",
+      "freshStatus": "STATUS 1",
+      "killExit": -9,
+      "priorOrNextSHA": "49f8f2b22d3a41e703c36a96097ba1740e0c2ed8274453c65a16eeb6f55b6709",
+      "stage": "exact readback before caller ack",
+      "visibleAfterKill": "next"
+    },
+    {
+      "case": "exact CAS stale previous generation",
+      "result": "-6 Stale",
+      "unchanged": true
+    },
+    {
+      "case": "missing expected journal not silently seeded",
+      "result": "-4 Missing",
+      "unchanged": true
+    },
+    {
+      "case": "immutable relay disagreement",
+      "result": "Existing",
+      "unchanged": true
+    },
+    {
+      "actualMode": "0755",
+      "case": "nonprivate root mode refused",
+      "noFiles": true,
+      "result": "Permission"
+    },
+    {
+      "case": "symlink root refused",
+      "targetUnchanged": true
+    },
+    {
+      "case": "ledger mode refused",
+      "result": "Corrupt",
+      "targetUnchanged": true,
+      "unchanged": true
+    },
+    {
+      "case": "ledger hardlink refused",
+      "result": "Corrupt",
+      "targetUnchanged": true,
+      "unchanged": true
+    },
+    {
+      "case": "ledger symlink refused",
+      "result": "Corrupt",
+      "targetUnchanged": true,
+      "unchanged": true
+    },
+    {
+      "case": "internal lock symlink refused",
+      "targetUnchanged": true,
+      "unchanged": true
+    },
+    {
+      "case": "internal pending symlink refused",
+      "targetUnchanged": true,
+      "unchanged": true
+    },
+    {
+      "case": "directory path substitution after fsync refused by anchored inode",
+      "oldLedgerUnchanged": true,
+      "replacementEmpty": true,
+      "result": "-2 Permission"
+    },
+    {
+      "actualOwnerValidationUID": 1000,
+      "case": "different UID refusal capability",
+      "wrongOwnerTest": "unavailable: different UID not assignable in isolated namespace (errno 22)"
+    }
+  ],
+  "scope": "actual Blood native synthetic encrypted journal, POSIX single-writer and explicit test-only process kill boundaries; no power-loss/hostile-same-UID/production security claim",
+  "skippedForeignUidGroups": 1,
+  "sourceWireSHA": "5851a60bd0507aff06239c522990bafd9f7f237c893a21b7233895c6cb8b8011",
+  "testOnlyCrashBinarySHA": "a41cad88ea78f9006e1c98788ab66b920cab48083d652ed44f0934ded07a637d",
+  "wrongOwnerTest": "unavailable: different UID not assignable in isolated namespace (errno 22)"
+}

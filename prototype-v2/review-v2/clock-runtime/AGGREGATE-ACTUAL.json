@@ -1,0 +1,551 @@
+{
+  "binary_sha256": "b593ed047dc2f5b757601b45ba80ab91bc642cafd5b481e121347a074e592c5d",
+  "checks": [
+    {
+      "name": "exact retained d19ed926 pending old-state corrected decode and recovery on clone",
+      "passed": true,
+      "retained_original_unchanged": true
+    },
+    {
+      "name": "stale complete role ledger blocks unrelated recipient status",
+      "no_state_change": true,
+      "refused": true
+    },
+    {
+      "name": "whole-role rollback detected",
+      "passed": true
+    },
+    {
+      "name": "unrelated role mismatch blocks sender action",
+      "no_state_change": true,
+      "refused": true
+    },
+    {
+      "name": "unrelated role digest validated",
+      "passed": true
+    },
+    {
+      "name": "checksum-valid malformed pending: wrong_old",
+      "no_state_change": true,
+      "refused": true
+    },
+    {
+      "name": "pending structural wrong_old",
+      "passed": true
+    },
+    {
+      "name": "checksum-valid malformed pending: same_next",
+      "no_state_change": true,
+      "refused": true
+    },
+    {
+      "name": "pending structural same_next",
+      "passed": true
+    },
+    {
+      "name": "checksum-valid malformed pending: wrong_role",
+      "no_state_change": true,
+      "refused": true
+    },
+    {
+      "name": "pending structural wrong_role",
+      "passed": true
+    },
+    {
+      "name": "checksum-valid malformed pending: zero_next",
+      "no_state_change": true,
+      "refused": true
+    },
+    {
+      "name": "pending structural zero_next",
+      "passed": true
+    },
+    {
+      "name": "pending role matches neither old nor new exact digest",
+      "no_state_change": true,
+      "refused": true
+    },
+    {
+      "name": "pending physically third digest",
+      "passed": true
+    },
+    {
+      "name": "runtime CLI on lab workspace",
+      "no_state_change": true,
+      "refused": true
+    },
+    {
+      "name": "profile marker mode boundary",
+      "passed": true
+    },
+    {
+      "name": "unrelated role anchor zero despite matching stored digest",
+      "no_state_change": true,
+      "refused": true
+    },
+    {
+      "name": "strict unrelated-role clock parser",
+      "passed": true
+    },
+    {
+      "name": "clock rolled back relative to another role workspace",
+      "no_state_change": true,
+      "refused": true
+    },
+    {
+      "name": "cross-role workspace wall rollback",
+      "passed": true
+    },
+    {
+      "name": "revoked old exact packet cannot be reapplied live",
+      "no_state_change": true,
+      "refused": true
+    },
+    {
+      "name": "revoked old sender cannot retry publication",
+      "no_state_change": true,
+      "refused": true
+    },
+    {
+      "name": "historical replay preserved but revocation blocks new live duplicate",
+      "passed": true
+    },
+    {
+      "name": "lab CLI on runtime workspace",
+      "no_state_change": true,
+      "refused": true
+    },
+    {
+      "name": "runtime CLI cannot activate synthetic crash hold",
+      "no_state_change": true,
+      "refused": true
+    },
+    {
+      "name": "runtime CLI refuses caller timestamp",
+      "no_state_change": true,
+      "refused": true
+    },
+    {
+      "name": "runtime host refuses persisted different boot tag without reanchor",
+      "no_state_change": true,
+      "refused": true
+    },
+    {
+      "name": "actual separate-process same-boot host clock",
+      "passed": true
+    },
+    {
+      "name": "pending recovery refuses unrelated valid older role image",
+      "no_state_change": true,
+      "refused": true
+    },
+    {
+      "name": "pending status refuses unrelated valid older role image",
+      "no_state_change": true,
+      "refused": true
+    },
+    {
+      "name": "pending recovery all-role digest binding",
+      "passed": true
+    },
+    {
+      "name": "application crash barrier 1",
+      "passed": true
+    },
+    {
+      "name": "stale clock cannot mutate pending recovery stage 2",
+      "no_state_change": true,
+      "refused": true
+    },
+    {
+      "name": "normal mutation blocked until explicit recovery stage 2",
+      "no_state_change": true,
+      "refused": true
+    },
+    {
+      "name": "application crash barrier 2",
+      "passed": true
+    },
+    {
+      "name": "stale clock cannot mutate pending recovery stage 3",
+      "no_state_change": true,
+      "refused": true
+    },
+    {
+      "name": "normal mutation blocked until explicit recovery stage 3",
+      "no_state_change": true,
+      "refused": true
+    },
+    {
+      "name": "application crash barrier 3",
+      "passed": true
+    },
+    {
+      "name": "application crash barrier 4",
+      "passed": true
+    }
+  ],
+  "full_workspace_rollback_protected": false,
+  "host_identifiers_or_times_logged": false,
+  "lab_only_phase_maps": [
+    {
+      "label": "retained blocker exact clone before corrected recovery",
+      "pending": {
+        "next": "2c2ba80b390433c8af7ce5361abe323b2452769dea159314e07bc89975286ca3",
+        "old": "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e",
+        "role": 1
+      },
+      "role_files": {
+        "recipient": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae"
+        },
+        "sender": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e"
+        },
+        "worker": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+        }
+      },
+      "workspace_anchor_second": 1004,
+      "workspace_role_pins": [
+        "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e",
+        "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae",
+        "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+      ],
+      "workspace_sha256": "69f26290688b365463e2b89659c571274107c7c7372e224109ac2039e40663cc"
+    },
+    {
+      "label": "retained blocker exact clone after corrected recovery",
+      "pending": null,
+      "role_files": {
+        "recipient": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae"
+        },
+        "sender": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e"
+        },
+        "worker": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+        }
+      },
+      "workspace_anchor_second": 1004,
+      "workspace_role_pins": [
+        "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e",
+        "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae",
+        "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+      ],
+      "workspace_sha256": "5d1eadcf3ddc241f88cf67f7351ae4ff53394d9cad37d7eb0cc94e7daeba8022"
+    },
+    {
+      "label": "unrelated rollback pending prior",
+      "pending": {
+        "next": "b3daf0cdca659725528ea15a24f78b50e810ac28fbfac76ebc2344f18f07ae3c",
+        "old": "0a5a28e456d274b23232dc3d1d10c41c380746e7a05499ac412109308a53533e",
+        "role": 2
+      },
+      "role_files": {
+        "recipient": {
+          "anchor_second": 1003,
+          "events": 1,
+          "raw_sha256": "0a5a28e456d274b23232dc3d1d10c41c380746e7a05499ac412109308a53533e"
+        },
+        "sender": {
+          "anchor_second": 1002,
+          "events": 1,
+          "raw_sha256": "f6bf0be6a30c6b16f51d8ce266c2665176ec4834be32d72c383f2112b871d866"
+        },
+        "worker": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+        }
+      },
+      "workspace_anchor_second": 1004,
+      "workspace_role_pins": [
+        "f6bf0be6a30c6b16f51d8ce266c2665176ec4834be32d72c383f2112b871d866",
+        "0a5a28e456d274b23232dc3d1d10c41c380746e7a05499ac412109308a53533e",
+        "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+      ],
+      "workspace_sha256": "09a129a79e6b264bd03653bc64f2a2edc79ec286f1a5d4f3fb055c960cfcd178"
+    },
+    {
+      "label": "unrelated rollback pending tampered",
+      "pending": {
+        "next": "b3daf0cdca659725528ea15a24f78b50e810ac28fbfac76ebc2344f18f07ae3c",
+        "old": "0a5a28e456d274b23232dc3d1d10c41c380746e7a05499ac412109308a53533e",
+        "role": 2
+      },
+      "role_files": {
+        "recipient": {
+          "anchor_second": 1003,
+          "events": 1,
+          "raw_sha256": "0a5a28e456d274b23232dc3d1d10c41c380746e7a05499ac412109308a53533e"
+        },
+        "sender": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e"
+        },
+        "worker": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+        }
+      },
+      "workspace_anchor_second": 1004,
+      "workspace_role_pins": [
+        "f6bf0be6a30c6b16f51d8ce266c2665176ec4834be32d72c383f2112b871d866",
+        "0a5a28e456d274b23232dc3d1d10c41c380746e7a05499ac412109308a53533e",
+        "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+      ],
+      "workspace_sha256": "09a129a79e6b264bd03653bc64f2a2edc79ec286f1a5d4f3fb055c960cfcd178"
+    },
+    {
+      "label": "hold 1 captured",
+      "pending": null,
+      "role_files": {
+        "recipient": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae"
+        },
+        "sender": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e"
+        },
+        "worker": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+        }
+      },
+      "workspace_anchor_second": 1000,
+      "workspace_role_pins": [
+        "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e",
+        "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae",
+        "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+      ],
+      "workspace_sha256": "02fbfbd49a0cc7d6c0f20eeccf3e24f22855fe4e2868d692e54a2fcffc23776b"
+    },
+    {
+      "label": "hold 1 settled",
+      "pending": null,
+      "role_files": {
+        "recipient": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae"
+        },
+        "sender": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e"
+        },
+        "worker": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+        }
+      },
+      "workspace_anchor_second": 1000,
+      "workspace_role_pins": [
+        "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e",
+        "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae",
+        "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+      ],
+      "workspace_sha256": "02fbfbd49a0cc7d6c0f20eeccf3e24f22855fe4e2868d692e54a2fcffc23776b"
+    },
+    {
+      "label": "hold 2 captured",
+      "pending": {
+        "next": "2c70858a6d3b115c157a87f0b433811cbf76d6a2f672a6be24bc76fa5a0cc074",
+        "old": "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e",
+        "role": 1
+      },
+      "role_files": {
+        "recipient": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae"
+        },
+        "sender": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e"
+        },
+        "worker": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+        }
+      },
+      "workspace_anchor_second": 1004,
+      "workspace_role_pins": [
+        "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e",
+        "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae",
+        "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+      ],
+      "workspace_sha256": "a0a687e927057af7447877385044c7ec213ad1b8da2525c5cb603d124af7b1f5"
+    },
+    {
+      "label": "hold 2 settled",
+      "pending": null,
+      "role_files": {
+        "recipient": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae"
+        },
+        "sender": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e"
+        },
+        "worker": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+        }
+      },
+      "workspace_anchor_second": 1004,
+      "workspace_role_pins": [
+        "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e",
+        "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae",
+        "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+      ],
+      "workspace_sha256": "5d1eadcf3ddc241f88cf67f7351ae4ff53394d9cad37d7eb0cc94e7daeba8022"
+    },
+    {
+      "label": "hold 3 captured",
+      "pending": {
+        "next": "b951b8c6b8cb329c5161f89edc8f2cac54ccf14eb9627f0814f160a20d4418b7",
+        "old": "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e",
+        "role": 1
+      },
+      "role_files": {
+        "recipient": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae"
+        },
+        "sender": {
+          "anchor_second": 1004,
+          "events": 1,
+          "raw_sha256": "b951b8c6b8cb329c5161f89edc8f2cac54ccf14eb9627f0814f160a20d4418b7"
+        },
+        "worker": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+        }
+      },
+      "workspace_anchor_second": 1004,
+      "workspace_role_pins": [
+        "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e",
+        "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae",
+        "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+      ],
+      "workspace_sha256": "02ebb5feb1a7fb9f589fcce8d12ab9e184bdb41f51cd1dfa9542adf7718dc00f"
+    },
+    {
+      "label": "hold 3 settled",
+      "pending": null,
+      "role_files": {
+        "recipient": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae"
+        },
+        "sender": {
+          "anchor_second": 1004,
+          "events": 1,
+          "raw_sha256": "b951b8c6b8cb329c5161f89edc8f2cac54ccf14eb9627f0814f160a20d4418b7"
+        },
+        "worker": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+        }
+      },
+      "workspace_anchor_second": 1004,
+      "workspace_role_pins": [
+        "b951b8c6b8cb329c5161f89edc8f2cac54ccf14eb9627f0814f160a20d4418b7",
+        "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae",
+        "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+      ],
+      "workspace_sha256": "2133d15caf311aa753307c6d84779d6f412abb133c9768d5918494d1bd67f37d"
+    },
+    {
+      "label": "hold 4 captured",
+      "pending": null,
+      "role_files": {
+        "recipient": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae"
+        },
+        "sender": {
+          "anchor_second": 1004,
+          "events": 1,
+          "raw_sha256": "38d35cf595768d464cd518f30a63ae4de4e118c0bf3543dd10b065e2b7c09a7e"
+        },
+        "worker": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+        }
+      },
+      "workspace_anchor_second": 1004,
+      "workspace_role_pins": [
+        "38d35cf595768d464cd518f30a63ae4de4e118c0bf3543dd10b065e2b7c09a7e",
+        "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae",
+        "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+      ],
+      "workspace_sha256": "04db0bf46852452670fb6457927d46a19351619481273ff7858d10f89bf8f816"
+    },
+    {
+      "label": "hold 4 settled",
+      "pending": null,
+      "role_files": {
+        "recipient": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae"
+        },
+        "sender": {
+          "anchor_second": 1004,
+          "events": 1,
+          "raw_sha256": "38d35cf595768d464cd518f30a63ae4de4e118c0bf3543dd10b065e2b7c09a7e"
+        },
+        "worker": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+        }
+      },
+      "workspace_anchor_second": 1004,
+      "workspace_role_pins": [
+        "38d35cf595768d464cd518f30a63ae4de4e118c0bf3543dd10b065e2b7c09a7e",
+        "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae",
+        "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+      ],
+      "workspace_sha256": "04db0bf46852452670fb6457927d46a19351619481273ff7858d10f89bf8f816"
+    }
+  ],
+  "live_network": false,
+  "process_calls": 129,
+  "scope": "actual integrated synthetic local CLI; no production or external contact"
+}
