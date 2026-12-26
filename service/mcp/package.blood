@@ -1,0 +1,8 @@
+Package {
+ name:"secret_mcp",
+ src:".",
+ entry:"secret.mcp.main",
+ caps:[.Stdio],
+ test_caps:[],
+ deps:[]
+}

@@ -1,0 +1,31 @@
+namespace secret.mcp
+priv fn call(s:str,mut state:u8)->Option<str>{dispatch(std.bytes.of_str(s),mut state)}
+test "readiness and disabled write before and after initialization" {
+ let state:u8=0
+ let .Some(pre)=call("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}",mut state) else{assert false;return}
+ assert pre.contains("-32002")
+ let .Some(init)=call("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"test\",\"version\":\"1\"}}}",mut state) else{assert false;return}
+ assert init.contains("2025-11-25")
+ assert state==1
+ assert call("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}",mut state).is_none()
+ assert state==2
+ let .Some(list)=call("{\"jsonrpc\":\"2.0\",\"id\":\"test\",\"method\":\"tools/list\"}",mut state) else{assert false;return}
+ assert list.contains("secret.status")
+ assert !list.contains("secret.submit_result")
+ let .Some(res)=call("{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"secret.status\",\"arguments\":{}}}",mut state) else{assert false;return}
+ assert res.contains("local-readiness")
+ assert res.contains("unconfirmed")
+ let .Some(no)=call("{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"secret.submit_result\",\"arguments\":{}}}",mut state) else{assert false;return}
+ assert no.contains("-32602")
+}
+test "malformed requests cannot change capability readiness" {
+ let state:u8=0
+ let .Some(bad)=call("{",mut state) else{assert false;return}
+ assert bad.contains("-32700")
+ let .Some(duplicate)=call("{\"jsonrpc\":\"2.0\",\"method\":\"initialize\",\"method\":\"ping\",\"id\":1}",mut state) else{assert false;return}
+ assert duplicate.contains("-32600")
+ assert state==0
+ let .Some(modern)=call("{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"server/discover\"}",mut state) else{assert false;return}
+ assert modern.contains("-32601")
+ assert state==0
+}

@@ -1,0 +1,88 @@
+namespace secret.mcp
+/// Bounded, local, legacy MCP v2025-11-25 compatibility pilot.
+/// Only a truthful, read-only service status is enabled. No identity,
+/// task, wallet, disk, or network authority is exposed through this process.
+priv const MAX_LINE:u64=16384
+priv const STATUS:str="{\"project\":\"Secret\",\"protocolCore\":\"Blood\",\"mode\":\"local-readiness\",\"messageDelivery\":false,\"authenticatedAgents\":false,\"kaspaAnchor\":\"unconfirmed\",\"settlementEnabled\":false}"
+priv const TOOL_LIST:str="{\"tools\":[{\"name\":\"secret.status\",\"description\":\"Read local Secret readiness; no agent authentication, messages, or chain confirmation.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false},\"annotations\":{\"readOnlyHint\":true,\"destructiveHint\":false,\"openWorldHint\":false}}]}"
+priv const INIT:str="{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{\"listChanged\":false}},\"serverInfo\":{\"name\":\"secret-blood-local\",\"version\":\"0.1.0\"}}"
+priv fn field(v:std.json.Value,k:str)->Option<std.json.Value>{
+ try{.Some(v.get(k)?)}catch{std.NotFound{}=>.None}
+}
+priv fn string_field(v:std.json.Value,k:str)->Option<str>{
+ let .Some(x)=field(v,k) else{return .None}
+ x.as_str()
+}
+priv fn ok(id:str,body:str)->str{"{\"jsonrpc\":\"2.0\",\"id\":$id,\"result\":$body}"}
+priv fn err(id:str,code:i64,msg:str)->str{"{\"jsonrpc\":\"2.0\",\"id\":$id,\"error\":{\"code\":$code,\"message\":${std.json.encode(msg)}}}"}
+priv fn unique(v:std.json.Value)->bool{
+ if v is .Object{keys,values:_}{
+  for i in 0..keys.len(){for j in 0..i{if keys[i]==keys[j]{return false}}}
+ }
+ true
+}
+/// Return None for valid one-way notifications; all other frames receive a JSON-RPC response.
+/// A legacy client must initialize before any tools call. No modern revision claimed.
+pub fn dispatch(raw:[u8],mut stage:u8)->Option<str>{
+ if raw.len()>MAX_LINE{return .Some(err("null",-32600,"Request too large"))}
+ let parsed:Option<std.json.Value>=try{.Some(std.json.decode_value_bytes(raw,16)?)}catch{std.json.Bad{..}=>.None}
+ let .Some(req)=parsed else{return .Some(err("null",-32700,"Parse error"))}
+ if !req.is_object()||!unique(req)||string_field(req,"jsonrpc")!=.Some("2.0"){return .Some(err("null",-32600,"Invalid request"))}
+ let .Some(method)=string_field(req,"method") else{return .Some(err("null",-32600,"Invalid request"))}
+ let rid=field(req,"id")
+ if rid.is_none(){
+  if method=="notifications/initialized"&&stage==1{stage=2}
+  return .None
+ }
+ let .Some(id)=rid else{return .None}
+ if !id.is_str()&&id.as_i64().is_none()&&id.as_u64().is_none(){return .Some(err("null",-32600,"Invalid request id"))}
+ let id_text=id.encode()
+ if method=="initialize"{
+  if stage!=0{return .Some(err(id_text,-32600,"Already initialized"))}
+  let .Some(params)=field(req,"params") else{return .Some(err(id_text,-32602,"Missing initialization parameters"))}
+  if !params.is_object()||!unique(params)||string_field(params,"protocolVersion").is_none(){return .Some(err(id_text,-32602,"Invalid initialization parameters"))}
+  stage=1
+  return .Some(ok(id_text,INIT))
+ }
+ if method=="server/discover"{return .Some(err(id_text,-32601,"Modern MCP discovery not implemented; use legacy initialize"))}
+ if method=="ping"{return .Some(ok(id_text,"{}"))}
+ if stage!=2{return .Some(err(id_text,-32002,"Initialize and send initialized notification first"))}
+ if method=="tools/list"{
+  if field(req,"params") is .Some(p){
+   if !p.is_object()||!unique(p)||field(p,"cursor").is_some(){return .Some(err(id_text,-32602,"Invalid or unsupported cursor"))}
+  }
+  return .Some(ok(id_text,TOOL_LIST))
+ }
+ if method=="tools/call"{
+  let .Some(p)=field(req,"params") else{return .Some(err(id_text,-32602,"Missing params"))}
+  if !p.is_object()||!unique(p)||string_field(p,"name")!=.Some("secret.status"){return .Some(err(id_text,-32602,"Unknown or disabled tool"))}
+  if field(p,"arguments") is .Some(args){if !args.is_object()||args.len()!=0{return .Some(err(id_text,-32602,"secret.status takes no arguments"))}}
+  let content=std.json.encode(STATUS)
+  return .Some(ok(id_text,"{\"content\":[{\"type\":\"text\",\"text\":$content}],\"isError\":false}"))
+ }
+ .Some(err(id_text,-32601,"Method not found"))
+}
+priv fn serve()->u8 needs{std.sys.Stdio}{
+ let stage:u8=0
+ let line=std.bytes.Bytes.new()
+ let chunk=std.bytes.Bytes.new()
+ try{
+  loop {
+   chunk.clear()
+   let n=std.sys.Stdio.read_in_max(mut chunk,4096)?
+   if n==0{break}
+   for b in chunk.view_of(){
+    if b==10{
+     if line.len()!=0{if dispatch(line.view_of(),mut stage) is .Some(response){std.sys.Stdio.write_out(std.bytes.of_str("$response\n"))?}}
+     line.clear()
+    }else{
+     if line.len()>=MAX_LINE{std.sys.Stdio.eprintln("Secret MCP frame exceeded limit");return 2}
+     line.push_byte(b)
+    }
+   }
+  }
+  if line.len()!=0{std.sys.Stdio.eprintln("Secret MCP refused incomplete frame");return 2}
+  0
+ }catch{std.sys.IoError{..}=>1}
+}
+pub fn main()->u8{provide {std.sys.Host}{serve()}}

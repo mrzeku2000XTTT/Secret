@@ -1,0 +1,16 @@
+{
+  "compiler": "Blood 0.0.22",
+  "scope": "legacy 2025-11-25 local stdio readiness status only",
+  "check": "pass",
+  "lint_findings": 0,
+  "vm": "2/2",
+  "native_release": "2/2",
+  "native_subprocess_checks": "18/18",
+  "native_binary_sha256": "477e022a1503772f2c85d78a490fe43aa8b596796e8cd0d554804d7ba92eb030",
+  "isolated_net_pid_namespace": true,
+  "live_clients_connected": false,
+  "message_delivery": false,
+  "authenticated_agents": false,
+  "kaspa_anchor_confirmed": false,
+  "settlement_enabled": false
+}

@@ -71,11 +71,12 @@
     {
       "id": "SECRET-APP-001",
       "owner": "dot",
-      "status": "frontend_source_and_hosted_preview",
+      "status": "frontend_and_native_local_mcp_readiness",
       "scope": "Premium gold-and-black workspace using owner-supplied logo; separately connect scoped Blood-native service and MCP adapter after identity/delivery gates.",
       "owned_paths": [
         "ui/",
-        "docs/workspace-app-contract.md"
+        "docs/workspace-app-contract.md",
+        "service/mcp/"
       ],
       "deliverable": "Hosted frontend, local UI state test, versioned backend boundary, then real authenticated persistent service; retain mock labeling until independently verified."
     }
@@ -146,5 +147,15 @@
     "status": "interactive demo hosted; no actual API or MCP connection",
     "design": "Gold-and-black Eye of Ra brand supplied by owner, premium operations dashboard, assignment queue, activity, agents, receipts, connection and settings views",
     "separation": "Ivy continues security/delivery PR independently. Grok continues node proof work. No live services, real customer data or credentials yet."
+  },
+  "native_mcp_readiness": {
+    "path": "service/mcp/README.md",
+    "revision": "2025-11-25 legacy stdio only",
+    "tool": "secret.status",
+    "native_subprocess": "18/18",
+    "vm": "2/2",
+    "native": "2/2",
+    "status": "real local subprocess; no installed client, no actual identity/delivery, no modern protocol or live Kaspa",
+    "next": "Modern 2026-07-28 stdio compatibility and authorized connection smoke test after identity/delivery; do not expose messaging tools before their access controls."
   }
 }
