@@ -110,5 +110,20 @@
     "synthetic_token_hits": 0,
     "live_network": false,
     "anchor_confirmed": false
+  },
+  "integration_blueprint": {
+    "path": "docs/integration-blueprint.md",
+    "contract": "docs/integration-contract.json",
+    "goal": "Complete local Secret prototype while Blood Kaspa node is built independently; replace mock anchor only when verified node meets readiness gates.",
+    "current": "PR1 bounded synthetic local encrypted exchange independently reproduced; Ivy working SECRET-IVY-002",
+    "next_queue": [
+      "SECRET-IVY-002 trusted time, dynamic identity/revocation and crash-safe delivery",
+      "SECRET-TRANSPORT-003 bounded native local transport relay/inbox and measured concurrent agent load",
+      "SECRET-RECEIPT-004 canonical receipt batch/Merkle inclusion and fail-closed mock adapter",
+      "SECRET-ADAPTER-005 provider-neutral opt-in cross-platform tasks and permissions",
+      "SECRET-KASPA-006 isolated verified Blood node connector once owner approves and node qualifies",
+      "SECRET-COVENANT-007 separate conditional settlement research/testnet only after authority and security gates"
+    ],
+    "policy": "These are proposed sequential/parallel work packages; claim no active implementation beyond explicitly assigned work. Do not merge Secret into node or activate a live network, signer or funds."
   }
 }

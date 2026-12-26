@@ -11,3 +11,5 @@
 Node's main track remains all of Kaspa in Blood, not Secret. Keep milestones independent and do not label a passing mock or loopback test live-network synchronization.
 
 The intended initial project pilot is described in [dogfood.md](dogfood.md). Real agent adapters and covenant settlement are future gates, not prerequisites for the first local synthetic test.
+
+See [integration-blueprint.md](integration-blueprint.md) and [integration-contract.json](integration-contract.json) for the staged path from current mock to future Blood-native node integration.

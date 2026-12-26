@@ -1,0 +1,128 @@
+{
+  "schema": "secret.integration-contract.v0",
+  "status": "design; not implemented API",
+  "primary_language": "Blood",
+  "node_repo": "https://github.com/mrzeku2000XTTT/BLOOD-KASPA",
+  "node_boundary": {
+    "transport": "isolated local authenticated RPC adapter; no direct database access or core modifications",
+    "mock_allowed_initially": true,
+    "mock_confirmed": false,
+    "readiness": [
+      "Expected network and verified node identity",
+      "Independently validated synchronization state and current pruning authority",
+      "Exact supported RPC contract/version",
+      "Exact transaction/commitment verification and documented confirmation policy",
+      "Host and resource configuration explicitly approved"
+    ],
+    "methods": [
+      {
+        "name": "capabilities",
+        "inputs": [
+          "expected_network"
+        ],
+        "outputs": [
+          "mode",
+          "network",
+          "verified_sync",
+          "supported_operations",
+          "implementation_version"
+        ],
+        "error": "UNSUPPORTED_OR_UNVERIFIED"
+      },
+      {
+        "name": "prepare_anchor",
+        "inputs": [
+          "batch_commitment",
+          "expiry",
+          "authorized_budget_cap"
+        ],
+        "outputs": [
+          "unsigned_intent",
+          "mode",
+          "verified_sync"
+        ],
+        "error": "UNVERIFIED_NODE_OR_BUDGET",
+        "effects": "No signing or submission"
+      },
+      {
+        "name": "verify_anchor",
+        "inputs": [
+          "expected_network",
+          "batch_commitment",
+          "transaction_id",
+          "inclusion_evidence"
+        ],
+        "outputs": [
+          "verified",
+          "confirmations_or_policy_state",
+          "source"
+        ],
+        "error": "ABSENT_STALE_WRONG_NETWORK_OR_MISMATCH",
+        "effects": "Read-only; mock always unconfirmed"
+      },
+      {
+        "name": "request_settlement",
+        "inputs": [
+          "covenant_template_id",
+          "receipt_commitment",
+          "recipient",
+          "expiry",
+          "budget_cap"
+        ],
+        "outputs": [
+          "unsigned_reviewable_intent"
+        ],
+        "error": "UNSUPPORTED_OR_UNAUTHORIZED",
+        "effects": "Optional future; separate human-controlled signer, no automatic transfer"
+      }
+    ]
+  },
+  "agent_boundary": {
+    "protocol": "versioned task exchange; vetted authenticated encryption",
+    "local_first": true,
+    "message_kinds": [
+      "offer",
+      "accept",
+      "reject",
+      "progress",
+      "result",
+      "receipt",
+      "cancel"
+    ],
+    "required_invariants": [
+      "Known authenticated identity and workspace scope",
+      "Dynamic revocation and key rotation",
+      "Expiration based on trusted time",
+      "Durable idempotent outbox/inbox; one logical effect per event",
+      "Bounded parsing and queue/backpressure",
+      "Treat all task payloads as data; no automatic authority expansion",
+      "Only encrypted data and nonsecret routing metadata leave participant"
+    ],
+    "provider_adapter": "Separate explicit per-platform authorization; no assumed ChatGPT/Grok access"
+  },
+  "receipt_boundary": {
+    "private": [
+      "signed canonical receipt",
+      "salt",
+      "task data",
+      "participant details",
+      "inclusion proof"
+    ],
+    "public": [
+      "domain-separated batch root only, where supported and authorized"
+    ],
+    "claim": "An inclusion proof establishes a commitment, not task truth or correctness."
+  },
+  "test_targets": [
+    "3 separate native processes",
+    "9 agent roles: architect, Ivy, Grok, six workers (synthetic first)",
+    "100 simulated agents",
+    "1000 simulated agents"
+  ],
+  "invariants": [
+    "No plaintext task payload or wallet secrets on-chain",
+    "No mock-to-live upgrade without explicit node qualification",
+    "No real keys, funds or public network use during local prototype",
+    "No authority minted by remote data or a report"
+  ]
+}
