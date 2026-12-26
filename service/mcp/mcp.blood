@@ -4,6 +4,7 @@ namespace secret.mcp
 /// task, wallet, disk, or network authority is exposed through this process.
 priv const MAX_LINE:u64=16384
 priv const STATUS:str="{\"project\":\"Secret\",\"protocolCore\":\"Blood\",\"mode\":\"local-readiness\",\"messageDelivery\":false,\"authenticatedAgents\":false,\"kaspaAnchor\":\"unconfirmed\",\"settlementEnabled\":false}"
+pub fn status_json()->str{STATUS}
 priv const TOOL_LIST:str="{\"tools\":[{\"name\":\"secret.status\",\"description\":\"Read local Secret readiness; no agent authentication, messages, or chain confirmation.\",\"inputSchema\":{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false},\"annotations\":{\"readOnlyHint\":true,\"destructiveHint\":false,\"openWorldHint\":false}}]}"
 priv const INIT:str="{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{\"tools\":{\"listChanged\":false}},\"serverInfo\":{\"name\":\"secret-blood-local\",\"version\":\"0.2.0\"}}"
 priv const META:str="{\"io.modelcontextprotocol/serverInfo\":{\"name\":\"secret-blood-local\",\"version\":\"0.2.0\"}}"

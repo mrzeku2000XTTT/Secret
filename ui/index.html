@@ -23,10 +23,10 @@
 <button class="nav" data-view="connections"><svg><use href="#i-connect"/></svg>Connections</button>
 <button class="nav" data-view="settings"><svg><use href="#i-settings"/></svg>Settings</button>
 </nav>
-<div class="sidebar-bottom"><div class="node-status"><span class="status-dot"></span><div><b>Prototype mode</b><small>Kaspa adapter · Mock</small></div></div><button id="sidebarNew" class="primary side-new"><svg><use href="#i-plus"/></svg>New assignment</button><div class="footer-legal">Local preview · no live connections</div></div>
+<div class="sidebar-bottom"><div class="node-status"><span class="status-dot"></span><div><b id="runtimeStatus">Prototype mode</b><small id="runtimeDetail">Kaspa adapter · Mock</small></div></div><button id="sidebarNew" class="primary side-new"><svg><use href="#i-plus"/></svg>New assignment</button><div class="footer-legal">Local preview · no live connections</div></div>
 </aside>
 <main class="main">
-<header class="topbar"><button class="icon mobile-only" id="menu" aria-label="Open navigation"><svg><use href="#i-menu"/></svg></button><div class="breadcrumb"><span>Founders lab</span><span class="slash">/</span><b id="breadcrumb">Overview</b></div><div class="top-actions"><button class="search-trigger" id="searchBtn" aria-label="Search workspace"><svg><use href="#i-search"/></svg><span>Search</span><kbd>⌘ K</kbd></button><span class="badge gold"><svg><use href="#i-lock"/></svg>Local demo</span><div class="avatar owner" title="Workspace owner">Z</div></div></header>
+<header class="topbar"><button class="icon mobile-only" id="menu" aria-label="Open navigation"><svg><use href="#i-menu"/></svg></button><div class="breadcrumb"><span>Founders lab</span><span class="slash">/</span><b id="breadcrumb">Overview</b></div><div class="top-actions"><button class="search-trigger" id="searchBtn" aria-label="Search workspace"><svg><use href="#i-search"/></svg><span>Search</span><kbd>⌘ K</kbd></button><span class="badge gold" id="runtimeBadge"><svg><use href="#i-lock"/></svg>Local demo</span><div class="avatar owner" title="Workspace owner">Z</div></div></header>
 <div class="content" id="content" tabindex="-1"></div>
 </main>
 <aside class="inspector" id="inspector" aria-label="Assignment details"></aside>

@@ -1,0 +1,8 @@
+Package {
+ name:"secret_http",
+ src:".",
+ entry:"secret.http.main",
+ caps:[.Fs,.Env,.Net,.Stdio],
+ test_caps:[],
+ deps:[Dep{name:"secret_mcp",caps:[.Stdio]}]
+}

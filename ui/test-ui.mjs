@@ -33,4 +33,13 @@ await handlers.click({target:{closest:()=>({dataset:{action:'closeInspector'}})}
 check(get('.shell').classes.has('inspector-collapsed'));
 await handlers.click({target:{closest:()=>({dataset:{select:'SEC-002'}})}});
 check(!get('.shell').classes.has('inspector-collapsed'));
+context.window.location={hostname:"127.0.0.1",protocol:"http:"};
+context.fetch=async()=>({ok:true,json:async()=>({project:"Secret",protocolCore:"Blood",mode:"local-readiness",messageDelivery:false,authenticatedAgents:false,kaspaAnchor:"unconfirmed",settlementEnabled:false})});
+check(await evaluate("checkLocalReadiness()"));
+check(get("#runtimeStatus").textContent==="Blood service · Read-only");
+context.fetch=async()=>({ok:true,json:async()=>({project:"Secret",protocolCore:"Blood",mode:"local-readiness",messageDelivery:true,authenticatedAgents:false,kaspaAnchor:"unconfirmed",settlementEnabled:false})});
+check(!(await evaluate("checkLocalReadiness()")));
+context.window.location={hostname:"secret.example.invalid",protocol:"https:"};
+let fetched=false;context.fetch=()=>{fetched=true;throw Error("unexpected fetch")};
+check(!(await evaluate("checkLocalReadiness()"))&&!fetched);
 console.log(`PASS ${n} browserless UI interaction and explicit mock-label checks (not visual browser QA)`);

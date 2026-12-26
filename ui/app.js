@@ -34,3 +34,19 @@ function search(){dialog("Search assignments",'<div class="field"><label for="se
 document.addEventListener("click",async e=>{let b=e.target.closest("button");if(!b)return;if(b.dataset.view||b.dataset.nav)go(b.dataset.view||b.dataset.nav);else if(b.dataset.select){state.selected=b.dataset.select;state.openInspector=true;state.inspectorCollapsed=false;render()}else if(b.dataset.searchSelect){state.selected=b.dataset.searchSelect;state.view="assignments";state.openInspector=true;state.inspectorCollapsed=false;closeDialog();render()}else if(b.dataset.filter){state.filter=b.dataset.filter;render()}else if(b.dataset.connect)connectModal(b.dataset.connect);else if(b.dataset.receipt)receiptModal(b.dataset.receipt);else if(b.dataset.copy){let el=document.getElementById(b.dataset.copy);try{await navigator.clipboard.writeText(el.textContent);notify("Copied example to clipboard")}catch{const range=document.createRange();range.selectNodeContents(el);window.getSelection().removeAllRanges();window.getSelection().addRange(range);notify("Copy manually: the example is selected")}}else if(b.dataset.action==="new"||b.id==="sidebarNew")createAssignment();else if(b.dataset.action==="advance")advance();else if(b.dataset.action==="closeInspector"){$("#inspector").classList.remove("open");state.openInspector=false;state.inspectorCollapsed=true;render();notify("Select a task to reopen details")}else if(b.dataset.action==="close")closeDialog();else if(b.dataset.action==="reset"){state.tasks=structuredClone(initialTasks);state.selected="SEC-002";state.events=[];state.inspectorCollapsed=false;go("overview");notify("Local demo reset")}else if(b.id==="searchBtn")search();else if(b.id==="menu")$("#sidebar").classList.toggle("open")});
 document.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();search()}});
 render();
+
+// Only the explicitly launched native localhost service exposes this read-only route.
+async function checkLocalReadiness(){
+ if(window.location?.hostname!=="127.0.0.1"||window.location.protocol!=="http:")return false;
+ try{
+  const response=await fetch("/v1/status",{cache:"no-store",credentials:"omit",redirect:"error"});
+  if(!response.ok)return false;
+  const data=await response.json();
+  if(data.project!=="Secret"||data.protocolCore!=="Blood"||data.mode!=="local-readiness"||data.messageDelivery!==false||data.authenticatedAgents!==false||data.kaspaAnchor!=="unconfirmed"||data.settlementEnabled!==false)return false;
+  $("#runtimeStatus").textContent="Blood service · Read-only";
+  $("#runtimeDetail").textContent="Identity and delivery not connected";
+  $("#runtimeBadge").textContent="Native local status";
+  return true;
+ }catch{return false;}
+}
+checkLocalReadiness();

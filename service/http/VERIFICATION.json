@@ -1,0 +1,16 @@
+{
+  "compiler": "Blood 0.0.22",
+  "scope": "bounded isolated localhost HTTP readiness, read only",
+  "check": "pass",
+  "lint_findings": 0,
+  "vm": "2/2",
+  "native_release": "2/2",
+  "native_http_checks": "19/19",
+  "native_binary_sha256": "26f52addc6fb2cf6762896f2ae4b9e31ec1acdec79d3ae49bb3a1bf9f8b83063",
+  "frontend_browserless_checks": "25/25",
+  "visual_browser_qa": false,
+  "live_clients_connected": false,
+  "identity_authenticated": false,
+  "message_delivery": false,
+  "kaspa_anchor_confirmed": false
+}

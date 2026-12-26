@@ -6,11 +6,12 @@
   "vm": "3/3",
   "native_release": "3/3",
   "native_subprocess_checks": "31/31",
-  "native_binary_sha256": "bf99596cb99ef6e03f40d99d07a0efc3078bca5e9b3f1b80da5c81cca1793f07",
+  "native_binary_sha256": "4ce679e92d3c3e47eb8cd147bfa125c7755d40e222122402ced738931098ad84",
   "isolated_net_pid_namespace": true,
   "live_clients_connected": false,
   "message_delivery": false,
   "authenticated_agents": false,
   "kaspa_anchor_confirmed": false,
-  "settlement_enabled": false
+  "settlement_enabled": false,
+  "shared_status_function": "secret.mcp.status_json"
 }

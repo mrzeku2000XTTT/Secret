@@ -71,12 +71,14 @@
     {
       "id": "SECRET-APP-001",
       "owner": "dot",
-      "status": "frontend_and_native_local_mcp_readiness",
+      "status": "real_readonly_native_local_http_and_mcp_readiness",
       "scope": "Premium gold-and-black workspace using owner-supplied logo; separately connect scoped Blood-native service and MCP adapter after identity/delivery gates.",
       "owned_paths": [
         "ui/",
         "docs/workspace-app-contract.md",
-        "service/mcp/"
+        "service/mcp/",
+        "service/http/",
+        "service/workspace.blood"
       ],
       "deliverable": "Hosted frontend, local UI state test, versioned backend boundary, then real authenticated persistent service; retain mock labeling until independently verified."
     }
@@ -147,7 +149,7 @@
     "status": "interactive demo hosted; no actual API or MCP connection",
     "design": "Gold-and-black Eye of Ra brand supplied by owner, premium operations dashboard, assignment queue, activity, agents, receipts, connection and settings views",
     "separation": "Ivy continues security/delivery PR independently. Grok continues node proof work. No live services, real customer data or credentials yet.",
-    "tests": "21 browserless state and mock-label interaction checks; visual QA not completed"
+    "tests": "25 browserless state, mock-label and local-status acceptance/refusal checks; no visual browser QA"
   },
   "native_mcp_readiness": {
     "path": "service/mcp/README.md",
@@ -158,5 +160,15 @@
     "native": "3/3",
     "status": "real native local subprocess, both revision status-only; no external client connected, no actual identity/delivery or live Kaspa",
     "next": "Connect vetted authenticated identity/delivery service through scope-checked tools and real client only with owner approval; no writes to private data or settlement yet."
+  },
+  "native_http_readiness": {
+    "source": "service/http/README.md",
+    "scope": "actual loopback serving exact UI assets and shared Blood status only",
+    "native_http": "19/19",
+    "vm": "2/2",
+    "native": "2/2",
+    "ui_browserless": "25/25",
+    "status": "Read-only native local full-stack readiness; no live identity/delivery/auth, no web deployment of native backend yet",
+    "security": "Explicit local launch, loopback ephemeral, whitelist public assets and read-only path, bounded requests, host/origin/credential/POST refusal."
   }
 }

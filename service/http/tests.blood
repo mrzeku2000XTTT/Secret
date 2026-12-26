@@ -1,0 +1,16 @@
+namespace secret.http
+test "local exact asset and status router" {
+ assert route("GET / HTTP/1.1\r\nHost: 127.0.0.1:31700\r\n\r\n",31700)==.Index
+ assert route("GET /v1/status HTTP/1.1\r\nHOST: 127.0.0.1:31700\r\n\r\n",31700)==.Status
+ assert route("GET /assets/secret-logo.png HTTP/1.1\r\nHost: 127.0.0.1:31700\r\n\r\n",31700)==.Logo
+ assert route("GET /../../secret HTTP/1.1\r\nHost: 127.0.0.1:31700\r\n\r\n",31700)==.NotFound
+ assert route("POST /v1/status HTTP/1.1\r\nHost: 127.0.0.1:31700\r\n\r\n",31700)==.MethodNotAllowed
+}
+test "DNS rebinding, cross origin and malformed requests refuse" {
+ assert route("GET /v1/status HTTP/1.1\r\nHost: attacker.invalid:31700\r\n\r\n",31700)==.Forbidden
+ assert route("GET /v1/status HTTP/1.1\r\nHost: 127.0.0.1:31700\r\nOrigin: https://attacker.invalid\r\n\r\n",31700)==.Forbidden
+ assert route("GET /v1/status HTTP/1.1\r\nHost: 127.0.0.1:31700\r\nOrigin: http://127.0.0.1:31700\r\n\r\n",31700)==.Status
+ assert route("GET /v1/status HTTP/1.1\r\nHost: 127.0.0.1:31700\r\nHost: 127.0.0.1:31700\r\n\r\n",31700)==.Forbidden
+ assert route("GET /v1/status HTTP/1.1\r\nHost: 127.0.0.1:31700\r\nContent-Length: 2\r\n\r\n",31700)==.Forbidden
+ assert route("GET /v1/status HTTP/1.1\r\nHost: 127.0.0.1:31700\r\n",31700)==.BadRequest
+}

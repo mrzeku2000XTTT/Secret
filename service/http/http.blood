@@ -1,0 +1,104 @@
+namespace secret.http
+/// Private loopback-only HTTP readiness lab. Static allowlist and actual Blood status.
+/// No write route, external peer, authenticated agent or wallet access.
+priv const MAX_HEADER:u64=8192
+priv struct Asset{pub bytes:std.bytes.Bytes,pub content_type:str}
+priv struct Assets{pub index:Asset,pub css:Asset,pub script:Asset,pub logo:Asset}
+@derive(Copy,Eq)
+pub enum Route{Index,Css,Script,Logo,Status,BadRequest,Forbidden,NotFound,MethodNotAllowed}
+pub fn route(request:str,port:u16)->Route{
+ if request.len()>MAX_HEADER||!request.ends_with("\r\n\r\n"){return .BadRequest}
+ let lines=request.split("\r\n")
+ if lines.len()<3||lines.len()>40{return .BadRequest}
+ let first=lines[0].split(" ")
+ if first.len()!=3||first[2]!="HTTP/1.1"{return .BadRequest}
+ let host_count:u64=0;let host=""
+ let origin_count:u64=0;let origin=""
+ for i in 1..lines.len()-2{
+  let line=lines[i]
+  if line.starts_with(" ")||line.starts_with("\t")||!line.contains(":"){return .BadRequest}
+  let parts=line.split(":")
+  let name=std.text.ascii_lower_str(parts[0])
+  if name=="host"{
+   host_count=host_count+1
+   if parts.len()!=3{return .Forbidden}
+   let h=parts[1].trim();let pn=parts[2].trim();host="$h:$pn"
+  }else if name=="origin"{
+   origin_count=origin_count+1
+   if parts.len()!=4{return .Forbidden};let scheme=parts[1].trim();let domain=parts[2];let pn=parts[3].trim();origin="$scheme:$domain:$pn"
+  }else if name=="content-length"||name=="transfer-encoding"||name=="authorization"||name=="cookie"{return .Forbidden}
+ }
+ if host_count!=1||host!="127.0.0.1:$port"{return .Forbidden}
+ if origin_count>1||(origin_count==1&&origin!="http://127.0.0.1:$port"){return .Forbidden}
+ if first[0]!="GET"{return .MethodNotAllowed}
+ match first[1]{"/"=>.Index,"/index.html"=>.Index,"/styles.css"=>.Css,"/app.js"=>.Script,"/assets/secret-logo.png"=>.Logo,"/v1/status"=>.Status,_=>.NotFound}
+}
+priv fn asset(path:str,mime:str,max:u64)->Asset needs{std.sys.Fs} fails{std.sys.IoError}{
+ Asset{bytes:std.sys.Fs.read_regular_bounded_nofollow(path,max)?,content_type:mime.clone()}
+}
+priv fn load(root:str)->Assets needs{std.sys.Fs} fails{std.sys.IoError}{
+ Assets{index:asset("$root/index.html","text/html; charset=utf-8",65536)?,css:asset("$root/styles.css","text/css; charset=utf-8",65536)?,script:asset("$root/app.js","application/javascript; charset=utf-8",131072)?,logo:asset("$root/assets/secret-logo.png","image/png",4194304)?}
+}
+priv fn wait_read(fd:std.os.Fd,ns:u64)->bool needs{std.sys.Poll} fails{std.sys.IoError}{
+ let p=std.sys.Poll.open()?
+ let r=try{std.sys.Poll.register_fd(mut p,fd.borrow(),std.sys.Token{raw:1},std.sys.Interest.of(.Readable))?;let ev:Vec<std.sys.PollEvent>=[];let n=std.sys.Poll.wait(mut p,mut ev,.Some(ns))?;n>0&&ev.len()>0&&ev[0].readable}
+ std.sys.Poll.close(mut p)?
+ match r{.Ok(x)=>x,.Err(e)=>fail e}
+}
+priv fn send(fd:std.os.Fd,code:str,mime:str,body:[u8]) needs{std.sys.Net} fails{std.sys.IoError}{
+ let length=body.len()
+ let h="HTTP/1.1 $code\r\nContent-Type: $mime\r\nContent-Length: $length\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n"
+ std.sys.Net.send(fd,std.bytes.of_str(h))?
+ std.sys.Net.send(fd,body)?
+}
+priv fn asset_send(fd:std.os.Fd,a:Asset) needs{std.sys.Net} fails{std.sys.IoError}{
+ send(fd,"200 OK",a.content_type,a.bytes.view_of())?
+}
+priv fn serve_one(move fd:std.os.Fd,port:u16,a:Assets) needs{std.sys.Net,std.sys.Poll} fails{std.sys.IoError}{
+ defer std.sys.Net.close_quiet(move fd)
+ let data=std.bytes.Bytes.new()
+ let result:Route=.BadRequest
+ for _ in 0..16{
+  if !wait_read(fd,1000000000)?{break}
+  let n=std.sys.Net.recv_upto(fd,mut data,MAX_HEADER-data.len())?
+  if n==0||data.len()>=MAX_HEADER{break}
+  let raw=try data.to_str_ascii()
+  if raw is .Ok(text){
+   if text.contains("\r\n\r\n"){result=route(text,port);break}
+  }else{break}
+ }
+ match result{
+  .Index=>asset_send(fd,a.index)?,
+  .Css=>asset_send(fd,a.css)?,
+  .Script=>asset_send(fd,a.script)?,
+  .Logo=>asset_send(fd,a.logo)?,
+  .Status=>send(fd,"200 OK","application/json",std.bytes.of_str(secret.mcp.status_json()))?,
+  .Forbidden=>send(fd,"403 Forbidden","text/plain",std.bytes.of_str("Refused"))?,
+  .NotFound=>send(fd,"404 Not Found","text/plain",std.bytes.of_str("Not found"))?,
+  .MethodNotAllowed=>send(fd,"405 Method Not Allowed","text/plain",std.bytes.of_str("Read only"))?,
+  .BadRequest=>send(fd,"400 Bad Request","text/plain",std.bytes.of_str("Bad request"))?
+ }
+}
+priv fn run(root:str)->u8 needs{std.sys.Fs,std.sys.Net,std.sys.Poll,std.sys.Stdio}{
+ try{
+  let a=load(root)?
+  let l=std.sys.Net.listen(std.sys.SocketAddr.localhost(0),std.sys.ListenOptions{})?
+  defer std.sys.Net.close_quiet(move l)
+  let port=std.sys.Net.local_port(l)?
+  std.sys.Stdio.write_out(std.bytes.of_str("SECRET_LOCAL_READY http://127.0.0.1:$port\n"))?
+  for _ in 0..64{
+   if !wait_read(l,30000000000)?{break}
+   let client=std.sys.Net.accept(l)?
+   let served=try{serve_one(move client,port,a)?;true}catch{std.sys.IoError{..}=>false};if !served{std.sys.Stdio.eprintln("Local request closed")}
+  }
+  0
+ }catch{std.sys.IoError{..}=>1}
+}
+pub fn main()->u8{
+ provide{std.sys.Host}{
+  if std.sys.Env.arg(0)!=.Some("--local-readiness"){return 2}
+  let .Some(root)=std.sys.Env.arg(1) else{return 2}
+  if std.sys.Env.arg(2).is_some(){return 2}
+  run(root)
+ }
+}
