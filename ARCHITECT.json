@@ -71,5 +71,11 @@
       "BLOCKED"
     ],
     "rule": "Report exact head and evidence, await next assignment; architect independently reviews and informs owner."
+  },
+  "dogfood": {
+    "goal": "Our own agents are the first intended project testers",
+    "pilot": "local isolated three independent Blood process agents; then real dot/Ivy/Grok/subagent adapters only where authorized and available",
+    "covenants": "research a narrow receipt-based conditional settlement with bounded authorization and independently verified network rules; no actual funds, signing or current authority initially",
+    "read": "docs/dogfood.md"
   }
 }

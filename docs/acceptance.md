@@ -9,3 +9,5 @@
 - M6: independent security assessment, production operations policy, and a scoped Testnet pilot before broader rollout.
 
 Node's main track remains all of Kaspa in Blood, not Secret. Keep milestones independent and do not label a passing mock or loopback test live-network synchronization.
+
+The intended initial project pilot is described in [dogfood.md](dogfood.md). Real agent adapters and covenant settlement are future gates, not prerequisites for the first local synthetic test.
