@@ -1,0 +1,56 @@
+{
+  "actualRetainedLabRawStructure": {
+    "journals": {
+      "recipient": {
+        "anchorTime": 1000,
+        "events": [],
+        "rawSha": "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae"
+      },
+      "sender": {
+        "anchorTime": 1000,
+        "events": [],
+        "rawSha": "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e"
+      },
+      "worker": {
+        "anchorTime": 1000,
+        "events": [],
+        "rawSha": "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+      }
+    },
+    "rawFiles": {
+      ".secret.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "mode.bin": "de335fa836650a4de45e8f0357647b4b5b6e3773129815d3f8966a349fa7ffdd",
+      "recipient.ledger": "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae",
+      "sender.ledger": "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e",
+      "trust.ledger": "69f26290688b365463e2b89659c571274107c7c7372e224109ac2039e40663cc",
+      "worker.ledger": "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+    },
+    "trust": {
+      "anchorTime": 1004,
+      "pending": {
+        "next": "2c2ba80b390433c8af7ce5361abe323b2452769dea159314e07bc89975286ca3",
+        "old": "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e",
+        "role": "sender"
+      },
+      "pins": {
+        "recipient": "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae",
+        "sender": "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e",
+        "worker": "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+      },
+      "rawSha": "69f26290688b365463e2b89659c571274107c7c7372e224109ac2039e40663cc",
+      "signedEntries": [
+        {
+          "draftSha": "f6c5f440453d8c030bea29603f795ebf00cfeddb864fed8a7b4c043e4c5b2135",
+          "signatureSha": "670fe5d13131b940463b5dc1f44484a95f9486dc168165c9c45c22258e6a95e3"
+        }
+      ]
+    }
+  },
+  "currentProductionAuth": false,
+  "independentNativeObservation": "send hold-before passed; send hold-global killed afterWorkspaceIntent, fresh admin status exit2 Trust twice on private clones. Neither run proceeded with recovery under prior release. Independent actual retained reach-review lab fixture parsed read-only.",
+  "noModification": true,
+  "oldNativeSHA": "d19ed9269dbd24eb873d1b431488dedf3a67e3d093643cef0eea9d884c56b6ce",
+  "pendingNewNotYetPublished": true,
+  "pendingOldRoleJournalExact": true,
+  "sourceReview": "parse_trust reads next = b[pos..pos+64] instead of b[pos+32..pos+64]; canonical next is exactly 32 bytes; actual raw pending bytes valid. Root fixing parser."
+}

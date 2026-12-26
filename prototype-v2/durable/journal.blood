@@ -1,0 +1,84 @@
+// One append-only encrypted event journal per local identity. A whole new
+// canonical image is atomically CAS-published under the same private lock.
+// Wire shape and scope are checked here; caller must authenticate and apply
+// exact current trust/clock/task authority before committing.
+namespace secret.durable
+@derive(Copy,Eq)
+pub enum Mode {Lab,Runtime}
+pub const MAX_EVENTS:u64=256
+pub const MAX_ANCHOR:u64=512
+pub struct Event {at:u64,wire:Vec<u8>,outgoing:bool,trust_pin:Vec<u8>}
+pub struct Journal {priv mode:Mode,priv workspace:Vec<u8>,priv local:Vec<u8>,priv anchor:Vec<u8>,priv rows:Vec<Event>,priv raw:Vec<u8>}
+pub struct Appended {journal:Journal,duplicate:bool}
+priv fn mode_byte(m:Mode)->u8{if m==.Lab{1}else{2}}
+priv fn mode_from(x:u8)->Option<Mode>{if x==1{return .Some(.Lab)};if x==2{return .Some(.Runtime)};.None}
+priv fn allzero(x:[u8])->bool{for v in x{if v!=0{return false}};true}
+priv fn pin(x:[u8])->bool{x.len()==32&&!allzero(x)}
+priv fn sha(x:[u8])->Vec<u8>{cp(std.crypto.sha256(x))}
+priv fn le(mut b:Vec<u8>,x:u64,n:u64){for i in 0..n{b.push(((x>>(8*i))&255).to_u8())}}
+priv fn num(b:[u8],p:u64,n:u64)->u64{let v:u64=0;for i in 0..n{v|=b[p+i].to_u64()<<(8*i)};v}
+priv fn anchor_ok(x:[u8])->bool{x.len()>0&&x.len()<=MAX_ANCHOR}
+priv fn event_direction(workspace:[u8],local:[u8],at:u64,wire:[u8])->Result<(bool,Vec<u8>),Error>{
+ let .Ok(p)=secret.wire.parse(wire)else{return .Err(.Corrupt)};let m=secret.wire.metadata(p)
+ if m.workspace!=workspace{return .Err(.Scope)};if m.sender!=local&&m.recipient!=local{return .Err(.Identity)}
+ if at==0||m.expiry<=at||m.expiry-at>3600{return .Err(.Clock)}
+ .Ok((m.sender==local,m.message.clone()))
+}
+priv fn encode_journal(mode:Mode,w:[u8],local:[u8],anchor:[u8],rows:[Event])->Result<Vec<u8>,Error>{
+ if !secret.wire.valid_id(w)||!secret.wire.valid_id(local)||!anchor_ok(anchor)||rows.len()>MAX_EVENTS{return .Err(.Bounds)}
+ let b=cp(b"SECDUR02");b.push(mode_byte(mode));b.push_bytes([0u8,0,0]);b.push_bytes(w);b.push_bytes(local);le(mut b,anchor.len(),2);le(mut b,rows.len(),2);b.push_bytes(anchor)
+ let last:u64=0;let ids:Vec<Vec<u8>>=[]
+ for e in rows{
+  if e.at<last||!pin(e.trust_pin)||e.wire.len()>secret.wire.MAX_WIRE{return .Err(.Corrupt)}
+  let (out,id)=event_direction(w,local,e.at,e.wire)?;if out!=e.outgoing||ids.contains(id){return .Err(.Replay)};ids.push(move id)
+  if e.wire.len()>MAX_FILE-b.len()||b.len()+e.wire.len()+77>MAX_FILE{return .Err(.Bounds)}
+  b.push(if e.outgoing{1u8}else{2u8});le(mut b,e.at,8);b.push_bytes(e.trust_pin);le(mut b,e.wire.len(),4);b.push_bytes(e.wire);last=e.at
+ };b.push_bytes(sha(b));.Ok(move b)
+}
+priv fn build(mode:Mode,w:[u8],local:[u8],anchor:[u8],rows:[Event])->Result<Journal,Error>{
+ let raw=encode_journal(mode,w,local,anchor,rows)?;let es:Vec<Event>=[];for r in rows{es.push(r.clone())}
+ .Ok(Journal{mode:mode,workspace:cp(w),local:cp(local),anchor:cp(anchor),rows:move es,raw:move raw})
+}
+pub fn new_journal(mode:Mode,workspace:[u8],local:[u8],clock_anchor:[u8])->Result<Journal,Error>{build(mode,workspace,local,clock_anchor,[])}
+pub fn journal_bytes(j:Journal)->Vec<u8>{j.raw.clone()}
+pub fn events(j:Journal)->Vec<Event>{j.rows.clone()}
+pub fn clock_anchor(j:Journal)->Vec<u8>{j.anchor.clone()}
+pub fn journal_mode(j:Journal)->Mode{j.mode}
+pub fn parse_journal(mode:Mode,w:[u8],local:[u8],raw:[u8])->Result<Journal,Error>{
+ if raw.len()<81||raw.len()>MAX_FILE||raw[0..8]!=b"SECDUR02"||raw[9..12]!=[0u8,0,0]||sha(raw[0..raw.len()-32])!=raw[raw.len()-32..raw.len()]{return .Err(.Corrupt)}
+ if mode_from(raw[8])!=.Some(mode)||w.len()!=16||local.len()!=16||raw[12..28]!=w||raw[28..44]!=local{return .Err(.Scope)}
+ let n=num(raw,44,2);let count=num(raw,46,2);let end=raw.len()-32
+ if n==0||n>MAX_ANCHOR||n>end-48||count>MAX_EVENTS{return .Err(.Bounds)}
+ let anchor=cp(raw[48..48+n]);let pos:u64=48+n;let rows:Vec<Event>=[]
+ for _ in 0..count{
+  if pos>end||end-pos<45{return .Err(.Corrupt)};let dir=raw[pos];if dir!=1&&dir!=2{return .Err(.Corrupt)}
+  let at=num(raw,pos+1,8);let trust=cp(raw[pos+9..pos+41]);let len=num(raw,pos+41,4);pos+=45
+  if len==0||len>secret.wire.MAX_WIRE||len>end-pos{return .Err(.Bounds)}
+  rows.push(Event{at:at,wire:cp(raw[pos..pos+len]),outgoing:dir==1,trust_pin:move trust});pos+=len
+ };if pos!=end{return .Err(.Corrupt)}
+ let j=build(mode,w,local,anchor,rows)?;if j.raw!=raw{return .Err(.Corrupt)};.Ok(move j)
+}
+// The current authenticated caller supplies a trust pin and already checked
+// clock anchor. On retry preserve original event time and trust-generation
+// pin, never create a second logical event. Anchor may advance atomically.
+pub fn append_event(j:Journal,at:u64,wire:[u8],anchor:[u8],trust_pin:[u8])->Result<Appended,Error>{
+ if !anchor_ok(anchor)||!pin(trust_pin){return .Err(.Bounds)}
+ let (out,id)=event_direction(j.workspace,j.local,at,wire)?
+ if j.rows.len()>0&&at<j.rows[j.rows.len()-1].at{return .Err(.Clock)}
+ for e in j.rows{
+  let (_,prior)=event_direction(j.workspace,j.local,e.at,e.wire)?
+  if prior==id{if e.wire!=wire||e.outgoing!=out{return .Err(.Replay)};let a=build(j.mode,j.workspace,j.local,anchor,j.rows)?;return .Ok(Appended{journal:move a,duplicate:true})}
+ }
+ if j.rows.len()>=MAX_EVENTS{return .Err(.Bounds)}
+ let es=j.rows.clone();es.push(Event{at:at,wire:cp(wire),outgoing:out,trust_pin:cp(trust_pin)});let a=build(j.mode,j.workspace,j.local,anchor,es)?;.Ok(Appended{journal:move a,duplicate:false})
+}
+pub fn advance_anchor(j:Journal,anchor:[u8])->Result<Journal,Error>{build(j.mode,j.workspace,j.local,anchor,j.rows)}
+priv fn same_event(a:Event,b:Event)->bool{a.at==b.at&&a.outgoing==b.outgoing&&a.trust_pin==b.trust_pin&&a.wire==b.wire}
+priv fn extends(a:Journal,b:Journal)->bool{
+ if a.mode!=b.mode||a.workspace!=b.workspace||a.local!=b.local||b.rows.len()<a.rows.len()||b.rows.len()>a.rows.len()+1{return false}
+ for i in 0..a.rows.len(){if !same_event(a.rows[i],b.rows[i]){return false}};true
+}
+pub fn commit_journal(s:Session,name:str,prior:Option<Journal>,next:Journal)->Result<(),Error> needs{Posix}{
+ if prior is .Some(p){if !extends(p,next){return .Err(.Transition)};return replace(s,name,p.raw,next.raw)}
+ if next.rows.len()!=0{return .Err(.Transition)};replace(s,name,[],next.raw)
+}

@@ -1,0 +1,17 @@
+{
+  "assignment_id": "SECRET-IVY-002",
+  "owner": "Ivy",
+  "architect": "dot",
+  "reviewed_pr1_head": "eefb4d84dab8d7547663de519887cadc917b8cfa",
+  "design_main_base": "155ee5918dcbaf4841bb578e743608e113a7e09a",
+  "scope": "Native synthetic local trusted-time, workspace identity lifecycle, revoked/stale refusal and digest-bound crash-safe delivery; separate from node and UI.",
+  "status": "local_review_candidate",
+  "owned_paths": ["prototype-v2/clock/", "prototype-v2/identity/", "prototype-v2/durable/", "prototype-v2/agent-v2/", "prototype-v2/envelope/state/state_v2_authority.blood", "prototype-v2/qa-v2/", "prototype-v2/review-v2/"],
+  "mock_anchor_confirmed": false,
+  "live_provider_adapter": false,
+  "api_deployed": false,
+  "production_ready": false,
+  "whole_root_rollback_protected": false,
+  "merge_authorized": false,
+  "node_repo_changes": false
+}

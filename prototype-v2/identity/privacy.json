@@ -1,0 +1,30 @@
+{
+  "forge_authority": {
+    "reason": "privacy_violation",
+    "refused": true
+  },
+  "forge_live": {
+    "reason": "privacy_violation",
+    "refused": true
+  },
+  "forge_registry": {
+    "reason": "privacy_violation",
+    "refused": true
+  },
+  "forge_replay": {
+    "reason": "privacy_violation",
+    "refused": true
+  },
+  "lab_as_runtime": {
+    "reason": "type_mismatch",
+    "refused": true
+  },
+  "raw_bool_as_auth": {
+    "reason": "type_mismatch",
+    "refused": true
+  },
+  "replay_as_live": {
+    "reason": "type_mismatch",
+    "refused": true
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "binary_sha256": "d19ed9269dbd24eb873d1b431488dedf3a67e3d093643cef0eea9d884c56b6ce",
+  "decoded_wrong_slice_length": 64,
+  "failed_native_operations": [
+    {
+      "action": "status",
+      "bytes_unchanged": true,
+      "refusal": "Trust",
+      "returncode": 2,
+      "role": "sender"
+    },
+    {
+      "action": "recover",
+      "bytes_unchanged": true,
+      "refusal": "Trust",
+      "returncode": 2,
+      "role": "admin"
+    }
+  ],
+  "lab_only_phase_maps": [
+    {
+      "label": "actual pending stage2 immutable failure",
+      "pending": {
+        "next": "2c2ba80b390433c8af7ce5361abe323b2452769dea159314e07bc89975286ca3",
+        "old": "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e",
+        "role": 1
+      },
+      "role_files": {
+        "recipient": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae"
+        },
+        "sender": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e"
+        },
+        "worker": {
+          "anchor_second": 1000,
+          "events": 0,
+          "raw_sha256": "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+        }
+      },
+      "workspace_anchor_second": 1004,
+      "workspace_role_pins": [
+        "b7fcc65ec8c5e264cbc5f73e252b885838bfe440ee8562131d44e59506ce627e",
+        "9970c76dc30d44153793cd2b8c9408837891954446507c46ddc407b1add2b3ae",
+        "4b6c578dbc6061045344bde510fde116c14abf3873273ab98a9087ff672bd679"
+      ],
+      "workspace_sha256": "69f26290688b365463e2b89659c571274107c7c7372e224109ac2039e40663cc"
+    }
+  ],
+  "next_length_on_wire": 32,
+  "no_host_identifiers_or_times": true,
+  "pending_exact_old_verified": true,
+  "scope": "actual synthetic local failure before correction, pending state retained unchanged",
+  "source_sha256": "a4f83d055e80d0b5ec1203d6dbcbb8e2fd8e6a4bab60a413d7713d67dd99044b",
+  "source_slice_bug": true
+}

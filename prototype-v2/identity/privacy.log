@@ -1,0 +1,48 @@
+forge_authority EXIT 1
+[check] rejected privacy_violation: priv struct literal (identity.privacy.bad) at privacy/control.blood:2:41 (expr 0)
+ --> privacy/control.blood:2:41
+  |
+2 | pub fn bad()->secret.identity.Authority{secret.identity.Authority{workspace:[],admin:[]}}
+error: 1 definition(s) refused
+
+forge_registry EXIT 1
+[check] rejected privacy_violation: priv struct literal (identity.privacy.bad) at privacy/control.blood:2:67 (expr 0)
+ --> privacy/control.blood:2:67
+  |
+2 | pub fn bad(a:secret.identity.Authority)->secret.identity.Registry{secret.identity.Registry{authority:a.clone(),history:[]}}
+error: 1 definition(s) refused
+
+forge_live EXIT 1
+[check] rejected privacy_violation: priv struct literal (identity.privacy.bad) at privacy/control.blood:2:75 (expr 0)
+ --> privacy/control.blood:2:75
+  |
+2 | pub fn bad(e:secret.identity.Evidence)->secret.identity.LiveAuthorization{secret.identity.LiveAuthorization{evidence:e.clone(),runtime:true}}
+error: 1 definition(s) refused
+
+forge_replay EXIT 1
+[check] rejected privacy_violation: priv struct literal (identity.privacy.bad) at privacy/control.blood:2:77 (expr 0)
+ --> privacy/control.blood:2:77
+  |
+2 | pub fn bad(e:secret.identity.Evidence)->secret.identity.ReplayAuthorization{secret.identity.ReplayAuthorization{evidence:e.clone()}}
+error: 1 definition(s) refused
+
+lab_as_runtime EXIT 1
+[check] rejected type_mismatch: expected `secret.clock.RuntimeTick`, found `secret.clock.LabTick` (identity.privacy.bad) at privacy/control.blood:2:165 (expr 6)
+ --> privacy/control.blood:2:165
+  |
+2 | pub fn bad(r:secret.identity.Registry,p:secret.wire.Envelope,a:secret.crypto.Authenticated,t:secret.clock.LabTick)->bool{secret.identity.authorize_runtime(r,[],p,a,t).is_ok()}
+error: 1 definition(s) refused
+
+replay_as_live EXIT 1
+[check] rejected type_mismatch: expected `secret.identity.LiveAuthorization`, found `secret.identity.ReplayAuthorization` (identity.privacy.bad) at privacy/control.blood:2:163 (expr 2)
+ --> privacy/control.blood:2:163
+  |
+2 | pub fn bad(r:secret.identity.Registry,p:secret.wire.Envelope,a:secret.identity.ReplayAuthorization,t:secret.clock.LabTick)->bool{secret.identity.match_live_lab(r,a,[],p,t)}
+error: 1 definition(s) refused
+
+raw_bool_as_auth EXIT 1
+[check] rejected type_mismatch: expected `secret.crypto.Authenticated`, found `bool` (identity.privacy.bad) at privacy/control.blood:2:129 (expr 5)
+ --> privacy/control.blood:2:129
+  |
+2 | pub fn bad(r:secret.identity.Registry,p:secret.wire.Envelope,t:secret.clock.LabTick)->bool{secret.identity.authorize_lab(r,[],p,true,t).is_ok()}
+error: 1 definition(s) refused

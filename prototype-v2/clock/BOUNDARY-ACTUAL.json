@@ -1,0 +1,67 @@
+{
+  "abi": {
+    "actual_boot_matches_kernel_uuid": true,
+    "external_network": false,
+    "independent_host_bracket_comparisons": 64,
+    "native_abi_compiled_werror": true,
+    "system_identifiers_disclosed": false,
+    "wrong_buffer_and_null_refusals": 6
+  },
+  "claims": "isolated local OS trust and type boundary only; no secure time service or production authority",
+  "foreign_package": {
+    "forge_checked_tick": {
+      "diagnostic": "[check] rejected privacy_violation: priv struct literal (boundary.probe.forge) at probe/probe.blood:2:70 (expr 0)\n --> probe/probe.blood:2:70\n  |\n2 | pub fn forge(a:secret.clock.RuntimeAnchor)->secret.clock.RuntimeTick{secret.clock.RuntimeTick{anchor:a}}\nerror: 1 definition(s) refused\n",
+      "expected": "privacy",
+      "returncode": 1,
+      "source_sha256": "70380081d6b99976fa13f4996e371aba8ee5624a8c877e0119377ca086cd0d8c"
+    },
+    "forge_lab_tick_into_runtime_via_conversion": {
+      "diagnostic": "[check] rejected type_mismatch: expected `secret.clock.RuntimeTick`, found `secret.clock.LabTick` (boundary.probe.forge) at probe/probe.blood:2:64 (expr 0)\n --> probe/probe.blood:2:64\n  |\n2 | pub fn forge(t:secret.clock.LabTick)->secret.clock.RuntimeTick{t}\nerror: 1 definition(s) refused\n",
+      "expected": "type",
+      "returncode": 1,
+      "source_sha256": "96d3175ea064aebfecfc4bc2a97ee4b023da95ac88cac9c231360f3aeb93628b"
+    },
+    "lab_tick_as_runtime": {
+      "diagnostic": "[check] rejected type_mismatch: expected `secret.clock.RuntimeTick`, found `secret.clock.LabTick` (boundary.probe.forge) at probe/probe.blood:2:108 (expr 1)\n --> probe/probe.blood:2:108\n  |\n2 | pub fn forge(t:secret.clock.LabTick)->Result<(),secret.clock.ClockError>{secret.clock.check_expiry_runtime(t,102)}\nerror: 1 definition(s) refused\n",
+      "expected": "type",
+      "returncode": 1,
+      "source_sha256": "c80a62a319f44c449aea718e432c1f4029760f6764ab85c911e3b088dbc9ef30"
+    },
+    "parsed_anchor_as_runtime": {
+      "diagnostic": "[check] rejected type_mismatch: expected `secret.clock.RuntimeTick`, found `secret.clock.RuntimeAnchor` (boundary.probe.forge) at probe/probe.blood:2:114 (expr 1)\n --> probe/probe.blood:2:114\n  |\n2 | pub fn forge(t:secret.clock.RuntimeAnchor)->Result<(),secret.clock.ClockError>{secret.clock.check_expiry_runtime(t,102)}\nerror: 1 definition(s) refused\n",
+      "expected": "type",
+      "returncode": 1,
+      "source_sha256": "44728127b3cc22b018a2650f5062935a6714d29d2b3ff7ad3c984e27c9c5921b"
+    },
+    "positive_host_consumer": {
+      "diagnostic": "ok: check\n",
+      "expected": "ok",
+      "returncode": 0,
+      "source_sha256": "60a6a33024e259897bcc834ea30d5dc42a2606dc24a063b2f74a0868342770fc"
+    },
+    "positive_lab_consumer": {
+      "diagnostic": "ok: check\n",
+      "expected": "ok",
+      "returncode": 0,
+      "source_sha256": "0e93cfc95313c2ec4f03422ad75bbe7df5fcbe37754e2c4612b0ab972af33dc5"
+    },
+    "private_host_decoder": {
+      "diagnostic": "[load] rejected unbound_name: secret.clock.decode_host (probe/probe.blood) at probe/probe.blood:2:79\n --> probe/probe.blood:2:79\n  |\n2 | pub fn forge(b:[u8])->Result<secret.clock.RuntimeNow,secret.clock.ClockError>{secret.clock.decode_host(b)}\n",
+      "expected": "privacy",
+      "returncode": 1,
+      "source_sha256": "adc96d7f8bf12dcda296bd013ad5bf76f9b6351031dbdc9752eabed67c5c397a"
+    },
+    "raw_host_now_as_runtime": {
+      "diagnostic": "[check] rejected type_mismatch: expected `secret.clock.RuntimeTick`, found `secret.clock.RuntimeNow` (boundary.probe.forge) at probe/probe.blood:2:111 (expr 1)\n --> probe/probe.blood:2:111\n  |\n2 | pub fn forge(t:secret.clock.RuntimeNow)->Result<(),secret.clock.ClockError>{secret.clock.check_expiry_runtime(t,102)}\nerror: 1 definition(s) refused\n",
+      "expected": "type",
+      "returncode": 1,
+      "source_sha256": "41ca2d94930f6a9a8f4d015165598986576c53c0154cf22e901e2243593b5b35"
+    }
+  },
+  "source_pins": {
+    "clock.blood": "068629da5976458abca098532e17911783e03f4c60aa09963c43125948ba4d8a",
+    "package.blood": "c67d9bb271a100dad856f78875a655a5c19dc4a08135f9e104d3fc1293a837ca",
+    "posix_clock.c": "6933ec1de4cd30c668f7e783e6a7d22c0dbf6e1601c716cb7ab40f922d4e9e18",
+    "tests.blood": "893b606571d59133ea4dfed3a05d30108e72b033f7252921304cfd45636d098d"
+  }
+}

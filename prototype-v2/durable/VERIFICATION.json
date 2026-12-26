@@ -1,0 +1,49 @@
+{
+  "VM": {
+    "passed": 3,
+    "picked": 3
+  },
+  "actualDurableNativeGroupsPassed": 17,
+  "actualDurableReceiptSHA": "d4f4c6d1353f4d2df4641ee5a932388d51d1cf6103a3d9b7dff586805dea252a",
+  "actualWrongOwnershipGroupSkipped": 1,
+  "integratedActual": {
+    "actualSIGKILLs": 8,
+    "binarySHA": "b593ed047dc2f5b757601b45ba80ab91bc642cafd5b481e121347a074e592c5d",
+    "oldReleaseBlockedEvidenceSHA": "48393078cf2e26604302b7101fc10c3f0773f6cb88586ace1bda65d3530fb214",
+    "passed": 8,
+    "receiptSHA": "f064be76a35a9cf6d8b04d8e6624d12b614ab0e8ad1d995de1c3b34023c8373d",
+    "runnerSHA": "4734a6c180972a7651f2aec8b3eb8e155a754d20076747397b26b42c41ab1570",
+    "scope": "No whole-root rollback, real key/provider, power loss or production security claim",
+    "standaloneVsIntegrated": "actual corrected synthetic aggregate runtime evaluated after root pending parser fix; old blocked evidence not counted"
+  },
+  "lint": {
+    "advice": [
+      "Session unmarked_copy (intentional opaque non-Copy session)"
+    ],
+    "errors": 0
+  },
+  "nativePolicy": {
+    "passed": 3,
+    "picked": 3
+  },
+  "package": "secret_durable",
+  "privateKeysUsed": false,
+  "productionSecurityAudit": false,
+  "proofOfNativeCryptoAuthentication": false,
+  "providerNetwork": false,
+  "scope": "source-only standalone durable POSIX primitives and encrypted-wire logical journal, synthetic fixture only",
+  "sourceFiles": {
+    "crash_driver.c": "e549dc58f90789bbfc6194867a2a572dc2e741575ca56aaa7798565a55bea3d1",
+    "journal.blood": "abf786fee2417bebd4be3f5f3dfc1ad03b4ffdf47393a15addde6f39a445f9a7",
+    "native-probe.blood.entry": "dc144773746e4eedec0acb2a60baa41811cce4038bf860de49ea6230283e05cf",
+    "package.blood": "24e38beb614ff1fe3a13499840417a5c64ed0071067663dfa977368ec0d53edc",
+    "posix.blood": "c9caa3418d09a035ecacd4e6f096dcfd55a807013473d036958819dac26a5021",
+    "posix_bridge.c": "aa293335b27196fc0cad4bd91d202a656e06ea803071cce4ade42df9d15166ea",
+    "tests.blood": "bc7c1e278cf187d7526ffe9d338deec11f54fc1562585778e877be1bb8c5a030",
+    "verify_native.py": "4ff36e5574a856e10dde9cabbdb4a92523b41e3c2892c83666635d76ccb5d3ef"
+  },
+  "staticCheck": "PASS",
+  "testOnlyHooksNotInProduction": true,
+  "toolchain": "Blood0.0.22; Clang19; C compiler strict -Wall -Wextra -Werror with intentional indentation warning suppressed",
+  "wholeWorkspaceRollbackProtection": "not claimed standalone; integrated runtime pending intent/role journal digest binding separate"
+}

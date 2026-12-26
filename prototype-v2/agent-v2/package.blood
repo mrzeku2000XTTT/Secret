@@ -1,0 +1,1 @@
+Package{name:"secret_agent_v2",entry:"secret.agent_v2.main",src:".",caps:[.Env,.Stdio,.Clock],deps:[Dep{name:"secret_wire"},Dep{name:"secret_state",allow_ffi:true},Dep{name:"secret_crypto",allow_ffi:true},Dep{name:"secret_clock",allow_ffi:true},Dep{name:"secret_identity",allow_ffi:true},Dep{name:"secret_durable",allow_ffi:true}]}

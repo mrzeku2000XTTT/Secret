@@ -1,0 +1,111 @@
+{
+  "reviewedHead": "eefb4d84dab8d7547663de519887cadc917b8cfa",
+  "copiedDependencyFiles": {
+    "README.md": {
+      "pr1SHA256": "6dfac848d0c25bd4a349e2ba5a67472c79175873b1f0b50495d5042a65f80b43",
+      "v2SHA256": "e51c0f4ac51a61c7ea00ae958dd33e80ee9772ec2f583b0372cecf2b8d152770",
+      "unchanged": false
+    },
+    "ASSIGNMENT.json": {
+      "pr1SHA256": "41b683a876c245794ed7f5e85ac2a823c9a57b73cab939159cdd94469c16e35c",
+      "v2SHA256": "d33dcb9678bae6e3991f461f37101b2803dfbf45b0b02cf1b3f2721b3609182b",
+      "unchanged": false
+    },
+    "workspace.blood": {
+      "pr1SHA256": "81f3cc942a947f88f8be62dd08d310d8e17d8b6e28bfe2592418b06cfdddb84f",
+      "v2SHA256": "d36fbb9d3c389eedcaa27fe90b7aa7ad5d6e96b1393b0af7e209d37c4456bcbc",
+      "unchanged": false
+    },
+    "agent/agent.blood": {
+      "pr1SHA256": "d9310ef036121e5ecce0edf302ad0f8880a4a54dc4bffac2e6ab0aeb202310e5",
+      "v2SHA256": "d9310ef036121e5ecce0edf302ad0f8880a4a54dc4bffac2e6ab0aeb202310e5",
+      "unchanged": true
+    },
+    "agent/agent_io.blood": {
+      "pr1SHA256": "ff7e284f4d4bad145d26ef4ba709762452f94bb0ff9b52c9e7821f4e8185d231",
+      "v2SHA256": "ff7e284f4d4bad145d26ef4ba709762452f94bb0ff9b52c9e7821f4e8185d231",
+      "unchanged": true
+    },
+    "agent/package.blood": {
+      "pr1SHA256": "7f4e93287f7e72c3395e4cc09dae77a261c94e9bc8bd3f79934f4064fba3a2fe",
+      "v2SHA256": "7f4e93287f7e72c3395e4cc09dae77a261c94e9bc8bd3f79934f4064fba3a2fe",
+      "unchanged": true
+    },
+    "agent/receipt.blood": {
+      "pr1SHA256": "28cd8afe7189ffac0153c2f9a2d2515d21b9c2a8804a33d79b8e11142f915a6d",
+      "v2SHA256": "28cd8afe7189ffac0153c2f9a2d2515d21b9c2a8804a33d79b8e11142f915a6d",
+      "unchanged": true
+    },
+    "agent/scenario.blood": {
+      "pr1SHA256": "1154201741086c39a689acb818dddf68f0889c01f163b29f0d6fd4df304fd884",
+      "v2SHA256": "1154201741086c39a689acb818dddf68f0889c01f163b29f0d6fd4df304fd884",
+      "unchanged": true
+    },
+    "crypto/crypto.blood": {
+      "pr1SHA256": "4ce3167d36d158680113cc56053b692c1831c917d0b8ac779e7ea36c457e4e1b",
+      "v2SHA256": "4ce3167d36d158680113cc56053b692c1831c917d0b8ac779e7ea36c457e4e1b",
+      "unchanged": true
+    },
+    "crypto/package.blood": {
+      "pr1SHA256": "c60e76d724233f2b72fc7783c6d26ea8aaee0f524352f0429c71393380d008bf",
+      "v2SHA256": "c60e76d724233f2b72fc7783c6d26ea8aaee0f524352f0429c71393380d008bf",
+      "unchanged": true
+    },
+    "crypto/sodium_bridge.c": {
+      "pr1SHA256": "98e74575ad60a6ea2abf187600719a61c02646bd11e84728ac29992b2204a7ab",
+      "v2SHA256": "98e74575ad60a6ea2abf187600719a61c02646bd11e84728ac29992b2204a7ab",
+      "unchanged": true
+    },
+    "crypto/tests.blood": {
+      "pr1SHA256": "9ec75f650f8858fb535a54077b80a2a4383ad02500cb25ee4bc911af21b4407d",
+      "v2SHA256": "9ec75f650f8858fb535a54077b80a2a4383ad02500cb25ee4bc911af21b4407d",
+      "unchanged": true
+    },
+    "envelope/wire/package.blood": {
+      "pr1SHA256": "e59f225063ddc3347b9af8cf29cc63950247848b6151a8acdd17c070b1f109b7",
+      "v2SHA256": "e59f225063ddc3347b9af8cf29cc63950247848b6151a8acdd17c070b1f109b7",
+      "unchanged": true
+    },
+    "envelope/wire/tests.blood": {
+      "pr1SHA256": "afa6a10fc12f60ea341460a6e738cb36036914cbf95753e0bd4a768f2d285dc6",
+      "v2SHA256": "afa6a10fc12f60ea341460a6e738cb36036914cbf95753e0bd4a768f2d285dc6",
+      "unchanged": true
+    },
+    "envelope/wire/wire.blood": {
+      "pr1SHA256": "31d3a540d97da6ff82be0eb2203018325d4cc3a70d779fe331024de95847308c",
+      "v2SHA256": "31d3a540d97da6ff82be0eb2203018325d4cc3a70d779fe331024de95847308c",
+      "unchanged": true
+    },
+    "envelope/state/auth.blood": {
+      "pr1SHA256": "f309390aa107e2e2187ebb173e1cf2db388d787c6684acb6e081edf593fb7f45",
+      "v2SHA256": "f309390aa107e2e2187ebb173e1cf2db388d787c6684acb6e081edf593fb7f45",
+      "unchanged": true
+    },
+    "envelope/state/package.blood": {
+      "pr1SHA256": "596b923ee4111ff8012ff5191c0d4e4fc043b3a4e3f2a7c45c3224342f1b18f8",
+      "v2SHA256": "dca690a9bcedc1d0602602d2596532b503813a258d6c3fb4131c0d8af5a13658",
+      "unchanged": false
+    },
+    "envelope/state/state.blood": {
+      "pr1SHA256": "2251eb1567960d84fced34e0fa9aa0f1894c22c53d5fc434476870b01799b10b",
+      "v2SHA256": "2251eb1567960d84fced34e0fa9aa0f1894c22c53d5fc434476870b01799b10b",
+      "unchanged": true
+    },
+    "envelope/state/tests.blood": {
+      "pr1SHA256": "cc2c8b75ea4dcd9c485e648bb8f63a40d7ce4583904962275fbff2e91f8951fd",
+      "v2SHA256": "cc2c8b75ea4dcd9c485e648bb8f63a40d7ce4583904962275fbff2e91f8951fd",
+      "unchanged": true
+    },
+    "review/reference_kat.py": {
+      "pr1SHA256": "eee90c923abe2eb65e6550fc10fb64176c180d6bd321efefde79f80909e67d8d",
+      "v2SHA256": "eee90c923abe2eb65e6550fc10fb64176c180d6bd321efefde79f80909e67d8d",
+      "unchanged": true
+    },
+    "review/wire_oracle.py": {
+      "pr1SHA256": "07a1c2409eaaea4d4b5240cdc87734794fc64b04c2b9c59495a8881831405515",
+      "v2SHA256": "07a1c2409eaaea4d4b5240cdc87734794fc64b04c2b9c59495a8881831405515",
+      "unchanged": true
+    }
+  },
+  "reason": "Version-pinned self-contained new Blood workspace; original prototype directory remains untouched. Root README and assignment are new; state deps and workspace changed explicitly."
+}

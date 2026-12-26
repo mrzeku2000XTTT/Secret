@@ -1,0 +1,150 @@
+namespace secret.clock
+// Deterministic model tests are deliberately in the implementation namespace.
+// No constructor accepting these fixture bytes exists in the public package API.
+priv fn raw_fixture(id:u8,wall:u64,before:u64,after:u64)->Vec<u8>{
+ let b:Vec<u8>=[];b.push_bytes(Vec.filled(16,id));put(mut b,wall);put(mut b,before);put(mut b,after);move b
+}
+priv fn basewall()->u64{MIN_RUNTIME_SECONDS*NS+100000000000}
+priv fn model(id:u8,wall:u64,before:u64,after:u64)->Result<RuntimeNow,ClockError>{
+ decode_host(raw_fixture(id,wall,before,after))
+}
+test "model exact anchor encoding and host shape"{
+ let .Ok(now)=model(1,basewall(),100,120)else{assert false;return}
+ assert(runtime_seconds(now)==MIN_RUNTIME_SECONDS+100)
+ let a=start_runtime(now);let bytes=runtime_anchor_bytes(a)
+ assert(bytes.len()==88&&bytes[0..8]==b"SECRTM02")
+ assert(bytes[8..40]!=Vec.filled(32,1u8));assert(get(bytes,40)==basewall()&&get(bytes,64)==basewall())
+ let .Ok(p)=parse_runtime_anchor(bytes)else{assert false;return}
+ assert(runtime_anchor_bytes(p)==bytes)
+ let .Ok(next)=model(1,basewall()+NS,NS+100,NS+125)else{assert false;return}
+ let .Ok(tick)=advance_runtime(next,p)else{assert false;return}
+ assert(runtime_tick_seconds(tick)==MIN_RUNTIME_SECONDS+101)
+ let after=runtime_anchor_bytes(runtime_tick_anchor(tick))
+ assert(after[0..64]==bytes[0..64]&&get(after,64)==basewall()+NS)
+ let .Ok(reopened)=parse_runtime_anchor(after)else{assert false;return};assert(runtime_anchor_bytes(reopened)==after)
+}
+test "model fresh clock guards reject repeated observation and overlap"{
+ let .Ok(now)=model(1,basewall(),100,120)else{assert false;return}
+ let a=start_runtime(now)
+ let .Err(.Monotonic)=advance_runtime(now,a)else{assert false;return}
+ let .Ok(overlap)=model(1,basewall()+1,119,130)else{assert false;return}
+ let .Err(.Monotonic)=advance_runtime(overlap,a)else{assert false;return}
+ let .Ok(back)=model(1,basewall()+1,80,90)else{assert false;return}
+ let .Err(.Monotonic)=advance_runtime(back,a)else{assert false;return}
+ let .Ok(equal_boundary)=model(1,basewall()+1,120,121)else{assert false;return}
+ assert(advance_runtime(equal_boundary,a).is_ok())
+}
+test "model one ns wall rollback rejects even with advancing monotonic"{
+ let .Ok(now)=model(1,basewall(),100,120)else{assert false;return};let a=start_runtime(now)
+ let .Ok(next)=model(1,basewall()-1,NS+100,NS+120)else{assert false;return}
+ assert advance_runtime(next,a) is .Err(.Rollback)
+}
+test "model different boot tag refuses automatic reanchoring"{
+ let .Ok(now)=model(1,basewall(),100,120)else{assert false;return};let a=start_runtime(now)
+ let .Ok(other)=model(2,basewall()+NS,NS+100,NS+120)else{assert false;return}
+ assert advance_runtime(other,a) is .Err(.Reboot)
+}
+test "model forward and slow wall drift refused beyond bracket"{
+ let .Ok(now)=model(1,basewall(),100,120)else{assert false;return};let a=start_runtime(now)
+ let .Ok(fast)=model(1,basewall()+4*NS,NS+100,NS+120)else{assert false;return}
+ let .Err(.Skew)=advance_runtime(fast,a)else{assert false;return}
+ let .Ok(slow)=model(1,basewall()+NS,4*NS+100,4*NS+120)else{assert false;return}
+ let .Err(.Skew)=advance_runtime(slow,a)else{assert false;return}
+ let .Ok(bound)=model(1,basewall()+3*NS+20,NS+100,NS+120)else{assert false;return}
+ assert(advance_runtime(bound,a).is_ok())
+ let .Ok(outside)=model(1,basewall()+3*NS+21,NS+100,NS+120)else{assert false;return}
+ let .Err(.Skew)=advance_runtime(outside,a)else{assert false;return}
+}
+test "model cumulative skew cannot reset initial reference"{
+ let .Ok(now)=model(1,basewall(),100,120)else{assert false;return};let a=start_runtime(now)
+ let .Ok(n1)=model(1,basewall()+2*NS,NS+100,NS+120)else{assert false;return}
+ let .Ok(t1)=advance_runtime(n1,a)else{assert false;return}
+ let .Ok(n2)=model(1,basewall()+4*NS,2*NS+100,2*NS+120)else{assert false;return}
+ let .Ok(t2)=advance_runtime(n2,runtime_tick_anchor(t1))else{assert false;return}
+ let .Ok(n3)=model(1,basewall()+6*NS,3*NS+100,3*NS+120)else{assert false;return}
+ assert advance_runtime(n3,runtime_tick_anchor(t2)) is .Err(.Skew)
+}
+test "model host sample bounds and malformed fields"{
+ assert(decode_host([]).is_err());assert(decode_host(raw_fixture(0,basewall(),100,110)).is_err())
+ assert(model(1,MIN_RUNTIME_SECONDS*NS-1,100,110).is_err())
+ assert(model(1,MAX_SECONDS*NS,100,110).is_err())
+ assert(model(1,basewall(),0,1).is_err())
+ assert(model(1,basewall(),120,100).is_err())
+ assert(model(1,basewall(),100,100+MAX_SAMPLE_NS+1).is_err())
+ assert(model(1,basewall(),MAX_MONOTONIC_NS,MAX_MONOTONIC_NS+1).is_err())
+ assert(model(1,MIN_RUNTIME_SECONDS*NS,1,1+MAX_SAMPLE_NS).is_ok())
+ assert(model(1,MAX_SECONDS*NS-1,MAX_MONOTONIC_NS-1,MAX_MONOTONIC_NS).is_ok())
+}
+test "model strict persisted format no cross-clock or malformed induction"{
+ let .Ok(now)=model(1,basewall(),100,120)else{assert false;return};let bytes=runtime_anchor_bytes(start_runtime(now))
+ for n in 0..bytes.len(){assert(parse_runtime_anchor(bytes[0..n]).is_err())}
+ let more=bytes.clone();more.push(0);assert(parse_runtime_anchor(more).is_err())
+ let magic=bytes.clone();magic[0]^=1;assert(parse_runtime_anchor(magic).is_err())
+ let zero=bytes.clone();for i in 8..40{zero[i]=0};assert(parse_runtime_anchor(zero).is_err())
+ let badwall=bytes.clone();for i in 64..72{badwall[i]=0};assert(parse_runtime_anchor(badwall).is_err())
+ let badlast=bytes.clone();badlast[80]=0;assert(parse_runtime_anchor(badlast).is_err())
+ let invalid=bytes.clone();invalid[64]^=1;assert(parse_runtime_anchor(invalid).is_err())
+ let .Ok(lab)=lab_now(100)else{assert false;return};let labbytes=lab_anchor_bytes(start_lab(lab))
+ assert(parse_runtime_anchor(labbytes).is_err());assert(parse_lab_anchor(bytes).is_err())
+}
+test "model runtime expiry and locally recorded issuance guards"{
+ let .Ok(now)=model(1,basewall(),100,120)else{assert false;return};let .Ok(next)=model(1,basewall()+NS,NS+100,NS+120)else{assert false;return}
+ let .Ok(t)=advance_runtime(next,start_runtime(now))else{assert false;return};let s=runtime_tick_seconds(t)
+ assert(check_expiry_runtime(t,s+1).is_ok());assert(check_expiry_runtime(t,s+MAX_TTL_SECONDS).is_ok())
+ let .Err(.Expired)=check_expiry_runtime(t,s)else{assert false;return}
+ let .Err(.Expired)=check_expiry_runtime(t,s-1)else{assert false;return}
+ let .Err(.Window)=check_expiry_runtime(t,s+MAX_TTL_SECONDS+1)else{assert false;return}
+ let .Err(.Bounds)=check_expiry_runtime(t,MAX_SECONDS)else{assert false;return}
+ let .Err(.Future)=check_issued_runtime(t,s+1,s+100)else{assert false;return}
+ let .Err(.Window)=check_issued_runtime(t,s-1,s+MAX_TTL_SECONDS)else{assert false;return}
+ assert(check_issued_runtime(t,s-1,s+MAX_TTL_SECONDS-1).is_ok())
+}
+test "model bounds near u64 and epoch end fail before arithmetic"{
+ assert(model(1,18446744073709551615,100,120).is_err())
+ let b=raw_fixture(1,basewall(),18446744073709551615,18446744073709551615)
+ assert(decode_host(b).is_err())
+ assert(lab_now(0).is_err());assert(lab_now(MAX_SECONDS).is_err());assert(lab_now(18446744073709551615).is_err())
+ let .Ok(n)=model(1,(MAX_SECONDS-2)*NS,100,120)else{assert false;return}
+ let .Ok(n2)=model(1,(MAX_SECONDS-1)*NS,NS+100,NS+120)else{assert false;return}
+ let .Ok(t)=advance_runtime(n2,start_runtime(n))else{assert false;return}
+ assert(check_expiry_runtime(t,MAX_SECONDS).is_err())
+ assert(check_expiry_runtime(t,18446744073709551615).is_err())
+}
+test "lab deterministic clock rollback expiry issuance and canonical persistence"{
+ let .Ok(now)=lab_now(100)else{assert false;return};let a=start_lab(now)
+ assert(lab_seconds(now)==100)
+ let bytes=lab_anchor_bytes(a);assert(bytes.len()==16&&bytes[0..8]==b"SECLAB02"&&get(bytes,8)==100)
+ let .Ok(reopened)=parse_lab_anchor(bytes)else{assert false;return};assert(lab_anchor_bytes(reopened)==bytes)
+ let .Ok(same)=advance_lab(now,reopened)else{assert false;return};assert(lab_tick_seconds(same)==100)
+ let .Ok(earlier)=lab_now(99)else{assert false;return}
+ let .Err(.Rollback)=advance_lab(earlier,a)else{assert false;return}
+ let .Ok(next)=lab_now(101)else{assert false;return}
+ let .Ok(t)=advance_lab(next,a)else{assert false;return}
+ assert(lab_tick_seconds(t)==101&&get(lab_anchor_bytes(lab_tick_anchor(t)),8)==101)
+ assert(check_expiry_lab(t,102).is_ok())
+ let .Err(.Expired)=check_expiry_lab(t,101)else{assert false;return}
+ let .Err(.Window)=check_expiry_lab(t,101+MAX_TTL_SECONDS+1)else{assert false;return}
+ let .Err(.Future)=check_issued_lab(t,102,103)else{assert false;return}
+ let .Err(.Window)=check_issued_lab(t,100,101+MAX_TTL_SECONDS)else{assert false;return}
+ assert(check_issued_lab(t,100,101+MAX_TTL_SECONDS-1).is_ok())
+ for n in 0..16{assert(parse_lab_anchor(bytes[0..n]).is_err())}
+ let wrong=bytes.clone();wrong[7]^=1;assert(parse_lab_anchor(wrong).is_err())
+ let zero=bytes.clone();for i in 8..16{zero[i]=0};assert(parse_lab_anchor(zero).is_err())
+}
+test "native-host live OS sample and cold guarded tick"{
+ provide {ClockSource}{
+  let .Ok(now)=read_runtime()else{assert false;return};let a=start_runtime(now)
+  let raw=runtime_anchor_bytes(a)
+  let .Ok(prior)=parse_runtime_anchor(raw)else{assert false;return}
+  let .Ok(next)=read_runtime()else{assert false;return}
+  let .Ok(tick)=advance_runtime(next,prior)else{assert false;return}
+  let sec=runtime_tick_seconds(tick);assert(sec>=runtime_seconds(now)&&sec>=MIN_RUNTIME_SECONDS&&sec<MAX_SECONDS)
+  assert(check_expiry_runtime(tick,sec+30).is_ok());assert(check_expiry_runtime(tick,sec).is_err())
+  let bytes=runtime_anchor_bytes(runtime_tick_anchor(tick))
+  let .Ok(saved)=parse_runtime_anchor(bytes)else{assert false;return}
+  assert(runtime_anchor_bytes(saved)==bytes);assert(bytes[0..64]==raw[0..64])
+  let .Ok(fresh)=read_runtime()else{assert false;return}
+  let .Ok(t2)=advance_runtime(fresh,saved)else{assert false;return}
+  assert(runtime_tick_seconds(t2)>=sec)
+ }
+}

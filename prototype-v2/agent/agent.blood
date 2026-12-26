@@ -1,0 +1,85 @@
+namespace secret.agent
+@derive(Copy,Eq) enum AgentFailure{Wire,Role,Crypto,Expired,Phase,Payload,Conflict,Policy,Storage}
+struct Applied{pub event:Seen,pub duplicate:bool,pub receipt:Option<ReceiptEvidence>}
+struct Loaded{pub state:secret.state.State,pub events:Vec<Event>,pub seen:Vec<Seen>,pub raw:Vec<u8>,pub receipt:Option<ReceiptEvidence>}
+priv fn fixture_pk(r:u8)->Vec<u8>{match r{
+ 1=>[136,75,136,87,244,234,161,97,60,97,80,77,179,77,75,234,243,70,81,122,14,49,222,60,221,212,217,180,32,29,157,11],
+ 2=>[160,154,165,244,122,103,89,128,47,249,85,248,220,45,42,20,165,201,157,35,190,151,248,100,18,127,249,56,52,85,164,240],
+ 3=>[116,248,92,218,52,209,194,124,70,33,72,71,49,233,21,121,195,217,198,207,192,217,75,40,26,161,30,145,98,5,138,169],_=>[]}}
+priv fn registry(r:u8)->Option<secret.state.State> needs{secret.crypto.Sodium}{
+ let .Ok(s)=secret.state.create(workspace_id(),actor_id(r)) else{return .None}
+ for i in 1..4{let a=i.to_u8();if secret.state.register_identity(mut s,actor_id(a),fixture_pk(a),a!=3,a!=1).is_err(){return .None}}
+ for i in 1..5{let .Some(t)=step(i) else{return .None};if t.sender!=r&&t.recipient!=r{continue}
+  let .Ok(d)=secret.crypto.pair_key_digest_for(channel_key(t)) else{return .None}
+  if secret.state.register_pair(mut s,actor_id(t.sender),actor_id(t.recipient),d).is_err(){return .None}}
+ .Some(s)
+}
+priv fn validate_event(mut st:secret.state.State,r:u8,prev:[Seen],raw:[u8],now:u64,wanted:Option<u64>)->Result<Applied,AgentFailure> needs{secret.crypto.Sodium}{
+ let .Ok(e)=secret.wire.parse(raw) else{return .Err(.Wire)};let m=secret.wire.metadata(e)
+ let .Some(s)=slot_of(m) else{return .Err(.Role)};if (s.sender!=r&&s.recipient!=r)||(wanted.is_some()&&wanted!=.Some(s.slot)){return .Err(.Role)}
+ if m.expiry<=now||m.expiry-now>3600{return .Err(.Expired)}
+ let pk=fixture_pk(s.sender)
+ let .Ok(a)=secret.crypto.open(channel_key(s),pk,secret.wire.nonce(e),secret.wire.aad(e),secret.wire.ciphertext(e),secret.wire.signature(e)) else{return .Err(.Crypto)}
+ let plain=secret.crypto.plaintext(a);let old=seen_at(prev,s.slot);let duplicate=old.is_some()
+ if old is .Some(v){if v.wire!=raw||v.plaintext!=plain{return .Err(.Conflict)}}else{if !phase_allowed(r,s,prev){return .Err(.Phase)}}
+ let receipt:Option<ReceiptEvidence>=.None
+ if s.kind==6{let .Some(v)=check_receipt(s,prev,plain,pk) else{return .Err(.Payload)};receipt=.Some(v)}
+ else{let .Some(w)=nonreceipt_expected(r,s,prev) else{return .Err(.Payload)};if w!=plain{return .Err(.Payload)}}
+ let .Ok(out)=secret.state.apply(mut st,e,a,now) else{return .Err(.Policy)}
+ if out.duplicate!=duplicate||out.task!=m.task||out.message!=m.message||out.last_sequence!=m.sequence{return .Err(.Policy)}
+ .Ok(Applied{event:Seen{slot:s.slot,wire:copy_bytes(raw),plaintext:move plain},duplicate:duplicate,receipt:receipt})
+}
+priv fn load_role(path:str,r:u8,now:u64)->Result<Loaded,AgentFailure> needs{std.sys.Fs,secret.crypto.Sodium}{
+ let .Ok(raw)=bounded_read(path,MAX_LEDGER) else{return .Err(.Storage)};let .Ok(events)=parse_ledger(r,raw) else{return .Err(.Storage)}
+ let .Some(st)=registry(r) else{return .Err(.Crypto)};let seen:Vec<Seen>=[];let receipt:Option<ReceiptEvidence>=.None
+ for e in events{if e.at>now{return .Err(.Expired)};let x=validate_event(mut st,r,seen,e.wire,e.at,.None)?;if x.duplicate{return .Err(.Conflict)};seen.push(x.event.clone());if x.receipt.is_some(){receipt=x.receipt.clone()}}
+ if secret.state.report(st).messages!=events.len(){return .Err(.Policy)}
+ .Ok(Loaded{state:move st,events:move events,seen:move seen,raw:move raw,receipt:receipt})
+}
+priv fn make_wire(r:u8,t:Step,seen:[Seen],now:u64)->Result<Vec<u8>,AgentFailure> needs{secret.crypto.Sodium}{
+ if t.sender!=r||!phase_allowed(r,t,seen){return .Err(.Phase)}
+ let .Ok(id)=secret.crypto.fixture_identity(fixture_seed(r)) else{return .Err(.Crypto)};if secret.crypto.public_key(id)!=fixture_pk(r){return .Err(.Crypto)}
+ let sk=secret.crypto.synthetic_secret_key(id)
+ let p:Vec<u8>=[]
+ if t.kind==6{let .Some(x)=generate_receipt(t,seen,sk) else{return .Err(.Payload)};p=x}else{let .Some(x)=nonreceipt_expected(r,t,seen) else{return .Err(.Payload)};p=x}
+ let m=meta(t,now+300);let .Ok(n)=secret.crypto.random_nonce() else{return .Err(.Crypto)}
+ let .Ok(h)=secret.wire.header(m,n,p.len()) else{return .Err(.Wire)}
+ let .Ok(c)=secret.crypto.seal(channel_key(t),sk,n,h,p) else{return .Err(.Crypto)}
+ let .Ok(w)=secret.wire.assemble(m,n,c.ciphertext,c.signature) else{return .Err(.Wire)};.Ok(w)
+}
+priv fn remember(mut l:Loaded,path:str,r:u8,at:u64,a:Applied)->Result<(),AgentFailure> needs{std.sys.Fs}{
+ if a.duplicate{return .Ok(())};l.events.push(Event{at:at,wire:a.event.wire.clone()});l.seen.push(a.event.clone());if a.receipt.is_some(){l.receipt=a.receipt.clone()}
+ let .Ok(next)=ledger_bytes(r,l.events) else{return .Err(.Storage)}
+ if stable_replace(path,l.raw,next).is_err(){return .Err(.Storage)};l.raw=next;.Ok(())
+}
+priv fn status_text(x:Option<secret.state.Status>)->str{if x is .Some(q){match q{.Offered=>"\"Offered\"",.Accepted=>"\"Accepted\"",.Rejected=>"\"Rejected\"",.Completed=>"\"Completed\"",.Receipted=>"\"Receipted\"",.Cancelled=>"\"Cancelled\""}}else{"null"}}
+priv fn hex_json(x:[u8])->str{if x.len()==0{"null"}else{"\"${hex(x)}\""}}
+priv fn result_line(r:u8,action:str,slot:u64,dup:bool,l:Loaded,wire:[u8])->u8 needs{std.sys.Stdio}{
+ let a=secret.state.report(l.state);let c:Vec<u8>=[];let b:Vec<u8>=[];if l.receipt is .Some(e){c=e.commitment.clone();b=e.mock.root.clone()}
+ let d:Vec<u8>=[];if wire.len()>0{d=digest(wire)}
+ try{std.sys.Stdio.write_out(std.bytes.of_str("{\"ok\":true,\"mode\":\"synthetic-local-v1\",\"role\":\"${actor_name(r)}\",\"action\":\"${action}\",\"slot\":${slot},\"duplicate\":${dup},\"authenticatedMessages\":${a.messages},\"identities\":${a.identities},\"directionalPairs\":${a.pairs},\"taskCount\":${a.tasks},\"parentStatus\":${status_text(secret.state.task_status(l.state,task_id(1)))},\"childStatus\":${status_text(secret.state.task_status(l.state,task_id(2)))},\"lastRecordedTime\":${a.last_now},\"ledgerSha256\":${hex_json(digest(l.raw))},\"wireSha256\":${hex_json(d)},\"receiptCommitment\":${hex_json(c)},\"mockAnchorRoot\":${hex_json(b)},\"anchorAdapter\":\"mock\",\"anchorStatus\":\"unconfirmed\",\"anchorConfirmed\":false,\"networkContacted\":false,\"walletUsed\":false,\"productionAuthenticated\":false}\n"))?;0}catch{std.sys.IoError{..}=>1}
+}
+priv fn deny_agent(reason:str)->u8 needs{std.sys.Stdio}{std.sys.Stdio.eprintln("Secret synthetic local refusal: ${reason}");2}
+priv fn refused(e:AgentFailure)->u8 needs{std.sys.Stdio}{deny_agent(match e{.Wire=>"Wire",.Role=>"Role",.Crypto=>"Crypto",.Expired=>"Expired",.Phase=>"Phase",.Payload=>"Payload",.Conflict=>"Conflict",.Policy=>"Policy",.Storage=>"Storage"})}
+priv fn execute()->u8 needs{std.sys.Env,std.sys.Stdio,std.sys.Fs,secret.crypto.Sodium}{
+ let args:Vec<str>=[];for i in 0..7{let .Some(a)=std.sys.Env.arg(i) else{break};args.push(a)}
+ if args.len()!=6||args[0]!="--synthetic-local-v1"||!scope(args[1]){return deny_agent("Explicit bounded synthetic-local-v1 role command in private directory required")}
+ let root=args[1];let .Some(r)=actor(args[2]) else{return deny_agent("Role")};let action=args[3]
+ let .Some(now)=decimal(args[5],999999999999u64) else{return deny_agent("Time")};if now==0{return deny_agent("Time")}
+ let path="${root}/${actor_name(r)}.ledger"
+ if action=="init"{if args[4]!="-"||!absent(path){return deny_agent("Existing role ledger or unexpected slot")};let .Ok(raw)=ledger_bytes(r,[]) else{return deny_agent("Storage")}
+  let .Some(state)=registry(r) else{return deny_agent("Crypto")};if stable_replace(path,[],raw).is_err(){return deny_agent("Storage")}
+  return result_line(r,action,0,false,Loaded{state:state,events:[],seen:[],raw:raw,receipt:.None},[])}
+ let z=load_role(path,r,now);let l=match z{.Ok(v)=>move v,.Err(e)=>return refused(e)}
+ if action=="status"{if args[4]!="-"{return deny_agent("Slot")};return result_line(r,action,0,false,l,[])}
+ let .Some(n)=decimal(args[4],8) else{return deny_agent("Slot")};let .Some(t)=step(n) else{return deny_agent("Slot")};let relay="${root}/message-${n}.bin"
+ let raw:Vec<u8>=[];let existing=seen_at(l.seen,n)
+ if action=="send"{if t.sender!=r{return deny_agent("Role")};if existing is .Some(v){raw=v.wire.clone()}else{if !absent(relay){return deny_agent("Existing relay")};let v=make_wire(r,t,l.seen,now);raw=match v{.Ok(w)=>move w,.Err(e)=>return refused(e)}}}
+ else if action=="receive"{if t.recipient!=r{return deny_agent("Role")};let .Ok(w)=bounded_read(relay,MAX_WIRE) else{return deny_agent("Relay read")};raw=w}
+ else{return deny_agent("Action")}
+ let q=validate_event(mut l.state,r,l.seen,raw,now,.Some(n));let a=match q{.Ok(v)=>move v,.Err(e)=>return refused(e)}
+ if !a.duplicate&&remember(mut l,path,r,now,a).is_err(){return deny_agent("Storage")}
+ if action=="send"&&publish(relay,raw).is_err(){return deny_agent("Relay publication unknown; reopen role ledger before retry")}
+ result_line(r,action,n,a.duplicate,l,raw)
+}
+pub fn main()->u8{provide {std.sys.Host,secret.crypto.Sodium}{execute()}}
