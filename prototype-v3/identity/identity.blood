@@ -1,0 +1,189 @@
+// SECRET-IVY-002: synthetic-only signed identity registry with immutable
+// revision history. No storage, wallet, key persistence or provider network.
+namespace secret.identity
+pub const OFFER:u8=1
+pub const WORK:u8=2
+pub const BOTH:u8=3
+pub const MAX_MEMBERS:u64=16
+pub const MAX_PAIRS:u64=30
+pub const MAX_REVISIONS:u64=64
+pub const MAX_TTL:u64=3600
+@derive(Copy,Eq)
+pub enum Error{Bounds,Encoding,Workspace,Signature,Version,Previous,Registration,Revoked,Generation,KeyReuse,Pair,Permission,Recipient,Auth,Expired,Clock,Trust}
+pub struct MemberGrant{pub id:Vec<u8>,pub public_key:Vec<u8>,pub generation:u64,pub scopes:u8,pub revoked:bool}
+pub struct PairGrant{pub sender:Vec<u8>,pub recipient:Vec<u8>,pub sender_generation:u64,pub recipient_generation:u64,pub key_digest:Vec<u8>}
+pub struct Draft{pub workspace:Vec<u8>,pub revision:u64,pub previous:Vec<u8>,pub members:Vec<MemberGrant>,pub pairs:Vec<PairGrant>}
+pub struct Authority{priv workspace:Vec<u8>,priv admin:Vec<u8>}
+priv struct Snapshot{draft:Draft,pin:Vec<u8>}
+pub struct Registry{priv authority:Authority,priv history:Vec<Snapshot>}
+pub struct Evidence{
+ pub workspace:Vec<u8>,pub local:Vec<u8>,pub sender:Vec<u8>,pub recipient:Vec<u8>,pub kind:u8,
+ pub sender_generation:u64,pub recipient_generation:u64,pub sender_scopes:u8,pub recipient_scopes:u8,
+ pub pair_digest:Vec<u8>,pub trust_pin:Vec<u8>,pub revision:u64,pub at:u64,pub wire_pin:Vec<u8>,pub outgoing:bool
+}
+pub struct LiveAuthorization{priv evidence:Evidence,priv runtime:bool}
+pub struct ReplayAuthorization{priv evidence:Evidence}
+priv fn cp(x:[u8])->Vec<u8>{let v:Vec<u8>=[];v.push_bytes(x);move v}
+priv fn hx(x:[u8])->Vec<u8>{let v:Vec<u8>=[];for i in 0..x.len()/2{let a=x[i*2];let b=x[i*2+1];v.push((if a>=97{a-87}else{a-48})*16+(if b>=97{b-87}else{b-48}))};move v}
+priv fn sha(x:[u8])->Vec<u8>{cp(std.crypto.sha256(x))}
+priv fn zero(x:[u8])->bool{for b in x{if b!=0{return false}};true}
+priv fn valid32(x:[u8])->bool{x.len()==32&&!zero(x)}
+priv fn less(a:[u8],b:[u8])->bool{for i in 0..a.len(){if a[i]<b[i]{return true};if a[i]>b[i]{return false}};false}
+priv fn pair_less(a:PairGrant,b:PairGrant)->bool{if a.sender==b.sender{less(a.recipient,b.recipient)}else{less(a.sender,b.sender)}}
+priv fn put(mut b:Vec<u8>,v:u64){for i in 0..8{b.push(((v>>(i*8))&255).to_u8())}}
+priv fn get(b:[u8],at:u64)->u64{let n:u64=0;for i in 0..8{n|=b[at+i].to_u64()<<(8*i)};n}
+priv fn mi(d:Draft,id:[u8])->Option<u64>{for i in 0..d.members.len(){if d.members[i].id==id{return .Some(i)}};.None}
+priv fn pi(d:Draft,s:[u8],r:[u8])->Option<u64>{for i in 0..d.pairs.len(){let p=d.pairs[i];if p.sender==s&&p.recipient==r{return .Some(i)}};.None}
+priv fn same_member(a:MemberGrant,b:MemberGrant)->bool{a.id==b.id&&a.public_key==b.public_key&&a.generation==b.generation&&a.scopes==b.scopes&&a.revoked==b.revoked}
+priv fn same_pair(a:PairGrant,b:PairGrant)->bool{a.sender==b.sender&&a.recipient==b.recipient&&a.sender_generation==b.sender_generation&&a.recipient_generation==b.recipient_generation&&a.key_digest==b.key_digest}
+// Fixed *public synthetic fixture* authorities for primary and independent
+// cross-workspace negative control. No caller supplied admin credential.
+pub fn fixture_authority(workspace:[u8])->Result<Authority,Error>{
+ let admin=if workspace==Vec.filled(16,81u8){hx(b"7631c0d25e7873ad06c81bec03882231930e07dc6c0ee32e6e9f9d143aab0c79")}else if workspace==Vec.filled(16,82u8){hx(b"f252a43c99111a84a3a23b8b642741aea0f3b3b8502890d5b488c263e4e92374")}else{return .Err(.Workspace)}
+ .Ok(Authority{workspace:cp(workspace),admin:move admin})
+}
+pub fn authority_public_key(a:Authority)->Vec<u8>{a.admin.clone()}
+priv fn valid_draft(d:Draft)->Result<(),Error>{
+ if !secret.wire.valid_id(d.workspace)||d.previous.len()!=32||d.revision==0||d.revision>MAX_REVISIONS||d.members.len()==0||d.members.len()>MAX_MEMBERS||d.pairs.len()>MAX_PAIRS{return .Err(.Bounds)}
+ if (d.revision==1)!=zero(d.previous){return .Err(.Previous)}
+ for i in 0..d.members.len(){
+  let m=d.members[i]
+  if !secret.wire.valid_id(m.id)||!valid32(m.public_key)||m.generation==0||m.generation>MAX_REVISIONS||m.scopes>BOTH||m.revoked!=(m.scopes==0){return .Err(.Registration)}
+  if i>0&&!less(d.members[i-1].id,m.id){return .Err(.Encoding)}
+  for j in 0..i{if d.members[j].public_key==m.public_key{return .Err(.KeyReuse)}}
+ }
+ for i in 0..d.pairs.len(){
+  let p=d.pairs[i]
+  if p.sender==p.recipient||!valid32(p.key_digest){return .Err(.Pair)}
+  let .Some(s)=mi(d,p.sender)else{return .Err(.Registration)};let .Some(r)=mi(d,p.recipient)else{return .Err(.Registration)}
+  let a=d.members[s];let b=d.members[r]
+  if a.revoked||b.revoked{return .Err(.Revoked)}
+  if p.sender_generation!=a.generation||p.recipient_generation!=b.generation{return .Err(.Generation)}
+  if i>0&&!pair_less(d.pairs[i-1],p){return .Err(.Encoding)}
+  for j in 0..i{if d.pairs[j].key_digest==p.key_digest{return .Err(.KeyReuse)}}
+ };.Ok(())
+}
+pub fn encode_draft(d:Draft)->Result<Vec<u8>,Error>{
+ valid_draft(d)?;let b=cp(b"SECIDV02");b.push_bytes(d.workspace);put(mut b,d.revision);b.push_bytes(d.previous);b.push(d.members.len().to_u8());b.push(d.pairs.len().to_u8())
+ for m in d.members{b.push_bytes(m.id);b.push_bytes(m.public_key);put(mut b,m.generation);b.push(m.scopes);b.push(if m.revoked{1u8}else{0u8})}
+ for p in d.pairs{b.push_bytes(p.sender);b.push_bytes(p.recipient);put(mut b,p.sender_generation);put(mut b,p.recipient_generation);b.push_bytes(p.key_digest)}
+ .Ok(move b)
+}
+pub fn decode_draft(b:[u8])->Result<Draft,Error>{
+ if b.len()<66||b[0..8]!=b"SECIDV02"{return .Err(.Encoding)}
+ let mc=b[64].to_u64();let pc=b[65].to_u64()
+ if mc==0||mc>MAX_MEMBERS||pc>MAX_PAIRS||b.len()!=66+mc*58+pc*80{return .Err(.Bounds)}
+ let ms:Vec<MemberGrant>=[];let ps:Vec<PairGrant>=[];let at:u64=66
+ for _ in 0..mc{
+  let rev=b[at+57];if rev>1{return .Err(.Encoding)}
+  ms.push(MemberGrant{id:cp(b[at..at+16]),public_key:cp(b[at+16..at+48]),generation:get(b,at+48),scopes:b[at+56],revoked:rev==1});at+=58
+ }
+ for _ in 0..pc{ps.push(PairGrant{sender:cp(b[at..at+16]),recipient:cp(b[at+16..at+32]),sender_generation:get(b,at+32),recipient_generation:get(b,at+40),key_digest:cp(b[at+48..at+80])});at+=80}
+ let d=Draft{workspace:cp(b[8..24]),revision:get(b,24),previous:cp(b[32..64]),members:move ms,pairs:move ps}
+ let canon=encode_draft(d)?;if canon!=b{return .Err(.Encoding)};.Ok(move d)
+}
+// A *different* preimage domain under the already vetted Ed25519 receipt
+// signing API. The administrator signs this 32-byte commitment, never raw
+// task data. Proof is synthetic fixture authorization, not production PKI.
+pub fn commitment(d:Draft)->Result<Vec<u8>,Error>{let raw=encode_draft(d)?;let b=cp(b"SECRET-IVY002-ADMIN-REGISTRY-V1");put(mut b,raw.len());b.push_bytes(raw);.Ok(sha(b))}
+priv fn forbidden_admin_key(a:Authority,d:Draft)->bool{for m in d.members{if m.public_key==a.admin{return true}};false}
+pub fn bootstrap(a:Authority,d:Draft,sig:[u8])->Result<Registry,Error> needs{secret.crypto.Sodium}{
+ if d.workspace!=a.workspace{return .Err(.Workspace)};if d.revision!=1||!zero(d.previous){return .Err(.Version)}
+ let pin=commitment(d)?;if forbidden_admin_key(a,d){return .Err(.KeyReuse)}
+ if !secret.crypto.verify_receipt(a.admin,pin,sig){return .Err(.Signature)}
+ for m in d.members{if m.generation!=1||m.revoked{return .Err(.Generation)}}
+ .Ok(Registry{authority:a.clone(),history:[Snapshot{draft:d.clone(),pin:move pin}]})
+}
+priv fn top(r:Registry)->Snapshot{r.history[r.history.len()-1].clone()}
+pub fn latest(r:Registry)->Draft{top(r).draft}
+pub fn latest_pin(r:Registry)->Vec<u8>{top(r).pin}
+pub fn revision(r:Registry)->u64{r.history.len()}
+priv fn old_key(r:Registry,key:[u8])->bool{for s in r.history{for m in s.draft.members{if m.public_key==key{return true}}};false}
+priv fn old_pair(r:Registry,key:[u8])->bool{for s in r.history{for p in s.draft.pairs{if p.key_digest==key{return true}}};false}
+pub fn advance(r:Registry,d:Draft,sig:[u8])->Result<Registry,Error> needs{secret.crypto.Sodium}{
+ let prev=top(r);let old=prev.draft
+ if d.workspace!=r.authority.workspace{return .Err(.Workspace)}
+ if old.revision>=MAX_REVISIONS||d.revision!=old.revision+1{return .Err(.Version)}
+ if d.previous!=prev.pin{return .Err(.Previous)}
+ let pin=commitment(d)?;if forbidden_admin_key(r.authority,d){return .Err(.KeyReuse)}
+ if !secret.crypto.verify_receipt(r.authority.admin,pin,sig){return .Err(.Signature)}
+ // Revoked IDs cannot be deleted or re-enrolled; terminal tombstones persist.
+ for m in old.members{
+  let .Some(i)=mi(d,m.id)else{return .Err(.Registration)};let n=d.members[i]
+  if same_member(m,n){continue}
+  if m.revoked{return .Err(.Revoked)}
+  if m.generation>=MAX_REVISIONS||n.generation!=m.generation+1{return .Err(.Generation)}
+  if n.revoked{if n.public_key!=m.public_key||n.scopes!=0{return .Err(.Revoked)}}
+  else{
+   if n.public_key==m.public_key||old_key(r,n.public_key){return .Err(.KeyReuse)}
+  }
+ }
+ for n in d.members{
+  if mi(old,n.id).is_none(){if n.generation!=1||n.revoked{return .Err(.Generation)};if old_key(r,n.public_key){return .Err(.KeyReuse)}}
+ }
+ // Each still-present direction must bind the current endpoint generations.
+ // Unchanged directions preserve digest; rotated endpoint or new direction
+ // requires a digest never used in any older snapshot in this workspace.
+ for n in d.pairs{
+  if pi(old,n.sender,n.recipient) is .Some(i){
+   let p=old.pairs[i]
+   if same_pair(p,n){continue}
+   if p.sender_generation==n.sender_generation&&p.recipient_generation==n.recipient_generation{return .Err(.Generation)}
+  }
+  if old_pair(r,n.key_digest){return .Err(.KeyReuse)}
+ }
+ let history=r.history.clone();history.push(Snapshot{draft:d.clone(),pin:move pin});.Ok(Registry{authority:r.authority.clone(),history:move history})
+}
+priv fn lookup_snapshot(r:Registry,pin:[u8])->Option<Snapshot>{for s in r.history{if s.pin==pin{return .Some(s.clone())}};.None}
+pub fn member(r:Registry,id:[u8])->Option<MemberGrant>{let d=latest(r);let .Some(i)=mi(d,id)else{return .None};.Some(d.members[i].clone())}
+pub fn pair(r:Registry,sender:[u8],recipient:[u8])->Option<PairGrant>{let d=latest(r);let .Some(i)=pi(d,sender,recipient)else{return .None};.Some(d.pairs[i].clone())}
+pub fn historical_member(r:Registry,pin:[u8],id:[u8])->Option<MemberGrant>{let .Some(s)=lookup_snapshot(r,pin)else{return .None};let .Some(i)=mi(s.draft,id)else{return .None};.Some(s.draft.members[i].clone())}
+pub fn historical_pair(r:Registry,pin:[u8],sender:[u8],recipient:[u8])->Option<PairGrant>{let .Some(s)=lookup_snapshot(r,pin)else{return .None};let .Some(i)=pi(s.draft,sender,recipient)else{return .None};.Some(s.draft.pairs[i].clone())}
+priv fn permitted(kind:u8,a:u8,b:u8)->bool{
+ if kind==secret.wire.OFFER||kind==secret.wire.RECEIPT||kind==secret.wire.CANCEL{return (a&OFFER)!=0&&(b&WORK)!=0}
+ if kind==secret.wire.ACCEPT||kind==secret.wire.REJECT||kind==secret.wire.PROGRESS||kind==secret.wire.RESULT{return (a&WORK)!=0&&(b&OFFER)!=0};false
+}
+priv fn observe(s:Snapshot,local:[u8],p:secret.wire.Envelope,a:secret.crypto.Authenticated,at:u64)->Result<Evidence,Error>{
+ let m=secret.wire.metadata(p);let d=s.draft
+ if m.workspace!=d.workspace{return .Err(.Workspace)}
+ if !secret.wire.valid_id(local)||(m.sender!=local&&m.recipient!=local){return .Err(.Recipient)}
+ let .Some(si)=mi(d,m.sender)else{return .Err(.Registration)};let .Some(ri)=mi(d,m.recipient)else{return .Err(.Registration)}
+ let sender=d.members[si];let recipient=d.members[ri]
+ if sender.revoked||recipient.revoked{return .Err(.Revoked)}
+ let .Some(i)=pi(d,m.sender,m.recipient)else{return .Err(.Pair)};let key=d.pairs[i]
+ if key.sender_generation!=sender.generation||key.recipient_generation!=recipient.generation{return .Err(.Generation)}
+ if !permitted(m.kind,sender.scopes,recipient.scopes){return .Err(.Permission)}
+ if secret.crypto.sender_public_key(a)!=sender.public_key||secret.crypto.pair_key_digest(a)!=key.key_digest||secret.crypto.associated_data(a)!=secret.wire.aad(p)||secret.crypto.nonce(a)!=secret.wire.nonce(p)||secret.crypto.ciphertext(a)!=secret.wire.ciphertext(p)||secret.crypto.signature(a)!=secret.wire.signature(p){return .Err(.Auth)}
+ if at==0||m.expiry<=at||m.expiry-at>MAX_TTL{return .Err(.Expired)}
+ .Ok(Evidence{workspace:m.workspace.clone(),local:cp(local),sender:m.sender.clone(),recipient:m.recipient.clone(),kind:m.kind,sender_generation:sender.generation,recipient_generation:recipient.generation,sender_scopes:sender.scopes,recipient_scopes:recipient.scopes,pair_digest:key.key_digest.clone(),trust_pin:s.pin.clone(),revision:d.revision,at:at,wire_pin:sha(secret.wire.raw(p)),outgoing:m.sender==local})
+}
+pub fn authorize_runtime(r:Registry,local:[u8],p:secret.wire.Envelope,a:secret.crypto.Authenticated,tick:secret.clock.RuntimeTick)->Result<LiveAuthorization,Error>{
+ let m=secret.wire.metadata(p);if secret.clock.check_expiry_runtime(tick,m.expiry).is_err(){return .Err(.Expired)}
+ let e=observe(top(r),local,p,a,secret.clock.runtime_tick_seconds(tick))?;.Ok(LiveAuthorization{evidence:move e,runtime:true})
+}
+pub fn authorize_lab(r:Registry,local:[u8],p:secret.wire.Envelope,a:secret.crypto.Authenticated,tick:secret.clock.LabTick)->Result<LiveAuthorization,Error>{
+ let m=secret.wire.metadata(p);if secret.clock.check_expiry_lab(tick,m.expiry).is_err(){return .Err(.Expired)}
+ let e=observe(top(r),local,p,a,secret.clock.lab_tick_seconds(tick))?;.Ok(LiveAuthorization{evidence:move e,runtime:false})
+}
+// No clock injection into live authorizations. Replay timestamp is explicitly
+// historical, and only a separately verified durable journal may use this
+// distinct capability to reconstruct an already recorded event.
+pub fn authorize_replay(r:Registry,pin:[u8],local:[u8],p:secret.wire.Envelope,a:secret.crypto.Authenticated,at:u64)->Result<ReplayAuthorization,Error>{
+ let .Some(s)=lookup_snapshot(r,pin)else{return .Err(.Trust)}
+ let e=observe(s,local,p,a,at)?;.Ok(ReplayAuthorization{evidence:move e})
+}
+pub fn live_evidence(a:LiveAuthorization)->Evidence{a.evidence.clone()}
+pub fn replay_evidence(a:ReplayAuthorization)->Evidence{a.evidence.clone()}
+priv fn matches(e:Evidence,pin:[u8],local:[u8],p:secret.wire.Envelope,at:u64)->bool{
+ let m=secret.wire.metadata(p)
+ e.trust_pin==pin&&e.local==local&&e.workspace==m.workspace&&e.sender==m.sender&&e.recipient==m.recipient&&e.kind==m.kind&&e.at==at&&e.wire_pin==sha(secret.wire.raw(p))&&e.outgoing==(m.sender==local)
+}
+pub fn match_live_runtime(r:Registry,token:LiveAuthorization,local:[u8],p:secret.wire.Envelope,tick:secret.clock.RuntimeTick)->bool{
+ token.runtime&&secret.clock.check_expiry_runtime(tick,secret.wire.metadata(p).expiry).is_ok()&&matches(token.evidence,latest_pin(r),local,p,secret.clock.runtime_tick_seconds(tick))
+}
+pub fn match_live_lab(r:Registry,token:LiveAuthorization,local:[u8],p:secret.wire.Envelope,tick:secret.clock.LabTick)->bool{
+ !token.runtime&&secret.clock.check_expiry_lab(tick,secret.wire.metadata(p).expiry).is_ok()&&matches(token.evidence,latest_pin(r),local,p,secret.clock.lab_tick_seconds(tick))
+}
+pub fn match_replay(r:Registry,token:ReplayAuthorization,pin:[u8],local:[u8],p:secret.wire.Envelope,at:u64)->bool{
+ lookup_snapshot(r,pin).is_some()&&matches(token.evidence,pin,local,p,at)
+}

@@ -1,0 +1,43 @@
+// ONLY a private isolated verifier fixture. Not included in normal package.
+// This emits generated synthetic key images to an explicitly private temporary
+// directory for independent comparison, NEVER to stdout or shared/remote files.
+namespace secret.provision
+priv fn fixture_w()->Vec<u8>{Vec.filled(16,81u8)}
+priv fn fixture_id(r:u8)->Vec<u8>{Vec.filled(16,r)}
+priv fn fixture_commit()->Vec<u8>{Vec.filled(32,17u8)}
+priv fn capture_meta(s:u8,r:u8,msg:u8)->secret.wire.Metadata{
+ secret.wire.Metadata{workspace:fixture_w(),task:fixture_id(9),message:fixture_id(msg),sender:fixture_id(s),recipient:fixture_id(r),correlation:fixture_id(0),sequence:1,expiry:1000,kind:1}
+}
+priv fn write_fixture(name:str,b:[u8])->bool needs{std.sys.Fs}{
+ (try std.sys.Fs.write_durable(name,cp(b),std.os.SyncMode.Stable)).is_ok()
+}
+test "native isolated private reference comparator fixture"{
+ provide {std.sys.Host,secret.crypto.Sodium}{
+  let .Ok(a)=generate_admin(fixture_w())else{assert false;return};let apk=admin_public(a);let c=fixture_commit()
+  let .Ok(e)=generate_endpoint(fixture_w(),fixture_id(1),1)else{assert false;return};let .Ok(f)=generate_endpoint(fixture_w(),fixture_id(2),1)else{assert false;return};let .Ok(g)=generate_endpoint(fixture_w(),fixture_id(3),1)else{assert false;return}
+  let .Ok(s)=bind_endpoint(e,apk,c)else{assert false;return};let .Ok(r)=bind_endpoint(f,apk,c)else{assert false;return};let .Ok(other)=bind_endpoint(g,apk,c)else{assert false;return}
+  let .Ok(q)=generate_pair(fixture_w(),fixture_id(1),fixture_id(2),1,1,public_key(s),public_key(r))else{assert false;return}
+  let .Ok(reverse)=generate_pair(fixture_w(),fixture_id(2),fixture_id(1),1,1,public_key(r),public_key(s))else{assert false;return}
+  let .Ok(s1)=install_pair(s,q)else{assert false;return};let .Ok(r1)=install_pair(r,q)else{assert false;return}
+  let .Ok(s2)=install_pair(s1,reverse)else{assert false;return};let .Ok(r2)=install_pair(r1,reverse)else{assert false;return}
+  let .Ok(wire)=seal_outgoing(s2,capture_meta(1,2,7),public_key(r2),1,pair_binding(q).key_digest,b"synthetic-provision-reference-forward")else{assert false;return}
+  let .Ok(back)=seal_outgoing(r2,capture_meta(2,1,8),public_key(s2),1,pair_binding(reverse).key_digest,b"synthetic-provision-reference-reverse")else{assert false;return}
+  let .Ok(s3)=rotate_endpoint(s2)else{assert false;return}
+  let .Ok(q2)=generate_pair(fixture_w(),fixture_id(1),fixture_id(2),2,1,public_key(s3),public_key(r2))else{assert false;return}
+  let .Ok(s4)=install_pair(s3,q2)else{assert false;return};let .Ok(r3)=install_pair(r2,q2)else{assert false;return}
+  let .Ok(fresh)=seal_outgoing(s4,capture_meta(1,2,10),public_key(r3),1,pair_binding(q2).key_digest,b"synthetic-provision-reference-rotated")else{assert false;return}
+  let .Ok(adminsig)=sign_admin(a,fixture_w(),c)else{assert false;return};let .Ok(oldsig)=sign_receipt(s2,c)else{assert false;return};let .Ok(newsig)=sign_receipt(s4,c)else{assert false;return}
+  assert write_fixture("private/admin.bin",encode_admin_private(a))
+  assert write_fixture("private/sender.bin",encode_private(s2))
+  assert write_fixture("private/recipient.bin",encode_private(r2))
+  assert write_fixture("private/worker.bin",encode_private(other))
+  assert write_fixture("private/sender-rotated.bin",encode_private(s4))
+  assert write_fixture("private/recipient-rekeyed.bin",encode_private(r3))
+  assert write_fixture("private/forward.bin",wire)
+  assert write_fixture("private/reverse.bin",back)
+  assert write_fixture("private/rotated.bin",fresh)
+  assert write_fixture("private/admin-sig.bin",adminsig)
+  assert write_fixture("private/old-sig.bin",oldsig)
+  assert write_fixture("private/new-sig.bin",newsig)
+ }
+}

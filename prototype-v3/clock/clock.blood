@@ -1,0 +1,133 @@
+// SECRET-IVY-002 local time boundary. Authority is restricted to a trusted OS/process.
+// The deterministic lab clock has no conversion to a native runtime clock.
+namespace secret.clock
+pub extern service ClockSource {
+ fn sample(mut output:[u8])->i32 = "secret_clock_snapshot";
+}
+pub const MAX_TTL_SECONDS:u64=86400
+pub const MIN_RUNTIME_SECONDS:u64=1577836800 // 2020-01-01T00:00Z
+pub const MAX_SECONDS:u64=4102444800 // 2100-01-01T00:00Z, exclusive
+priv const NS:u64=1000000000
+priv const MAX_SAMPLE_NS:u64=100000000 // 100ms
+priv const MAX_CLOCK_SKEW_NS:u64=2000000000 // 2s, fixed from initial anchor as well as previous observation
+priv const MAX_MONOTONIC_NS:u64=9000000000000000000
+@derive(Copy,Eq)
+pub enum ClockError{Provider,Bounds,Format,Reboot,Rollback,Monotonic,Skew,Future,Expired,Window}
+@derive(Copy) priv struct Sample{wall:u64,before:u64,after:u64}
+pub struct RuntimeNow{priv boot:Vec<u8>,priv sample:Sample}
+pub struct RuntimeAnchor{priv boot:Vec<u8>,priv origin:Sample,priv last:Sample}
+pub struct RuntimeTick{priv anchor:RuntimeAnchor}
+@derive(Copy) pub struct LabNow{priv seconds:u64}
+@derive(Copy) pub struct LabAnchor{priv seconds:u64}
+@derive(Copy) pub struct LabTick{priv anchor:LabAnchor}
+
+priv fn put(mut b:Vec<u8>,x:u64){for i in 0..8{b.push(((x>>(i*8))&255).to_u8())}}
+priv fn get(b:[u8],off:u64)->u64{let n:u64=0;for i in 0..8{n|=b[off+i].to_u64()<<(8*i)};n}
+priv fn nonzero(b:[u8])->bool{for v in b{if v!=0{return true}};false}
+priv fn copy_sample(s:Sample)->Sample{Sample{wall:s.wall,before:s.before,after:s.after}}
+priv fn valid_sample(s:Sample)->bool{
+ s.wall>=MIN_RUNTIME_SECONDS*NS&&s.wall<MAX_SECONDS*NS&&s.before>0&&s.after<=MAX_MONOTONIC_NS&&s.after>=s.before&&s.after-s.before<=MAX_SAMPLE_NS
+}
+priv fn sample_from(b:[u8],off:u64)->Sample{Sample{wall:get(b,off),before:get(b,off+8),after:get(b,off+16)}}
+priv fn put_sample(mut b:Vec<u8>,s:Sample){put(mut b,s.wall);put(mut b,s.before);put(mut b,s.after)}
+priv fn decode_host(raw:[u8])->Result<RuntimeNow,ClockError>{
+ if raw.len()!=40||!nonzero(raw[0..16]){return .Err(.Format)}
+ let s=sample_from(raw,16);if !valid_sample(s){return .Err(.Bounds)}
+ // Store only domain-separated boot tag; no raw system boot identifier is exposed.
+ let b:Vec<u8>=[];b.push_bytes(b"SECRET-IVY-002-BOOT-TAG-V1");b.push_bytes(raw[0..16])
+ let boot:Vec<u8>=[];boot.push_bytes(std.crypto.sha256(b))
+ .Ok(RuntimeNow{boot:move boot,sample:move s})
+}
+pub fn read_runtime()->Result<RuntimeNow,ClockError> needs{ClockSource}{
+ let raw=Vec.filled(40,0u8)
+ if ClockSource.sample(mut raw)!=0{return .Err(.Provider)}
+ decode_host(raw)
+}
+pub fn runtime_seconds(now:RuntimeNow)->u64{now.sample.wall/NS}
+pub fn start_runtime(now:RuntimeNow)->RuntimeAnchor{
+ RuntimeAnchor{boot:now.boot.clone(),origin:copy_sample(now.sample),last:copy_sample(now.sample)}
+}
+// Both wall and BOOTTIME advance. A sampled realtime lies in the BOOTTIME bracket.
+// Compare against the preceding sample and the fixed initial reference to prevent
+// repeated individually tolerated small steps from accumulating an unbounded offset.
+priv fn progression(now:Sample,prior:Sample)->Result<(),ClockError>{
+ if now.wall<prior.wall{return .Err(.Rollback)}
+ if now.before<prior.after||now.after<=prior.after{return .Err(.Monotonic)}
+ let wall=now.wall-prior.wall;let low=now.before-prior.after;let high=now.after-prior.before
+ if wall<low&&low-wall>MAX_CLOCK_SKEW_NS{return .Err(.Skew)}
+ if wall>high&&wall-high>MAX_CLOCK_SKEW_NS{return .Err(.Skew)}
+ .Ok(())
+}
+pub fn advance_runtime(now:RuntimeNow,prior:RuntimeAnchor)->Result<RuntimeTick,ClockError>{
+ if now.boot!=prior.boot{return .Err(.Reboot)}
+ progression(now.sample,prior.last)?
+ progression(now.sample,prior.origin)?
+ .Ok(RuntimeTick{anchor:RuntimeAnchor{boot:now.boot.clone(),origin:copy_sample(prior.origin),last:copy_sample(now.sample)}})
+}
+pub fn runtime_tick_anchor(tick:RuntimeTick)->RuntimeAnchor{
+ RuntimeAnchor{boot:tick.anchor.boot.clone(),origin:copy_sample(tick.anchor.origin),last:copy_sample(tick.anchor.last)}
+}
+pub fn runtime_tick_seconds(tick:RuntimeTick)->u64{tick.anchor.last.wall/NS}
+// Persist opaque prior evidence with the corresponding durable operation. Decoding
+// an anchor asserts neither authenticity nor freshness; only an actual native
+// read plus successful advancement can yield RuntimeTick.
+pub fn runtime_anchor_bytes(a:RuntimeAnchor)->Vec<u8>{
+ let b:Vec<u8>=[];b.push_bytes(b"SECRTM02");b.push_bytes(a.boot)
+ put_sample(mut b,a.origin);put_sample(mut b,a.last)
+ move b
+}
+pub fn parse_runtime_anchor(b:[u8])->Result<RuntimeAnchor,ClockError>{
+ if b.len()!=88||b[0..8]!=b"SECRTM02"||!nonzero(b[8..40]){return .Err(.Format)}
+ let origin=sample_from(b,40);let last=sample_from(b,64)
+ if !valid_sample(origin)||!valid_sample(last){return .Err(.Bounds)}
+ let same=origin.wall==last.wall&&origin.before==last.before&&origin.after==last.after
+ if !same{progression(last,origin)?}
+ let boot:Vec<u8>=[];boot.push_bytes(b[8..40])
+ .Ok(RuntimeAnchor{boot:move boot,origin:move origin,last:move last})
+}
+priv fn valid_seconds(seconds:u64,min:u64)->bool{seconds>=min&&seconds<MAX_SECONDS}
+priv fn expiry_at(now:u64,expiry:u64,min:u64)->Result<(),ClockError>{
+ if !valid_seconds(now,min)||!valid_seconds(expiry,min){return .Err(.Bounds)}
+ if expiry<=now{return .Err(.Expired)}
+ if expiry-now>MAX_TTL_SECONDS{return .Err(.Window)}
+ .Ok(())
+}
+priv fn issued_at(now:u64,issued:u64,expiry:u64,min:u64)->Result<(),ClockError>{
+ if !valid_seconds(issued,min){return .Err(.Bounds)}
+ if issued>now{return .Err(.Future)}
+ expiry_at(now,expiry,min)?
+ if expiry-issued>MAX_TTL_SECONDS{return .Err(.Window)}
+ .Ok(())
+}
+pub fn check_expiry_runtime(tick:RuntimeTick,expiry:u64)->Result<(),ClockError>{
+ expiry_at(runtime_tick_seconds(tick),expiry,MIN_RUNTIME_SECONDS)
+}
+pub fn check_issued_runtime(tick:RuntimeTick,issued:u64,expiry:u64)->Result<(),ClockError>{
+ issued_at(runtime_tick_seconds(tick),issued,expiry,MIN_RUNTIME_SECONDS)
+}
+pub fn lab_now(seconds:u64)->Result<LabNow,ClockError>{
+ if !valid_seconds(seconds,1){return .Err(.Bounds)}
+ .Ok(LabNow{seconds:seconds})
+}
+pub fn lab_seconds(now:LabNow)->u64{now.seconds}
+pub fn start_lab(now:LabNow)->LabAnchor{LabAnchor{seconds:now.seconds}}
+pub fn advance_lab(now:LabNow,prior:LabAnchor)->Result<LabTick,ClockError>{
+ if now.seconds<prior.seconds{return .Err(.Rollback)}
+ .Ok(LabTick{anchor:LabAnchor{seconds:now.seconds}})
+}
+pub fn lab_tick_anchor(tick:LabTick)->LabAnchor{LabAnchor{seconds:tick.anchor.seconds}}
+pub fn lab_tick_seconds(tick:LabTick)->u64{tick.anchor.seconds}
+pub fn lab_anchor_bytes(a:LabAnchor)->Vec<u8>{
+ let b:Vec<u8>=[];b.push_bytes(b"SECLAB02");put(mut b,a.seconds);move b
+}
+pub fn parse_lab_anchor(b:[u8])->Result<LabAnchor,ClockError>{
+ if b.len()!=16||b[0..8]!=b"SECLAB02"{return .Err(.Format)}
+ let now=lab_now(get(b,8))?
+ .Ok(start_lab(now))
+}
+pub fn check_expiry_lab(tick:LabTick,expiry:u64)->Result<(),ClockError>{
+ expiry_at(lab_tick_seconds(tick),expiry,1)
+}
+pub fn check_issued_lab(tick:LabTick,issued:u64,expiry:u64)->Result<(),ClockError>{
+ issued_at(lab_tick_seconds(tick),issued,expiry,1)
+}

@@ -1,0 +1,16 @@
+{
+  "files": {
+    "endpoint-v3/admin_v3.blood": "1f45fe1efcb2fe4fc4d01b22a9ebe917b6ab5a4729030890c845856de1097968",
+    "endpoint-v3/coordinator_v3.blood": "22551bc7817d08bb2641bd5f76f9aa2ed4a4e0753ff38639b8b610a45de0c7e8",
+    "endpoint-v3/main_v3.blood": "168203e281f300699b05b8c4a5c2b01189c222232be35535e6b3d7ea77f80e00",
+    "endpoint-v3/receipt_v3.blood": "45a387ad5a638b1d169fb2b06969e2c569d52a7fa0def1c811189b475692554f",
+    "endpoint-v3/role_v3.blood": "6e20882519a1197ae311f5a805b0def2d8bdb78b532af2d8677b9bf4d7e362b7",
+    "endpoint-v3/runtime_v3.blood": "94dfbde4eee603c07e286f3f5c4aaafc38d9e962b3b1ef4ebaaaf23de78c3761",
+    "endpoint-v3/scenario_v3.blood": "8b4a2f575a29ad834ffb4232d6e9b544fb0f02ea764763bcc9e8ac1883c7b98c",
+    "endpoint-v3/state_v3.blood": "04caf1283a0022b8e4f499429e2bcd62f45f945ccafc03911e7a5624cecad329",
+    "endpoint-v3/time_v3.blood": "f016fdeb8a9cc34b7eedbb8ece8df3fc87314995f5191675cc349eaf7b6a10d5",
+    "provision/provision.blood": "38a705fe385e41e56e570dd142e7f887f95c0ad355d206a732241a117ea7092e"
+  },
+  "native_binary_sha256": "56df5986eacda91430d1b2c8d1f7cfcf9e0aa3a1282af640fab54bde222b5279",
+  "scope": "independent reviewed current source at native release issuance review, root-owned build provenance separate"
+}

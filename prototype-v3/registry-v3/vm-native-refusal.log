@@ -1,0 +1,4 @@
+query-v2 test scope=workspace
+secret.registry_v3.random independent anchors signed full chain and bounded canonical distribution (depth 0, Direct) unprepared
+refused secret.registry_v3.random independent anchors signed full chain and bounded canonical distribution: host effects require native execution
+listed=0 picked=1 executed=0 passed=0 failed=0 skipped=0 refused=1

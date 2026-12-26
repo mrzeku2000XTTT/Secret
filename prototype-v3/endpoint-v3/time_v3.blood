@@ -1,0 +1,17 @@
+namespace secret.endpoint_v3
+priv enum TimeSample{Lab(secret.clock.LabNow),Runtime(secret.clock.RuntimeNow)}
+priv enum CheckedTime{Lab(secret.clock.LabTick),Runtime(secret.clock.RuntimeTick)}
+priv fn sample_time(mode:secret.durable.Mode,lab:Option<u64>)->Option<TimeSample> needs{secret.clock.ClockSource}{
+ if mode is .Lab{let .Some(n)=lab else{return .None};let .Ok(x)=secret.clock.lab_now(n) else{return .None};return .Some(.Lab(x))}
+ if lab.is_some(){return .None};let .Ok(x)=secret.clock.read_runtime() else{return .None};.Some(.Runtime(x))
+}
+priv fn initial_anchor(s:TimeSample)->Vec<u8>{match s{.Lab(n)=>secret.clock.lab_anchor_bytes(secret.clock.start_lab(n)),.Runtime(n)=>secret.clock.runtime_anchor_bytes(secret.clock.start_runtime(n))}}
+priv fn checked_time(s:TimeSample,prior:[u8])->Option<CheckedTime>{
+ if s is .Lab(n){let .Ok(a)=secret.clock.parse_lab_anchor(prior) else{return .None};let .Ok(t)=secret.clock.advance_lab(n,a) else{return .None};return .Some(.Lab(t))}
+ let .Runtime(n)=s else{return .None};let .Ok(a)=secret.clock.parse_runtime_anchor(prior) else{return .None};let .Ok(t)=secret.clock.advance_runtime(n,a) else{return .None};.Some(.Runtime(t))
+}
+priv fn anchor_bytes(t:CheckedTime)->Vec<u8>{match t{.Lab(x)=>secret.clock.lab_anchor_bytes(secret.clock.lab_tick_anchor(x)),.Runtime(x)=>secret.clock.runtime_anchor_bytes(secret.clock.runtime_tick_anchor(x))}}
+priv fn tick_seconds(t:CheckedTime)->u64{match t{.Lab(x)=>secret.clock.lab_tick_seconds(x),.Runtime(x)=>secret.clock.runtime_tick_seconds(x)}}
+priv fn check_expiry(t:CheckedTime,expiry:u64)->bool{match t{.Lab(x)=>secret.clock.check_expiry_lab(x,expiry).is_ok(),.Runtime(x)=>secret.clock.check_expiry_runtime(x,expiry).is_ok()}}
+priv fn check_issued(t:CheckedTime,issued:u64,expiry:u64)->bool{match t{.Lab(x)=>secret.clock.check_issued_lab(x,issued,expiry).is_ok(),.Runtime(x)=>secret.clock.check_issued_runtime(x,issued,expiry).is_ok()}}
+priv fn valid_anchor(m:secret.durable.Mode,x:[u8])->bool{if m is .Lab{secret.clock.parse_lab_anchor(x).is_ok()}else{secret.clock.parse_runtime_anchor(x).is_ok()}}

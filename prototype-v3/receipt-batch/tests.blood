@@ -1,0 +1,73 @@
+namespace secret.receipts
+priv fn test_domain()->[u8;32]{std.crypto.sha256(std.bytes.of_str("synthetic-secret-batch-domain-v1"))}
+priv fn fixture(i:u64)->ReceiptInput{
+ let c=std.crypto.sha256(std.bytes.of_str("commit:$i"))
+ let a=std.crypto.sha256(std.bytes.of_str("signature-a:$i"))
+ let b=std.crypto.sha256(std.bytes.of_str("signature-b:$i"))
+ let salt=std.crypto.sha256(std.bytes.of_str("salt:$i"))
+ let sig:[u8;64]=[0u8;64]
+ for j in 0..32{sig[j]=a[j];sig[j+32]=b[j]}
+ ReceiptInput{commitment:c,signature:sig,salt:salt}
+}
+priv fn fixtures(n:u64)->Vec<ReceiptInput>{
+ let out:Vec<ReceiptInput>=[]
+ for i in 0..n{out.push(fixture(i))}
+ out
+}
+priv fn verify_case(n:u64,full:bool)->bool{
+ let domain_id=test_domain()
+ let xs=fixtures(n)
+ let .Some(b)=build(domain_id,xs) else{return false}
+ if root(b)!=golden(n)||count(b)!=n{return false}
+ let indexes:Vec<u64>=[0,n/2,n-1]
+ if full{indexes=[];for i in 0..n{indexes.push(i)}}
+ for i in indexes{let .Some(p)=prove(b,i) else{return false};if !verify(domain_id,root(b),xs[i],p){return false};if i==n-1&&p.siblings!=golden_siblings(n){return false}}
+ prove(b,n).is_none()
+}
+test "independent root vectors and every small proof"{
+ for n in [1u64,2,3,9]{assert verify_case(n,true)}
+}
+test "hundred synthetic receipts and all selected proofs"{
+ assert verify_case(100,false)
+}
+test "thousand and maximum bounded batch"{
+ assert verify_case(1000,false)
+ assert verify_case(1024,false)
+ assert build(test_domain(),fixtures(1025)).is_none()
+}
+test "invalid receipt, duplicate commitment and salt refusal"{
+ let dom=test_domain()
+ assert build(dom,[]).is_none()
+ assert build([0u8;32],[fixture(0)]).is_none()
+ let x=fixture(0)
+ assert build(dom,[x.clone(),x.clone()]).is_none()
+ let y=fixture(1)
+ y.salt=x.salt
+ assert build(dom,[x.clone(),y.clone()]).is_none()
+ y=fixture(1);y.commitment=x.commitment
+ assert build(dom,[x.clone(),y.clone()]).is_none()
+ y=fixture(1);y.signature=[0u8;64]
+ assert build(dom,[y]).is_none()
+}
+test "proof, salt, namespace, order, count and extra sibling tampering"{
+ let dom=test_domain()
+ let xs=fixtures(3)
+ let .Some(b)=build(dom,xs) else{assert false;return}
+ let .Some(p)=prove(b,2) else{assert false;return}
+ assert verify(dom,root(b),xs[2],p)
+ assert !verify([1u8;32],root(b),xs[2],p)
+ assert !verify(dom,[0u8;32],xs[2],p)
+ let x=xs[2].clone();x.salt[0]=x.salt[0]^1
+ assert !verify(dom,root(b),x,p)
+ let changed=xs[2].clone();changed.signature[63]=changed.signature[63]^1;assert !verify(dom,root(b),changed,p)
+ let q=Proof{count:4,index:p.index,siblings:p.siblings.clone()}
+ assert !verify(dom,root(b),xs[2],q)
+ let z=Proof{count:3,index:1,siblings:p.siblings.clone()}
+ assert !verify(dom,root(b),xs[2],z)
+ let e=Proof{count:3,index:2,siblings:p.siblings.clone()}
+ e.siblings.push([1u8;32]);assert !verify(dom,root(b),xs[2],e)
+ let t=Proof{count:3,index:2,siblings:[]}
+ assert !verify(dom,root(b),xs[2],t)
+ let .Some(reordered)=build(dom,[xs[1].clone(),xs[0].clone(),xs[2].clone()]) else{assert false;return}
+ assert root(b)!=root(reordered)
+}

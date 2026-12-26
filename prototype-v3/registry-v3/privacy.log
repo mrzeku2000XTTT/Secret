@@ -1,0 +1,62 @@
+private_current EXIT 1
+[check] rejected sealed_field_read: pin (registry.privacy.bad) at privacy/control.blood:2:51 (expr 1)
+ --> privacy/control.blood:2:51
+  |
+2 | pub fn bad(c:secret.registry_v3.Current)->Vec<u8>{c.pin.clone()}
+error: 1 definition(s) refused
+
+private_expected EXIT 1
+[check] rejected sealed_field_read: at (registry.privacy.bad) at privacy/control.blood:2:48 (expr 0)
+ --> privacy/control.blood:2:48
+  |
+2 | pub fn bad(e:secret.registry_v3.Expected)->u64{e.at}
+error: 1 definition(s) refused
+
+private_floor EXIT 1
+[check] rejected sealed_field_read: raw (registry.privacy.bad) at privacy/control.blood:2:57 (expr 1)
+ --> privacy/control.blood:2:57
+  |
+2 | pub fn bad(e:secret.registry_v3.ExpectedFloor)->Vec<u8>{e.raw.clone()}
+error: 1 definition(s) refused
+
+private_history EXIT 1
+[check] rejected sealed_field_read: pins (registry.privacy.bad) at privacy/control.blood:2:58 (expr 1)
+ --> privacy/control.blood:2:58
+  |
+2 | pub fn bad(i:secret.registry_v3.Installed)->Vec<Vec<u8>>{i.pins.clone()}
+error: 1 definition(s) refused
+
+forge_endpoint_anchor EXIT 1
+[check] rejected privacy_violation: priv struct literal (registry.privacy.bad) at privacy/control.blood:2:47 (expr 0)
+ --> privacy/control.blood:2:47
+  |
+2 | pub fn bad()->secret.provision.EndpointAnchor{secret.provision.EndpointAnchor{workspace:[],admin:[],genesis:[],member:[]}}
+error: 1 definition(s) refused
+
+historical_floor_as_expected EXIT 1
+[check] rejected type_mismatch: expected `secret.registry_v3.Expected`, found `secret.registry_v3.ExpectedFloor` (registry.privacy.bad) at privacy/control.blood:2:189 (expr 4)
+ --> privacy/control.blood:2:189
+  |
+2 | pub fn bad(i:secret.registry_v3.Installed,p:secret.provision.EndpointProvision,e:secret.registry_v3.ExpectedFloor,t:secret.clock.LabTick)->bool{secret.registry_v3.qualify_expected_lab(i,p,e,t).is_ok()}
+error: 1 definition(s) refused
+
+expected_as_current EXIT 1
+[check] rejected type_mismatch: expected `secret.registry_v3.Current`, found `secret.registry_v3.Expected` (registry.privacy.bad) at privacy/control.blood:2:228 (expr 3)
+ --> privacy/control.blood:2:228
+  |
+2 | pub fn bad(i:secret.registry_v3.Installed,e:secret.registry_v3.Expected,p:secret.provision.EndpointProvision,w:secret.wire.Envelope,a:secret.crypto.Authenticated,t:secret.clock.LabTick)->bool{secret.registry_v3.authorize_lab(i,e,p,w,a,t).is_ok()}
+error: 1 definition(s) refused
+
+lab_tick_as_runtime EXIT 1
+[check] rejected type_mismatch: expected `secret.clock.RuntimeTick`, found `secret.clock.LabTick` (registry.privacy.bad) at privacy/control.blood:2:190 (expr 5)
+ --> privacy/control.blood:2:190
+  |
+2 | pub fn bad(i:secret.registry_v3.Installed,p:secret.provision.EndpointProvision,e:secret.registry_v3.Expected,t:secret.clock.LabTick)->bool{secret.registry_v3.qualify_expected_runtime(i,p,e,t).is_ok()}
+error: 1 definition(s) refused
+
+raw_bool_as_auth EXIT 1
+[check] rejected type_mismatch: expected `secret.crypto.Authenticated`, found `bool` (registry.privacy.bad) at privacy/control.blood:2:203 (expr 6)
+ --> privacy/control.blood:2:203
+  |
+2 | pub fn bad(i:secret.registry_v3.Installed,c:secret.registry_v3.Current,p:secret.provision.EndpointProvision,w:secret.wire.Envelope,t:secret.clock.LabTick)->bool{secret.registry_v3.authorize_lab(i,c,p,w,true,t).is_ok()}
+error: 1 definition(s) refused

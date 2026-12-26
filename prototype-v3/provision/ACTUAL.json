@@ -1,0 +1,116 @@
+{
+  "actual_keys_or_images_or_key_hashes_published": false,
+  "capture_fixture_source_sha256": "56d8e8397f627ea5abe9bec50740c97e989f870b41cd744d08b1c7d0934f837c",
+  "independent_reference": {
+    "admin_secret_excluded_from_endpoint_images": true,
+    "direct_libsodium_xchacha_decryptions": 3,
+    "distinct_directional_secrets": 3,
+    "distinct_independently_derived_public_keys": 5,
+    "independent_ed25519_wire_signatures": 3,
+    "independent_receipt_commitment_signatures": 3,
+    "pair_distribution_exact": true,
+    "private_files_mode0600": 12,
+    "private_root_mode0700": true,
+    "rotated_image_excludes_old_signing_seed": true,
+    "worker_contains_no_pair_secret": true
+  },
+  "network": false,
+  "private_capture_deleted_before_reporting": true,
+  "production_authority": false,
+  "runs": [
+    {
+      "command": [
+        "blood",
+        "check",
+        "provision"
+      ],
+      "returncode": 0,
+      "summary": "ok: check\n"
+    },
+    {
+      "command": [
+        "blood",
+        "lint",
+        "provision"
+      ],
+      "returncode": 0,
+      "summary": "ok: 0 lint findings\n"
+    },
+    {
+      "command": [
+        "blood",
+        "test",
+        "provision",
+        "--engine",
+        "vm",
+        "--timeout",
+        "120"
+      ],
+      "returncode": 2,
+      "summary": "query-v2 test scope=reaching\nsecret.provision.native admin and endpoint private canonical scope, wrong root and key refuse (depth 0, Direct) unprepared\nsecret.provision.native exact generation bound retains public history only (depth 0, Direct) unprepared\nsecret.provision.native exact pair-scoped seal and decrypt, wrong public or role refused (depth 0, Direct) unprepared\nsecret.provision.native isolated private reference comparator fixture (depth 0, Direct) unprepared\nsecret.provision.native private image strict checks against rechecksummed forgery (depth 0, Direct) unprepared\nsecret.provision.native random independent keypairs and directional secrets are unique (depth 0, Direct) unprepared\nsecret.provision.native rotation randomizes signing key and retains exact old scoped decryption only (depth 0, Direct) unprepared\nsecret.provision.native scoped installation rejects same ID generation wrong enrolled key (depth 0, Direct) unprepared\nrefused secret.provision.native admin and endpoint private canonical scope, wrong root and key refuse: host effects require native execution\nrefused secret.provision.native exact generation bound retains public history only: host effects require native execution\nrefused secret.provision.native exact pair-scoped seal and decrypt, wrong public or role refused: host effects require native execution\nrefused secret.provision.native isolated private reference comparator fixture: host effects require native execution\nrefused secret.provision.native private image strict checks against rechecksummed forgery: host effects require native execution\nrefused secret.provision.native random independent keypairs and directional secrets are unique: host effects require native execution\nrefused secret.provision.native rotation randomizes signing key and retains exact old scoped decryption only: host effects require native execution\nrefused secret.provision.native scoped installation rejects same ID generation wrong enrolled key: host effects require native execution\nlisted=0 picked=8 executed=0 passed=0 failed=0 skipped=0 refused=8\n"
+    },
+    {
+      "command": [
+        "blood",
+        "test",
+        "provision",
+        "--engine",
+        "native",
+        "--timeout",
+        "120"
+      ],
+      "returncode": 0,
+      "summary": "ok listed=0 picked=8 executed=8 passed=8 failed=0 skipped=0 refused=0\n"
+    },
+    {
+      "case": "seed getter",
+      "command": [
+        "blood",
+        "check",
+        "rogue"
+      ],
+      "returncode": 1,
+      "summary": "[check] rejected sealed_field_read: seed (rogue.forge) at rogue/rogue.blood:2:61 (expr 0)\n --> rogue/rogue.blood:2:61\n  |\n2 | pub fn forge(p:secret.provision.EndpointProvision)->Vec<u8>{p.seed}\nerror: 1 definition(s) refused\n"
+    },
+    {
+      "case": "pair secret getter",
+      "command": [
+        "blood",
+        "check",
+        "rogue"
+      ],
+      "returncode": 1,
+      "summary": "[check] rejected sealed_field_read: key (rogue.forge) at rogue/rogue.blood:2:54 (expr 0)\n --> rogue/rogue.blood:2:54\n  |\n2 | pub fn forge(p:secret.provision.PairSecret)->Vec<u8>{p.key}\nerror: 1 definition(s) refused\n"
+    },
+    {
+      "case": "admin seed getter",
+      "command": [
+        "blood",
+        "check",
+        "rogue"
+      ],
+      "returncode": 1,
+      "summary": "[check] rejected sealed_field_read: seed (rogue.forge) at rogue/rogue.blood:2:58 (expr 0)\n --> rogue/rogue.blood:2:58\n  |\n2 | pub fn forge(p:secret.provision.AdminProvision)->Vec<u8>{p.seed}\nerror: 1 definition(s) refused\n"
+    },
+    {
+      "case": "anchor constructor",
+      "command": [
+        "blood",
+        "check",
+        "rogue"
+      ],
+      "returncode": 1,
+      "summary": "[check] rejected privacy_violation: priv struct literal (rogue.forge) at rogue/rogue.blood:2:49 (expr 0)\n --> rogue/rogue.blood:2:49\n  |\n2 | pub fn forge()->secret.provision.EndpointAnchor{secret.provision.EndpointAnchor{workspace:[],admin:[],genesis:[],member:[]}}\nerror: 1 definition(s) refused\n"
+    }
+  ],
+  "source_pins": {
+    "crypto/crypto.blood": "4ce3167d36d158680113cc56053b692c1831c917d0b8ac779e7ea36c457e4e1b",
+    "crypto/package.blood": "c60e76d724233f2b72fc7783c6d26ea8aaee0f524352f0429c71393380d008bf",
+    "crypto/sodium_bridge.c": "98e74575ad60a6ea2abf187600719a61c02646bd11e84728ac29992b2204a7ab",
+    "provision/package.blood": "6801a086e861484e6163f4c2859d75230d48cf057265f755d36db94c0ec68c8e",
+    "provision/provision.blood": "38a705fe385e41e56e570dd142e7f887f95c0ad355d206a732241a117ea7092e",
+    "provision/tests.blood": "94f760c2a72371ea12764fcb41205199be969944471dbb76da88ce3bdd6131f7",
+    "wire/package.blood": "e59f225063ddc3347b9af8cf29cc63950247848b6151a8acdd17c070b1f109b7",
+    "wire/wire.blood": "31d3a540d97da6ff82be0eb2203018325d4cc3a70d779fe331024de95847308c"
+  }
+}

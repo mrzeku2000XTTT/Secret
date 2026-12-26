@@ -1,0 +1,12 @@
+namespace secret.endpoint_v3
+const MAX_WIRE:u64=32768
+const MAX_LEDGER:u64=8388608
+const MAX_STATE:u64=8388608
+const MAX_HISTORY:u64=222000
+const MAX_PRIVATE:u64=32768
+priv fn copy_bytes(v:[u8])->Vec<u8>{let b:Vec<u8>=[];b.push_bytes(v);b}
+priv fn digest(v:[u8])->Vec<u8>{copy_bytes(std.crypto.sha256(v))}
+priv fn append_le(mut b:Vec<u8>,v:u64,n:u64){for i in 0..n{b.push(((v>>(8*i))&255).to_u8())}}
+priv fn read_le(b:[u8],off:u64,n:u64)->Option<u64>{if n>8||off>b.len()||n>b.len()-off{return .None};let v:u64=0;for i in 0..n{v|=b[off+i].to_u64()<<(8*i)};.Some(v)}
+priv fn decimal(v:str,max:u64)->Option<u64>{if v.len()==0||v.len()>12{return .None};let n:u64=0;for i in 0..v.len(){let c=v.byte(i);if c<48||c>57{return .None};let d=(c-48).to_u64();if d>max||n>(max-d)/10{return .None};n=n*10+d};.Some(n)}
+priv fn hex(v:[u8])->str{let b=std.bytes.Bytes.new();let xs="0123456789abcdef";for x in v{b.push_byte(xs.byte((x>>4).to_u64()));b.push_byte(xs.byte((x&15).to_u64()))};try{b.to_str()?}catch{std.Malformed{..}=>"HEX-ENCODING-REFUSED"}}

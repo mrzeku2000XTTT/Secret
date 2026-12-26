@@ -1,0 +1,252 @@
+// SECRET-IVY-003: independently OS-random synthetic endpoint keys.
+// Secret private images may ONLY be used for local endpoint/admin persistence.
+// No provider import, public key exchange, production authority or raw key getter.
+namespace secret.provision
+pub const MAX_GENERATION:u64=64
+pub const MAX_PAIR_HISTORY:u64=128
+pub const MAX_PRIVATE_BYTES:u64=32768
+@derive(Copy,Eq)
+pub enum Error{Bounds,Format,Workspace,Identity,Generation,Anchor,Pair,KeyReuse,Crypto,Scope}
+pub struct Enrollment{priv workspace:Vec<u8>,priv id:Vec<u8>,priv seed:Vec<u8>,priv pk:Vec<u8>}
+pub struct AdminProvision{priv workspace:Vec<u8>,priv seed:Vec<u8>,priv pk:Vec<u8>}
+pub struct PairBinding{pub workspace:Vec<u8>,pub sender:Vec<u8>,pub recipient:Vec<u8>,pub sender_generation:u64,pub recipient_generation:u64,pub sender_public:Vec<u8>,pub recipient_public:Vec<u8>,pub key_digest:Vec<u8>}
+pub struct PairSecret{priv binding:PairBinding,priv key:Vec<u8>}
+pub struct EndpointAnchor{priv workspace:Vec<u8>,priv admin:Vec<u8>,priv genesis:Vec<u8>,priv member:Vec<u8>}
+pub struct EndpointProvision{priv anchor:EndpointAnchor,priv seed:Vec<u8>,priv public_history:Vec<Vec<u8>>,priv pairs:Vec<PairSecret>}
+priv fn cp(v:[u8])->Vec<u8>{let out:Vec<u8>=[];out.push_bytes(v);move out}
+priv fn sha(v:[u8])->Vec<u8>{cp(std.crypto.sha256(v))}
+priv fn nonzero(v:[u8])->bool{for b in v{if b!=0{return true}};false}
+priv fn valid32(v:[u8])->bool{v.len()==32&&nonzero(v)}
+priv fn valid_generation(g:u64)->bool{g>0&&g<=MAX_GENERATION}
+priv fn put(mut b:Vec<u8>,v:u64,n:u64){for i in 0..n{b.push(((v>>(8*i))&255).to_u8())}}
+priv fn get(v:[u8],at:u64,n:u64)->u64{let x:u64=0;for i in 0..n{x|=v[at+i].to_u64()<<(8*i)};x}
+priv fn less(a:[u8],b:[u8])->bool{for i in 0..a.len(){if a[i]<b[i]{return true};if a[i]>b[i]{return false}};false}
+priv fn pair_less(a:PairBinding,b:PairBinding)->bool{
+ if a.sender!=b.sender{return less(a.sender,b.sender)}
+ if a.recipient!=b.recipient{return less(a.recipient,b.recipient)}
+ if a.sender_generation!=b.sender_generation{return a.sender_generation<b.sender_generation}
+ a.recipient_generation<b.recipient_generation
+}
+priv fn same_coordinate(a:PairBinding,b:PairBinding)->bool{
+ a.workspace==b.workspace&&a.sender==b.sender&&a.recipient==b.recipient&&a.sender_generation==b.sender_generation&&a.recipient_generation==b.recipient_generation
+}
+priv fn valid_binding(a:PairBinding)->bool{
+ secret.wire.valid_id(a.workspace)&&secret.wire.valid_id(a.sender)&&secret.wire.valid_id(a.recipient)&&a.sender!=a.recipient&&valid_generation(a.sender_generation)&&valid_generation(a.recipient_generation)&&valid32(a.sender_public)&&valid32(a.recipient_public)&&a.sender_public!=a.recipient_public&&valid32(a.key_digest)
+}
+priv fn derive(seed:[u8])->Result<secret.crypto.Identity,Error> needs{secret.crypto.Sodium}{
+ if !valid32(seed){return .Err(.Bounds)}
+ // Existing reviewed sodium Ed25519 seed-keypair adapter receives an actual
+ // random synthetic seed here, NOT deterministic fixture key material.
+ let .Ok(i)=secret.crypto.fixture_identity(seed)else{return .Err(.Crypto)}
+ if !valid32(secret.crypto.public_key(i)){return .Err(.Crypto)}
+ .Ok(i)
+}
+priv fn random_seed()->Result<Vec<u8>,Error> needs{secret.crypto.Sodium}{
+ let .Ok(seed)=secret.crypto.random_bytes32()else{return .Err(.Crypto)}
+ if !valid32(seed){return .Err(.Crypto)}
+ .Ok(seed)
+}
+pub fn generate_endpoint(workspace:[u8],id:[u8],generation:u64)->Result<Enrollment,Error> needs{secret.crypto.Sodium}{
+ if !secret.wire.valid_id(workspace)||!secret.wire.valid_id(id){return .Err(.Bounds)}
+ if generation!=1{return .Err(.Generation)}
+ let seed=random_seed()?;let i=derive(seed)?
+ .Ok(Enrollment{workspace:cp(workspace),id:cp(id),seed:move seed,pk:secret.crypto.public_key(i)})
+}
+pub fn enrollment_public_key(e:Enrollment)->Vec<u8>{e.pk.clone()}
+pub fn enrollment_workspace(e:Enrollment)->Vec<u8>{e.workspace.clone()}
+pub fn enrollment_member(e:Enrollment)->Vec<u8>{e.id.clone()}
+pub fn generate_admin(workspace:[u8])->Result<AdminProvision,Error> needs{secret.crypto.Sodium}{
+ if !secret.wire.valid_id(workspace){return .Err(.Workspace)}
+ let seed=random_seed()?;let i=derive(seed)?
+ .Ok(AdminProvision{workspace:cp(workspace),seed:move seed,pk:secret.crypto.public_key(i)})
+}
+pub fn admin_public(a:AdminProvision)->Vec<u8>{a.pk.clone()}
+pub fn admin_workspace(a:AdminProvision)->Vec<u8>{a.workspace.clone()}
+pub fn sign_admin(a:AdminProvision,workspace:[u8],commitment:[u8])->Result<Vec<u8>,Error> needs{secret.crypto.Sodium}{
+ if a.workspace!=workspace{return .Err(.Workspace)}
+ if !valid32(commitment){return .Err(.Bounds)}
+ let i=derive(a.seed)?;if secret.crypto.public_key(i)!=a.pk{return .Err(.Identity)}
+ let .Ok(sig)=secret.crypto.sign_receipt(secret.crypto.synthetic_secret_key(i),commitment)else{return .Err(.Crypto)}
+ .Ok(sig)
+}
+// Named alias for existing registry integration: both sign only a bounded
+// commitment under the preexisting reviewed Ed25519 receipt signature domain.
+pub fn sign_registry(a:AdminProvision,workspace:[u8],commitment:[u8])->Result<Vec<u8>,Error> needs{secret.crypto.Sodium}{
+ sign_admin(a,workspace,commitment)
+}
+pub fn bind_endpoint(e:Enrollment,admin_public:[u8],genesis_commitment:[u8])->Result<EndpointProvision,Error>{
+ if !valid32(admin_public)||!valid32(genesis_commitment)||e.pk==admin_public{return .Err(.Anchor)}
+ .Ok(EndpointProvision{anchor:EndpointAnchor{workspace:e.workspace.clone(),admin:cp(admin_public),genesis:cp(genesis_commitment),member:e.id.clone()},seed:e.seed.clone(),public_history:[e.pk.clone()],pairs:[]})
+}
+pub fn endpoint_anchor(p:EndpointProvision)->EndpointAnchor{
+ EndpointAnchor{workspace:p.anchor.workspace.clone(),admin:p.anchor.admin.clone(),genesis:p.anchor.genesis.clone(),member:p.anchor.member.clone()}
+}
+pub fn anchor_workspace(a:EndpointAnchor)->Vec<u8>{a.workspace.clone()}
+pub fn anchor_admin(a:EndpointAnchor)->Vec<u8>{a.admin.clone()}
+pub fn anchor_genesis(a:EndpointAnchor)->Vec<u8>{a.genesis.clone()}
+pub fn anchor_member(a:EndpointAnchor)->Vec<u8>{a.member.clone()}
+pub fn workspace(p:EndpointProvision)->Vec<u8>{p.anchor.workspace.clone()}
+pub fn member_id(p:EndpointProvision)->Vec<u8>{p.anchor.member.clone()}
+pub fn generation(p:EndpointProvision)->u64{p.public_history.len()}
+pub fn public_key(p:EndpointProvision)->Vec<u8>{p.public_history[generation(p)-1].clone()}
+pub fn matches_anchor(p:EndpointProvision,w:[u8],id:[u8],admin:[u8],genesis:[u8])->bool{
+ p.anchor.workspace==w&&p.anchor.member==id&&p.anchor.admin==admin&&p.anchor.genesis==genesis
+}
+pub fn matches_member(p:EndpointProvision,w:[u8],id:[u8],pk:[u8],g:u64)->bool{
+ p.anchor.workspace==w&&p.anchor.member==id&&generation(p)==g&&public_key(p)==pk
+}
+pub fn matches_historical_member(p:EndpointProvision,w:[u8],id:[u8],pk:[u8],g:u64)->bool{
+ p.anchor.workspace==w&&p.anchor.member==id&&g>0&&g<=generation(p)&&p.public_history[g-1]==pk
+}
+pub fn rotate_endpoint(p:EndpointProvision)->Result<EndpointProvision,Error> needs{secret.crypto.Sodium}{
+ if generation(p)>=MAX_GENERATION{return .Err(.Generation)}
+ let seed=random_seed()?;let i=derive(seed)?;let pk=secret.crypto.public_key(i)
+ if pk==p.anchor.admin||p.public_history.contains(pk){return .Err(.KeyReuse)}
+ let hist=p.public_history.clone();hist.push(pk)
+ // Old signing seed is intentionally absent from the newly encoded image;
+ // old public identities and strictly scoped pair keys remain for replay.
+ .Ok(EndpointProvision{anchor:endpoint_anchor(p),seed:move seed,public_history:move hist,pairs:p.pairs.clone()})
+}
+pub fn generate_pair(w:[u8],sender:[u8],recipient:[u8],sg:u64,rg:u64,sender_pk:[u8],recipient_pk:[u8])->Result<PairSecret,Error> needs{secret.crypto.Sodium}{
+ if !secret.wire.valid_id(w)||!secret.wire.valid_id(sender)||!secret.wire.valid_id(recipient)||sender==recipient||!valid32(sender_pk)||!valid32(recipient_pk)||sender_pk==recipient_pk{return .Err(.Pair)}
+ if !valid_generation(sg)||!valid_generation(rg){return .Err(.Generation)}
+ let key=random_seed()?;let .Ok(d)=secret.crypto.pair_key_digest_for(key)else{return .Err(.Crypto)}
+ if !valid32(d){return .Err(.Crypto)}
+ .Ok(PairSecret{binding:PairBinding{workspace:cp(w),sender:cp(sender),recipient:cp(recipient),sender_generation:sg,recipient_generation:rg,sender_public:cp(sender_pk),recipient_public:cp(recipient_pk),key_digest:move d},key:move key})
+}
+pub fn pair_binding(pair:PairSecret)->PairBinding{pair.binding.clone()}
+priv fn local_pair_generation(p:EndpointProvision,b:PairBinding)->Option<u64>{
+ if b.workspace!=p.anchor.workspace{return .None}
+ if b.sender==p.anchor.member{return .Some(b.sender_generation)}
+ if b.recipient==p.anchor.member{return .Some(b.recipient_generation)}
+ .None
+}
+pub fn install_pair(p:EndpointProvision,pair:PairSecret)->Result<EndpointProvision,Error> needs{secret.crypto.Sodium}{
+ let b=pair.binding
+ if !valid_binding(b)||!valid32(pair.key){return .Err(.Pair)}
+ let .Some(g)=local_pair_generation(p,b)else{return .Err(.Scope)}
+ let local_pk=if b.sender==p.anchor.member{b.sender_public}else{b.recipient_public}
+ if !matches_historical_member(p,b.workspace,p.anchor.member,local_pk,g){return .Err(.Identity)}
+ let .Ok(d)=secret.crypto.pair_key_digest_for(pair.key)else{return .Err(.Crypto)}
+ if d!=b.key_digest{return .Err(.Pair)}
+ for q in p.pairs{
+  if same_coordinate(q.binding,b){
+   if q.binding.key_digest!=d||q.key!=pair.key||q.binding.sender_public!=b.sender_public||q.binding.recipient_public!=b.recipient_public{return .Err(.KeyReuse)}
+   return .Ok(p.clone()) // exact retry is idempotent
+  }
+  if q.binding.key_digest==d{return .Err(.KeyReuse)}
+ }
+ if g!=generation(p){return .Err(.Generation)}
+ if p.pairs.len()>=MAX_PAIR_HISTORY{return .Err(.Bounds)}
+ let next:Vec<PairSecret>=[];let added=false
+ for q in p.pairs{if !added&&pair_less(b,q.binding){next.push(pair.clone());added=true};next.push(q.clone())}
+ if !added{next.push(pair.clone())}
+ .Ok(EndpointProvision{anchor:endpoint_anchor(p),seed:p.seed.clone(),public_history:p.public_history.clone(),pairs:move next})
+}
+priv fn find_pair(p:EndpointProvision,w:[u8],s:[u8],r:[u8],sg:u64,rg:u64,d:[u8])->Option<PairSecret>{
+ if p.anchor.workspace!=w||!valid32(d){return .None}
+ for q in p.pairs{let b=q.binding;if b.sender==s&&b.recipient==r&&b.sender_generation==sg&&b.recipient_generation==rg&&b.key_digest==d{return .Some(q.clone())}}
+ .None
+}
+pub fn pair_matches(p:EndpointProvision,w:[u8],sender:[u8],recipient:[u8],sg:u64,rg:u64,digest:[u8])->bool{
+ find_pair(p,w,sender,recipient,sg,rg,digest).is_some()
+}
+// Exact local provision-to-registry keys and direction; the simpler query
+// above is a non-authoritative coordinate/digest diagnostic.
+pub fn pair_matches_keys(p:EndpointProvision,w:[u8],sender:[u8],recipient:[u8],sender_pk:[u8],recipient_pk:[u8],sg:u64,rg:u64,digest:[u8])->bool{
+ let .Some(q)=find_pair(p,w,sender,recipient,sg,rg,digest)else{return false}
+ q.binding.sender_public==sender_pk&&q.binding.recipient_public==recipient_pk
+}
+// Sender and recipient key generation/digest arguments must come from the
+// verified signed registry. This local scope check is not registry authority.
+pub fn seal_outgoing(p:EndpointProvision,m:secret.wire.Metadata,recipient_pk:[u8],recipient_generation:u64,expected_pair_digest:[u8],plain:[u8])->Result<Vec<u8>,Error> needs{secret.crypto.Sodium}{
+ if m.workspace!=p.anchor.workspace||m.sender!=p.anchor.member{return .Err(.Scope)}
+ let g=generation(p);let .Some(q)=find_pair(p,m.workspace,m.sender,m.recipient,g,recipient_generation,expected_pair_digest)else{return .Err(.Pair)}
+ if q.binding.sender_public!=public_key(p)||q.binding.recipient_public!=recipient_pk{return .Err(.Identity)}
+ let i=derive(p.seed)?;if secret.crypto.public_key(i)!=public_key(p){return .Err(.Identity)}
+ let .Ok(n)=secret.crypto.random_nonce()else{return .Err(.Crypto)}
+ let .Ok(a)=secret.wire.header(m,n,plain.len())else{return .Err(.Format)}
+ let .Ok(sealed)=secret.crypto.seal(q.key,secret.crypto.synthetic_secret_key(i),n,a,plain)else{return .Err(.Crypto)}
+ let .Ok(raw)=secret.wire.assemble(m,n,sealed.ciphertext,sealed.signature)else{return .Err(.Format)}
+ .Ok(raw)
+}
+pub fn open_local(p:EndpointProvision,envelope:secret.wire.Envelope,sender_pk:[u8],recipient_pk:[u8],sg:u64,rg:u64,expected_pair_digest:[u8])->Result<secret.crypto.Authenticated,Error> needs{secret.crypto.Sodium}{
+ let m=secret.wire.metadata(envelope)
+ if m.workspace!=p.anchor.workspace||!valid32(sender_pk)||!valid32(recipient_pk)||sender_pk==recipient_pk{return .Err(.Scope)}
+ if m.sender==p.anchor.member{
+  if !matches_historical_member(p,m.workspace,m.sender,sender_pk,sg){return .Err(.Identity)}
+ }else if m.recipient==p.anchor.member{
+  if !matches_historical_member(p,m.workspace,m.recipient,recipient_pk,rg){return .Err(.Identity)}
+ }else{return .Err(.Scope)}
+ let .Some(q)=find_pair(p,m.workspace,m.sender,m.recipient,sg,rg,expected_pair_digest)else{return .Err(.Pair)}
+ if q.binding.sender_public!=sender_pk||q.binding.recipient_public!=recipient_pk{return .Err(.Identity)}
+ let .Ok(auth)=secret.crypto.open(q.key,sender_pk,secret.wire.nonce(envelope),secret.wire.aad(envelope),secret.wire.ciphertext(envelope),secret.wire.signature(envelope))else{return .Err(.Crypto)}
+ if secret.crypto.pair_key_digest(auth)!=expected_pair_digest{return .Err(.Pair)}
+ .Ok(auth)
+}
+pub fn sign_receipt(p:EndpointProvision,commitment:[u8])->Result<Vec<u8>,Error> needs{secret.crypto.Sodium}{
+ if !valid32(commitment){return .Err(.Bounds)}
+ let i=derive(p.seed)?;if secret.crypto.public_key(i)!=public_key(p){return .Err(.Identity)}
+ let .Ok(s)=secret.crypto.sign_receipt(secret.crypto.synthetic_secret_key(i),commitment)else{return .Err(.Crypto)}
+ .Ok(s)
+}
+// PRIVATE local persistence. Not a transport format or public deliverable.
+// Exact scope/permission must additionally be checked by private-root and
+// signed-registry orchestration before any real authorization.
+pub fn encode_admin_private(a:AdminProvision)->Vec<u8>{
+ let b:Vec<u8>=[];b.push_bytes(b"SECADM03");b.push_bytes(a.workspace);b.push_bytes(a.pk);b.push_bytes(a.seed)
+ let d=sha(b);b.push_bytes(d);move b
+}
+pub fn decode_admin_private(b:[u8])->Result<AdminProvision,Error> needs{secret.crypto.Sodium}{
+ if b.len()!=120||b[0..8]!=b"SECADM03"||sha(b[0..88])!=b[88..120]||!secret.wire.valid_id(b[8..24])||!valid32(b[24..56]){return .Err(.Format)}
+ let seed=cp(b[56..88]);let i=derive(seed)?
+ if secret.crypto.public_key(i)!=b[24..56]{return .Err(.Identity)}
+ let a=AdminProvision{workspace:cp(b[8..24]),seed:move seed,pk:cp(b[24..56])}
+ if encode_admin_private(a)!=b{return .Err(.Format)};.Ok(move a)
+}
+// SECPRV03: magic8+workspace16+member16+adminPK32+genesis32+seed32+history count u8+pair count u16.
+// History public keys (32 each), then pair coordinates, endpoint public keys and key/digest (176 each),
+// then unkeyed SHA256 corruption checksum. All integers little endian.
+pub fn encode_private(p:EndpointProvision)->Vec<u8>{
+ let b:Vec<u8>=[];b.push_bytes(b"SECPRV03");b.push_bytes(p.anchor.workspace);b.push_bytes(p.anchor.member);b.push_bytes(p.anchor.admin);b.push_bytes(p.anchor.genesis);b.push_bytes(p.seed);put(mut b,generation(p),1);put(mut b,p.pairs.len(),2)
+ for pk in p.public_history{b.push_bytes(pk)}
+ for q in p.pairs{
+  let z=q.binding;b.push_bytes(z.sender);b.push_bytes(z.recipient);put(mut b,z.sender_generation,8);put(mut b,z.recipient_generation,8);b.push_bytes(z.sender_public);b.push_bytes(z.recipient_public);b.push_bytes(q.key);b.push_bytes(z.key_digest)
+ }
+ let digest=sha(b);b.push_bytes(digest);move b
+}
+pub fn decode_private(b:[u8])->Result<EndpointProvision,Error> needs{secret.crypto.Sodium}{
+ if b.len()<203||b.len()>MAX_PRIVATE_BYTES||b[0..8]!=b"SECPRV03"{return .Err(.Bounds)}
+ let end=b.len()-32;if sha(b[0..end])!=b[end..b.len()]{return .Err(.Format)}
+ if !secret.wire.valid_id(b[8..24])||!secret.wire.valid_id(b[24..40])||!valid32(b[40..72])||!valid32(b[72..104]){return .Err(.Anchor)}
+ let n=get(b,136,1);let k=get(b,137,2)
+ if !valid_generation(n)||k>MAX_PAIR_HISTORY||end!=139+n*32+k*176{return .Err(.Bounds)}
+ let seed=cp(b[104..136]);let own=derive(seed)?;let history:Vec<Vec<u8>>=[]
+ let pos:u64=139
+ for _ in 0..n{let pk=cp(b[pos..pos+32]);pos+=32;if !valid32(pk)||pk==b[40..72]||history.contains(pk){return .Err(.KeyReuse)};history.push(move pk)}
+ if secret.crypto.public_key(own)!=history[n-1]{return .Err(.Identity)}
+ let a=EndpointAnchor{workspace:cp(b[8..24]),member:cp(b[24..40]),admin:cp(b[40..72]),genesis:cp(b[72..104])};let pairs:Vec<PairSecret>=[]
+ for i in 0..k{
+  let binding=PairBinding{workspace:a.workspace.clone(),sender:cp(b[pos..pos+16]),recipient:cp(b[pos+16..pos+32]),sender_generation:get(b,pos+32,8),recipient_generation:get(b,pos+40,8),sender_public:cp(b[pos+48..pos+80]),recipient_public:cp(b[pos+80..pos+112]),key_digest:cp(b[pos+144..pos+176])};let key=cp(b[pos+112..pos+144]);pos+=176
+  if !valid_binding(binding)||!valid32(key){return .Err(.Pair)}
+  let g:u64=0
+  if binding.sender==a.member{g=binding.sender_generation}else if binding.recipient==a.member{g=binding.recipient_generation}else{return .Err(.Scope)}
+  if g>n{return .Err(.Generation)}
+  let local_pk=if binding.sender==a.member{binding.sender_public}else{binding.recipient_public}
+  if history[g-1]!=local_pk{return .Err(.Identity)}
+  let .Ok(d)=secret.crypto.pair_key_digest_for(key)else{return .Err(.Crypto)}
+  if d!=binding.key_digest{return .Err(.Pair)}
+  if i>0&&!pair_less(pairs[i-1].binding,binding){return .Err(.Format)}
+  for prior in pairs{if prior.binding.key_digest==d{return .Err(.KeyReuse)}}
+  pairs.push(PairSecret{binding:move binding,key:move key})
+ }
+ if pos!=end{return .Err(.Format)}
+ let p=EndpointProvision{anchor:move a,seed:move seed,public_history:move history,pairs:move pairs}
+ if encode_private(p)!=b{return .Err(.Format)}
+ .Ok(move p)
+}
+pub fn decode_expected(b:[u8],w:[u8],id:[u8],admin:[u8],genesis:[u8])->Result<EndpointProvision,Error> needs{secret.crypto.Sodium}{
+ let p=decode_private(b)?
+ if !matches_anchor(p,w,id,admin,genesis){return .Err(.Anchor)}
+ .Ok(p)
+}

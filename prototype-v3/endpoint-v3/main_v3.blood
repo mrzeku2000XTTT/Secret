@@ -1,0 +1,2 @@
+namespace secret.endpoint_v3
+pub fn main()->u8{provide {std.sys.Host,secret.crypto.Sodium,secret.clock.ClockSource,secret.durable.Posix}{let .Some(flag)=std.sys.Env.arg(0) else{return deny_endpoint(.Role)};if flag=="--synthetic-endpoint-v3-provision-lab"||flag=="--synthetic-endpoint-v3-provision-runtime"{return provision_entry()};if flag=="--synthetic-endpoint-v3-admin-lab"||flag=="--synthetic-endpoint-v3-admin-runtime"{return admin_entry()};if flag=="--synthetic-endpoint-v3-rotate-lab"||flag=="--synthetic-endpoint-v3-rotate-runtime"{return rotate_entry()};endpoint_entry()}}

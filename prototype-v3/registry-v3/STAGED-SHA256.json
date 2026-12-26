@@ -1,0 +1,19 @@
+{
+  "clock/clock.blood": "068629da5976458abca098532e17911783e03f4c60aa09963c43125948ba4d8a",
+  "clock/package.blood": "c67d9bb271a100dad856f78875a655a5c19dc4a08135f9e104d3fc1293a837ca",
+  "clock/posix_clock.c": "6933ec1de4cd30c668f7e783e6a7d22c0dbf6e1601c716cb7ab40f922d4e9e18",
+  "crypto/crypto.blood": "4ce3167d36d158680113cc56053b692c1831c917d0b8ac779e7ea36c457e4e1b",
+  "crypto/package.blood": "c60e76d724233f2b72fc7783c6d26ea8aaee0f524352f0429c71393380d008bf",
+  "crypto/sodium_bridge.c": "98e74575ad60a6ea2abf187600719a61c02646bd11e84728ac29992b2204a7ab",
+  "identity/identity-v3-authority.blood": "dfc50bdc274539df69d9aef7d2a1a7969fbf857d948c5f8f3efab7a06ad19bdd",
+  "identity/identity.blood": "8a780bbc621c1f9415948fa5dd1c497672f9342e97efbbcc50953028131e0a6a",
+  "identity/package.blood": "431d1b76855bc8ab4768e4f5d5f3f5e0ea9efa3d96dc4477d4efd94e9d072611",
+  "provision/package.blood": "6801a086e861484e6163f4c2859d75230d48cf057265f755d36db94c0ec68c8e",
+  "provision/provision.blood": "38a705fe385e41e56e570dd142e7f887f95c0ad355d206a732241a117ea7092e",
+  "registry/package.blood": "ee2eca0ffdd298fce10862d3ad94ab65e0261d69036ed14f8295b9449465e46f",
+  "registry/registry.blood": "29998a18e7da4e00998010cfb0e20ffa62a39c982db04f0d6adb5833df5260af",
+  "registry/tests.blood": "8c47c619e27211e472ccee275362eab7a475732a361613b92de8c87e94554957",
+  "wire/package.blood": "e59f225063ddc3347b9af8cf29cc63950247848b6151a8acdd17c070b1f109b7",
+  "wire/wire.blood": "31d3a540d97da6ff82be0eb2203018325d4cc3a70d779fe331024de95847308c",
+  "workspace.blood": "3851d92ba4cc342cdc7575afa3c40177f93cd1069e07562143e56aba8aa3fa69"
+}

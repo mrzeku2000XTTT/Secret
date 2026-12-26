@@ -1,0 +1,8 @@
+{
+  "scope": "public canonical synthetic shape, not a verified signature",
+  "body_length": 160,
+  "wire_length": 224,
+  "commitment": "884749f5f25d2a71d3704e78431d2e8c3db61b5adec2a09b2a93565480f65f0e",
+  "wire_sha256": "8225647fb33c0a594f5b10897b76b0856ec1083701df80aea7439bc2713c49da",
+  "sha256_oracle": "Python hashlib + struct, independent canonical encoding"
+}

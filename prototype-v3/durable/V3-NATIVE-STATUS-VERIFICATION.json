@@ -1,0 +1,187 @@
+{
+  "actualForeignUidRefusal": false,
+  "currentAuthority": false,
+  "groups": 26,
+  "nativeBinarySHA": "331319d3c6625925fd5109532e00da7d0991f4354eff4843ef05361498a339ce",
+  "networkAfter": {
+    "lo": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "networkBefore": {
+    "lo": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "nextJournalSHA": "49f8f2b22d3a41e703c36a96097ba1740e0c2ed8274453c65a16eeb6f55b6709",
+  "passed": 25,
+  "physicalStatusNeverCreatesLockOrDeletesPending": true,
+  "priorJournalSHA": "e92c12051edb4c376f2f210336a858eae189edf54cb0439f768040d6aef83851",
+  "results": [
+    {
+      "case": "empty-read-write-recover-no-lock-creation"
+    },
+    {
+      "case": "explicit-create-refuses-nonempty-missing-lock"
+    },
+    {
+      "case": "unlocked-temp-never-cleaned-or-locked"
+    },
+    {
+      "case": "private-provision-cas-and-read-only-token-refuses-replace-publish-recover",
+      "fileMode": "0600",
+      "inventoryPin": "676ac660f8439fe97d3a6b918958fb583a00bf4dc6ab92ecd28be5a1feb2e258",
+      "owner": 1000,
+      "rawProvisionPrinted": false,
+      "rootMode": "0700",
+      "singleLink": true
+    },
+    {
+      "case": "lost-lock-with-existing-durable-records-refused",
+      "inventoryPin": "092d4f704dbf2ffb160f6133f45d41050bc92e2c315f1f233080ad08c2e8aa30"
+    },
+    {
+      "case": "real-sigkill-stable-boundary-1",
+      "cleanupOnlyExplicit": true,
+      "finalOneEventExactWire": true,
+      "killExit": -9,
+      "oldOrNew": "old",
+      "physicalPendingBeforeStatus": true,
+      "readOnlyStatusPreservedAllBytes": true
+    },
+    {
+      "case": "real-sigkill-stable-boundary-2",
+      "cleanupOnlyExplicit": false,
+      "finalOneEventExactWire": true,
+      "killExit": -9,
+      "oldOrNew": "new",
+      "physicalPendingBeforeStatus": false,
+      "readOnlyStatusPreservedAllBytes": true
+    },
+    {
+      "case": "real-sigkill-stable-boundary-3",
+      "cleanupOnlyExplicit": false,
+      "finalOneEventExactWire": true,
+      "killExit": -9,
+      "oldOrNew": "new",
+      "physicalPendingBeforeStatus": false,
+      "readOnlyStatusPreservedAllBytes": true
+    },
+    {
+      "case": "real-sigkill-stable-boundary-4",
+      "cleanupOnlyExplicit": false,
+      "finalOneEventExactWire": true,
+      "killExit": -9,
+      "oldOrNew": "new",
+      "physicalPendingBeforeStatus": false,
+      "readOnlyStatusPreservedAllBytes": true
+    },
+    {
+      "case": "shared-read-lock-no-writer-or-recover"
+    },
+    {
+      "case": "exclusive-write-lock-read-refused-no-mutation"
+    },
+    {
+      "case": "unauthorized-logical-recover-leaves-safe-temp"
+    },
+    {
+      "case": "recover-refuses-changed-pending-inode",
+      "oldSubstitutePreserved": true
+    },
+    {
+      "allModesRefuse": true,
+      "case": "unsafe-pending-mode",
+      "targetUnchanged": true
+    },
+    {
+      "allModesRefuse": true,
+      "case": "unsafe-pending-symlink",
+      "targetUnchanged": true
+    },
+    {
+      "allModesRefuse": true,
+      "case": "unsafe-pending-hardlink",
+      "targetUnchanged": true
+    },
+    {
+      "allModesRefuse": true,
+      "case": "unsafe-pending-directory",
+      "targetUnchanged": true
+    },
+    {
+      "case": "unsafe-lock-mode",
+      "targetUnchanged": true
+    },
+    {
+      "case": "unsafe-lock-symlink",
+      "targetUnchanged": true
+    },
+    {
+      "case": "unsafe-lock-hardlink",
+      "targetUnchanged": true
+    },
+    {
+      "case": "unsafe-lock-nonempty",
+      "targetUnchanged": true
+    },
+    {
+      "case": "unsafe-provision-mode",
+      "cleanupNotAuthorized": true,
+      "targetUnchanged": true
+    },
+    {
+      "case": "unsafe-provision-symlink",
+      "cleanupNotAuthorized": true,
+      "targetUnchanged": true
+    },
+    {
+      "case": "unsafe-provision-hardlink",
+      "cleanupNotAuthorized": true,
+      "targetUnchanged": true
+    },
+    {
+      "case": "wrong-root-mode-symlink-and-v2-prefix-refused"
+    },
+    {
+      "actualOwnUid": 1000,
+      "case": "different-owner-capability",
+      "errno": 22,
+      "skippedForeignUid": true
+    }
+  ],
+  "scope": "Actual isolated native Blood v3 status/recovery primitives, test-only synthetic identity and process SIGKILL; no production keys, provider, hardware-power-loss guarantee, or whole-root rollback claim",
+  "skipped": 1,
+  "testOnlyCrashDriverSHA": "5f942a1588a77409e9181cb250cb5584d48022fbe04135fca30477e2793343f9",
+  "wireSHA": "5851a60bd0507aff06239c522990bafd9f7f237c893a21b7233895c6cb8b8011"
+}

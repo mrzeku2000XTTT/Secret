@@ -1,0 +1,1 @@
+Package{name:"secret_durable",src:".",caps:[],deps:[Dep{name:"secret_wire"}],ffi:Ffi{symbols:["secret_durable_*"],linux:Link{c_sources:["posix_bridge.c"],libs:["pthread"]}}}
