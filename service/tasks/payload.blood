@@ -1,0 +1,110 @@
+namespace secret.tasks
+/// Canonical private plaintext payload for a checked Secret envelope.
+/// All capability bits are requests only, never authority.
+pub enum Payload{
+ Offer{title:str,brief:str,requested_scopes:u8},
+ Accept{offer_digest:[u8;32]},
+ Reject{offer_digest:[u8;32],reason:str},
+ Progress{offer_digest:[u8;32],percent:u8,note:str},
+ Result{offer_digest:[u8;32],result_digest:[u8;32],summary:str},
+ ReceiptNotice{result_digest:[u8;32],receipt_commitment:[u8;32]},
+ Cancel{offer_digest:[u8;32],reason:str}
+}
+priv const MAX_DOC:u64=4352
+priv fn nonzero(x:[u8])->bool{for b in x{if b!=0{return true}};false}
+priv fn allowed_text(t:str,max:u64,empty:bool)->bool{
+ if t.len()>max||(!empty&&t.len()==0){return false}
+ for b in std.bytes.of_str(t){if b<32&&b!=9&&b!=10||b==127{return false}}
+ true
+}
+priv fn text(mut b:std.bytes.Bytes,t:str){b.push_u16_le(t.len().to_u16());b.push_bytes(std.bytes.of_str(t))}
+pub fn encode(p:Payload)->Option<Vec<u8>>{
+ let b=std.bytes.Bytes.new();b.push_str("STASKV01")
+ match p{
+ .Offer{title,brief,requested_scopes}=>{
+  if !allowed_text(title,96,false)||!allowed_text(brief,4096,false)||requested_scopes==0||requested_scopes>7{return .None}
+  b.push_byte(1);b.push_byte(requested_scopes);text(mut b,title);text(mut b,brief)
+ },
+ .Accept{offer_digest}=>{
+  if !nonzero(offer_digest){return .None};b.push_byte(2);b.push_bytes(offer_digest)
+ },
+ .Reject{offer_digest,reason}=>{
+  if !nonzero(offer_digest)||!allowed_text(reason,512,false){return .None};b.push_byte(3);b.push_bytes(offer_digest);text(mut b,reason)
+ },
+ .Progress{offer_digest,percent,note}=>{
+  if !nonzero(offer_digest)||percent>100||!allowed_text(note,1024,true){return .None};b.push_byte(4);b.push_bytes(offer_digest);b.push_byte(percent);text(mut b,note)
+ },
+ .Result{offer_digest,result_digest,summary}=>{
+  if !nonzero(offer_digest)||!nonzero(result_digest)||!allowed_text(summary,1024,true){return .None};b.push_byte(5);b.push_bytes(offer_digest);b.push_bytes(result_digest);text(mut b,summary)
+ },
+ .ReceiptNotice{result_digest,receipt_commitment}=>{
+  if !nonzero(result_digest)||!nonzero(receipt_commitment){return .None};b.push_byte(6);b.push_bytes(result_digest);b.push_bytes(receipt_commitment)
+ },
+ .Cancel{offer_digest,reason}=>{
+  if !nonzero(offer_digest)||!allowed_text(reason,512,false){return .None};b.push_byte(7);b.push_bytes(offer_digest);text(mut b,reason)
+ }
+ }
+ let out:Vec<u8>=[];out.push_bytes(b.view_of());.Some(out)
+}
+priv fn digest(raw:[u8],mut at:u64)->Option<[u8;32]>{
+ if at>raw.len()||raw.len()-at<32{return .None}
+ let v:[u8;32]=[0u8;32];for i in 0..32{v[i]=raw[at+i]}
+ at+=32;.Some(v)
+}
+priv fn read_text(raw:[u8],mut at:u64,limit:u64)->Option<str>{
+ if at>raw.len()||raw.len()-at<2{return .None}
+ let n=raw[at].to_u64()|(raw[at+1].to_u64()<<8);at+=2
+ if n>limit||at>raw.len()||n>raw.len()-at{return .None}
+ let b=std.bytes.Bytes.new();b.push_bytes(raw[at..at+n]);at+=n
+ try{.Some(b.to_str()?)}catch{std.Malformed{..}=>.None}
+}
+pub fn decode(raw:[u8])->Option<Payload>{
+ if raw.len()<9||raw.len()>MAX_DOC||raw[0..8]!=std.bytes.of_str("STASKV01"){return .None}
+ let tag=raw[8];let at:u64=9
+ let p:Payload=match tag{
+ 1=>{
+  if at>=raw.len(){return .None};let scopes=raw[at];at+=1
+  let .Some(title)=read_text(raw,mut at,96) else{return .None}
+  let .Some(brief)=read_text(raw,mut at,4096) else{return .None}
+  .Offer{title:move title,brief:move brief,requested_scopes:scopes}
+ },
+ 2=>{
+  let .Some(d)=digest(raw,mut at) else{return .None};.Accept{offer_digest:d}
+ },
+ 3=>{
+  let .Some(d)=digest(raw,mut at) else{return .None}
+  let .Some(reason)=read_text(raw,mut at,512) else{return .None}
+  .Reject{offer_digest:d,reason:move reason}
+ },
+ 4=>{
+  let .Some(d)=digest(raw,mut at) else{return .None};if at>=raw.len(){return .None};let percent=raw[at];at+=1
+  let .Some(note)=read_text(raw,mut at,1024) else{return .None}
+  .Progress{offer_digest:d,percent:percent,note:move note}
+ },
+ 5=>{
+  let .Some(d)=digest(raw,mut at) else{return .None}
+  let .Some(result)=digest(raw,mut at) else{return .None}
+  let .Some(summary)=read_text(raw,mut at,1024) else{return .None}
+  .Result{offer_digest:d,result_digest:result,summary:move summary}
+ },
+ 6=>{
+  let .Some(result)=digest(raw,mut at) else{return .None}
+  let .Some(receipt)=digest(raw,mut at) else{return .None}
+  .ReceiptNotice{result_digest:result,receipt_commitment:receipt}
+ },
+ 7=>{
+  let .Some(d)=digest(raw,mut at) else{return .None}
+  let .Some(reason)=read_text(raw,mut at,512) else{return .None}
+  .Cancel{offer_digest:d,reason:move reason}
+ },
+ _=>return .None
+ }
+ if at!=raw.len(){return .None}
+ let .Some(canonical)=encode(p) else{return .None}
+ if canonical!=raw{return .None};.Some(move p)
+}
+/// Only a digest over a canonical payload, not a signature or authorization.
+pub fn payload_digest(p:Payload)->Option<[u8;32]>{
+ let .Some(raw)=encode(p) else{return .None}
+ let b=std.bytes.Bytes.new();b.push_str("SECRET_TYPED_PAYLOAD_V1");b.push_bytes(raw);.Some(std.crypto.sha256(b.view_of()))
+}

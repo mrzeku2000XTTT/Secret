@@ -36,7 +36,8 @@
         "service/relay/README.md",
         "service/receipts/README.md",
         "docs/integration-blueprint.md",
-        "REPORTING.md"
+        "REPORTING.md",
+        "service/tasks/README.md"
       ],
       "deliverable": "New source-only PR under distinct owned paths, using exact reviewed PR2 head. Verify independently provisioned synthetic identities and separate private state roots, authenticated signed registry updates and explicit revocation/rotation distribution, stale/missing registry and revoked payload refusal, crash and repeat delivery without task effect duplication, prove status never deletes/unlinks (including .secret.pending) or document separate explicit recovery. No actual provider, real wallet, funds, or use of deterministic fixtures for production; no merge. ARCHITECT:REPORT with exact base/head and tests."
     },
@@ -98,7 +99,8 @@
         "service/http/",
         "service/workspace.blood",
         "service/relay/",
-        "service/receipts/"
+        "service/receipts/",
+        "service/tasks/"
       ],
       "deliverable": "Hosted frontend, local UI state test, versioned backend boundary, then real authenticated persistent service; retain mock labeling until independently verified."
     }
@@ -213,7 +215,7 @@
     "next": [
       {
         "id": "SECRET-IVY-004",
-        "scope": "Integrate checked identity/time and durable endpoint state behind scoped local /v1 and MCP read/write task tools. Use dot's existing service/http and service/mcp interface; no duplicate router or UI. Establish capability-bound authenticated caller, cross-workspace denial, idempotency and read-only status boundary on synthetic participants. Real provider connection only after separate authorization."
+        "scope": "Integrate checked identity/time and durable endpoint state behind scoped local /v1 and MCP read/write task tools. Use dot's existing service/http and service/mcp interface; no duplicate router or UI. Establish capability-bound authenticated caller, cross-workspace denial, idempotency and read-only status boundary on synthetic participants. Real provider connection only after separate authorization. Use existing service/tasks canonical payload codec for general task data; authorization is independent."
       },
       {
         "id": "SECRET-IVY-005",
@@ -249,5 +251,20 @@
     "independent_checks": 2035,
     "authenticated_production_relay": false,
     "current_anchor_confirmed": false
+  },
+  "typed_task_payload_v1": {
+    "source": "service/tasks/README.md",
+    "status": "pure Blood canonical payload codec, seven variants, VM/native 3/3; no execution/authorization",
+    "forms": [
+      "offer",
+      "accept",
+      "reject",
+      "progress",
+      "result",
+      "receiptNotice",
+      "cancel"
+    ],
+    "scope": "requests only; signed verified agent context and durable state decide actual effects",
+    "next": "Integrate through independently authenticated envelope after Ivy separate endpoint work; retain original V2 synthetic fixture format as reference, no duplicate crypto."
   }
 }

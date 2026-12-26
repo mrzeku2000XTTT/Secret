@@ -1,0 +1,12 @@
+{
+  "compiler":"Blood 0.0.22",
+  "check":"pass",
+  "lint_findings":0,
+  "vm":"3/3",
+  "native_release":"3/3",
+  "independent_payload_byte_and_digest_vectors":7,
+  "all_proper_truncations_refused":true,
+  "scope":"pure typed plaintext data codec, not encrypted task execution",
+  "actual_authenticated_delivery_integration":false,
+  "kaspa_anchor_confirmed":false
+}

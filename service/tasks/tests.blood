@@ -1,0 +1,43 @@
+namespace secret.tasks
+priv fn fixture(tag:u8)->Payload{
+ let d:[u8;32]=[17u8;32];let r:[u8;32]=[34u8;32];let c:[u8;32]=[51u8;32]
+ match tag{
+ 1=>.Offer{title:"Verify • node",brief:"Kumusta, Ivy\nCheck the proof.",requested_scopes:3},
+ 2=>.Accept{offer_digest:d},
+ 3=>.Reject{offer_digest:d,reason:"Missing authority"},
+ 4=>.Progress{offer_digest:d,percent:48,note:"Working"},
+ 5=>.Result{offer_digest:d,result_digest:r,summary:"Verified"},
+ 6=>.ReceiptNotice{result_digest:r,receipt_commitment:c},
+ _=>.Cancel{offer_digest:d,reason:"Owner cancelled"}
+ }
+}
+test "seven canonical payloads and SHA256 match independent Python"{
+ for tag in 1..8{
+  let t=tag.to_u8();let p=fixture(t)
+  let .Some(bytes)=encode(p) else{assert false;return}
+  assert bytes==expected(t)
+  assert payload_digest(p)==.Some(expected_digest(t))
+  let .Some(decoded)=decode(bytes) else{assert false;return}
+  assert encode(decoded)==.Some(bytes)
+ }
+}
+test "strict malformed and truncation refusal"{
+ for tag in 1..8{
+  let bytes=expected(tag.to_u8())
+  for i in 0..bytes.len(){assert decode(bytes[0..i]).is_none()}
+  let extra=bytes.clone();extra.push(9);assert decode(extra).is_none()
+ }
+ let unknown=expected(2);unknown[8]=99;assert decode(unknown).is_none()
+ let bad=expected(1);bad[12]=255;assert decode(bad).is_none()
+ let length=expected(1);length[10]=255;length[11]=255;assert decode(length).is_none()
+ let progress=expected(4);progress[41]=101;assert decode(progress).is_none()
+ let scope=expected(1);scope[9]=128;assert decode(scope).is_none()
+}
+test "untrusted request scopes and invalid fields refuse"{
+ assert encode(.Offer{title:"",brief:"data",requested_scopes:1}).is_none()
+ assert encode(.Offer{title:"bad\u{0000}",brief:"data",requested_scopes:1}).is_none()
+ assert encode(.Offer{title:"data",brief:"data",requested_scopes:8}).is_none()
+ assert encode(.Accept{offer_digest:[0u8;32]}).is_none()
+ assert encode(.Progress{offer_digest:[1u8;32],percent:101,note:""}).is_none()
+ assert encode(.ReceiptNotice{result_digest:[0u8;32],receipt_commitment:[1u8;32]}).is_none()
+}
