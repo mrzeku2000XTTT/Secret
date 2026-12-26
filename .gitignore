@@ -1,0 +1,14 @@
+# Local credentials and test workspaces
+.env
+.env.*
+*.key
+*.pem
+*.secret
+keys/
+wallets/
+private/
+local-data/
+logs/
+build/
+target/
+.secret/
