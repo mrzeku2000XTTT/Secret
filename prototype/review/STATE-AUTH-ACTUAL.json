@@ -1,0 +1,52 @@
+{
+  "deliberate_public_test_nonce_reuse_wire_sha256": "7ade97c63a5c138f09cfa85b6ea4977ea09a2a84ef212f3efbb07327436e4ea5",
+  "logs": [
+    {
+      "command": [
+        "blood",
+        "check"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "ok: check\n"
+    },
+    {
+      "command": [
+        "blood",
+        "test",
+        "--engine",
+        "native",
+        "--timeout",
+        "120"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "ok listed=0 picked=1 executed=1 passed=1 failed=0 skipped=0 refused=0\n"
+    },
+    {
+      "command": [
+        "blood",
+        "lint"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "secret.state.register_identity: advice lint[bool_param_flag] (secret.state.register_identity): public function `secret.state.register_identity` takes 2 `bool` parameters (bare `fn` without `priv` is public API); multiple boolean flags are easy to transpose at call sites | fix: mark an internal helper `priv fn`, or group the flags into a named struct or an enum that makes invalid combinations unrepresentable\n"
+    }
+  ],
+  "network": false,
+  "next_fresh_nonce_wire_sha256": "b29beeb37c85cab4792e5eee6f6d69b14b683b3291bc05dc930402530909d557",
+  "public_state_authenticator_verified": true,
+  "real_keys": false,
+  "reference_wire_sha256": "5851a60bd0507aff06239c522990bafd9f7f237c893a21b7233895c6cb8b8011",
+  "source_pins": {
+    "crypto/crypto.blood": "4ce3167d36d158680113cc56053b692c1831c917d0b8ac779e7ea36c457e4e1b",
+    "crypto/package.blood": "c60e76d724233f2b72fc7783c6d26ea8aaee0f524352f0429c71393380d008bf",
+    "crypto/sodium_bridge.c": "98e74575ad60a6ea2abf187600719a61c02646bd11e84728ac29992b2204a7ab",
+    "state/auth.blood": "f309390aa107e2e2187ebb173e1cf2db388d787c6684acb6e081edf593fb7f45",
+    "state/package.blood": "596b923ee4111ff8012ff5191c0d4e4fc043b3a4e3f2a7c45c3224342f1b18f8",
+    "state/state.blood": "2251eb1567960d84fced34e0fa9aa0f1894c22c53d5fc434476870b01799b10b",
+    "wire/package.blood": "e59f225063ddc3347b9af8cf29cc63950247848b6151a8acdd17c070b1f109b7",
+    "wire/wire.blood": "31d3a540d97da6ff82be0eb2203018325d4cc3a70d779fe331024de95847308c"
+  },
+  "test_sha256": "7b80e848200506c377e2d8122dd3731ec0ce044e9371be92d2eb6d985d8ab45e"
+}

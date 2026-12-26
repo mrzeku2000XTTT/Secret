@@ -1,0 +1,4 @@
+Package{
+ name:"secret_crypto",src:".",caps:[],deps:[],
+ ffi:Ffi{symbols:["secret_sodium_*"],linux:Link{c_sources:["sodium_bridge.c"],libs:["dl","pthread"]}}
+}

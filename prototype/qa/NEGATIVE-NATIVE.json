@@ -1,0 +1,96 @@
+{
+  "scope": "controlled synthetic native local sequential; no network, production, or M3 load claim",
+  "binarySHA256": "e34d0e7abf071318a8d1680413da89bd441f882f33c3ef92bd902e4ddec748c9",
+  "passed": 15,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "missing relay",
+      "exit": 2,
+      "noStateChange": true
+    },
+    {
+      "name": "truncated packet",
+      "exit": 2,
+      "noStateChange": true
+    },
+    {
+      "name": "trailing bytes",
+      "exit": 2,
+      "noStateChange": true
+    },
+    {
+      "name": "malformed magic",
+      "exit": 2,
+      "noStateChange": true
+    },
+    {
+      "name": "unsupported version",
+      "exit": 2,
+      "noStateChange": true
+    },
+    {
+      "name": "wrong workspace header",
+      "exit": 2,
+      "noStateChange": true
+    },
+    {
+      "name": "unknown sender header",
+      "exit": 2,
+      "noStateChange": true
+    },
+    {
+      "name": "tampered nonce",
+      "exit": 2,
+      "noStateChange": true
+    },
+    {
+      "name": "tampered ciphertext",
+      "exit": 2,
+      "noStateChange": true
+    },
+    {
+      "name": "tampered signature",
+      "exit": 2,
+      "noStateChange": true
+    },
+    {
+      "name": "wrong recipient invocation",
+      "exit": 2,
+      "noStateChange": true
+    },
+    {
+      "name": "unavailable out-of-order slot",
+      "exit": 2,
+      "noStateChange": true
+    },
+    {
+      "name": "expired valid packet",
+      "exit": 2,
+      "noStateChange": true
+    },
+    {
+      "name": "exact duplicate receive idempotent",
+      "exit": 0,
+      "noStateChange": true
+    },
+    {
+      "name": "exact duplicate send idempotent",
+      "exit": 0,
+      "noStateChange": true
+    }
+  ],
+  "benchmark": {
+    "runs": 3,
+    "roles": 3,
+    "processCallsPerRun": 22,
+    "encryptedPacketsPerRun": 8,
+    "elapsedMs": [
+      94.742,
+      84.565,
+      85.116
+    ],
+    "medianMs": 85.116,
+    "note": "Includes subprocess startup and separate network namespace creation per call; not a concurrent throughput or latency guarantee."
+  }
+}

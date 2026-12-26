@@ -1,0 +1,15 @@
+query-v2 test scope=workspace
+secret.crypto.Ed25519 public RFC8032 vector1 (depth 0, Direct) unprepared
+secret.crypto.XChaCha20Poly1305 public vector A.3.1 (depth 0, Direct) unprepared
+secret.crypto.bounds empty and max messages (depth 0, Direct) unprepared
+secret.crypto.every authenticated component and wrong key fail closed (depth 0, Direct) unprepared
+secret.crypto.full envelope opens and exposes only exact authenticated bytes (depth 0, Direct) unprepared
+secret.crypto.receipt domain separation and random material (depth 0, Direct) unprepared
+refused secret.crypto.Ed25519 public RFC8032 vector1: host effects require native execution
+refused secret.crypto.XChaCha20Poly1305 public vector A.3.1: host effects require native execution
+refused secret.crypto.bounds empty and max messages: host effects require native execution
+refused secret.crypto.every authenticated component and wrong key fail closed: host effects require native execution
+refused secret.crypto.full envelope opens and exposes only exact authenticated bytes: host effects require native execution
+refused secret.crypto.receipt domain separation and random material: host effects require native execution
+listed=0 picked=6 executed=0 passed=0 failed=0 skipped=0 refused=6
+VM process exit: 2

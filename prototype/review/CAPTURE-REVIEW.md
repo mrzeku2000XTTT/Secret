@@ -1,0 +1,18 @@
+# Actual integrated native synthetic capture — independent review supplement
+
+This supplements the earlier frozen `SHA256SUMS` reference/parser/crypto/state evidence. That prior manifest's pending capture note describes its earlier state; actual capture now verified separately. No old evidence was overwritten.
+
+Exact integrated native release SHA256 `e34d0e7abf071318a8d1680413da89bd441f882f33c3ef92bd902e4ddec748c9`, from root's isolated local `synthetic-local-v1` scenario. The integration owner ran 22 separate native command invocations with OS loopback/outbound network isolation. This review independently read the retained private mode-0700 capture, not a reconstructed example. It checked the executable pin before and after readback, did not execute another build or change the capture.
+
+- Eight actual relay packets: exact canonical headers, three expected synthetic signing identities, valid Ed25519 detached signatures independently checked by Python cryptography, all XChaCha20-Poly1305 plaintext decrypted and compared with the expected fixed benign synthetic task/ack/result. All eight directional nonce instances distinct within this capture; this is not a general RNG proof or restart nonce guarantee.
+- Both actual encrypted receipt payloads: exact previously signed result packet SHA256, salt32, canonical commitment, distinct receipt signature and single-leaf mocked root recomputed independently. Receipt roots matched process output; mock remains explicitly unconfirmed, **no real Kaspa inclusion**.
+- All 16 physical ledger event entries across three role files match the exact corresponding ciphertext packets, prefix/checksum/timestamps and stage-specific order. Every one of the 22 process JSON records matched independently reconstructed ledger-prefix hashes, message counts, task status, last time, wire digest, receipt commitment/mock root and no-network/no-wallet/unconfirmed flags.
+- All twelve bounded actual clean capture files (eight relay packets, three ledgers, process log) scanned for synthetic decrypted payloads, 32-byte pair keys and fixture seeds, derived signing-key representations and receipt salt bytes. Zero exact token matches. This bounded scan does not imply absolute confidentiality, protection from same-UID attacker, complete secret-erasure, or metadata privacy. Payload is encrypted, but clear headers expose task/routing/timing/length information. All fixture keys are deliberately public test identities embedded in synthetic source; the demonstration is not encryption against someone with those fixtures.
+
+`CAPTURE-ACTUAL.json` is sanitized evidence: frame/file digests, counts, mock commitment/root and check results only, no decrypted message, plaintext key or salt. `verify_native_capture.py` is the independent executable supplement; `verify_capture.py` remains unchanged and verifies the eight messages. Reproduce with the already built pinned executable and a retained clean run (not intentional negative cases):
+
+```
+python3 prototype/review/verify_native_capture.py --root /tmp/secret-ivy001-<private-capture> --binary /tmp/<pinned-native-agent> --out /tmp/capture-proof.json
+```
+
+Three local role ledgers and repeated separate native processes are not a persistent external provider agent service. Ledger checksum is unkeyed corruption detection; this does not establish resistance to malicious rollback/rewrites, concurrent writers, crash-safe external task effects, forward secrecy, live key lifecycle, production key provisioning, or real anchor/payment. Review scope remains M2 controlled native proof only, not M3–M6 acceptance and not a Blood-Kaspa node milestone.

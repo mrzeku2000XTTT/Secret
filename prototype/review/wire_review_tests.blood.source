@@ -1,0 +1,18 @@
+namespace secret.wire
+priv fn refhex(a:[u8])->Vec<u8>{let v:Vec<u8>=[];for i in 0..a.len()/2{let x=a[i*2];let y=a[i*2+1];v.push((if x>=97{x-87}else{x-48})*16+(if y>=97{y-87}else{y-48}))};move v}
+test "independent reference exact canonical signed ciphertext packet" {
+ let want=refhex(b"53454352455456310101010001010101010101010101010101010101020202020202020202020202020202020303030303030303030303030303030304040404040404040404040404040404050505050505050505050505050505050000000000000000000000000000000001000000000000000094357700000000404142434445464748494a4b4c4d4e4f50515253545556571e000000a2553da013b5a013b84d2496b5fcd8016d1537384c01cbb385f4b95542aa06f4d1a71c0bbb9ed5d9dc5274c68cf87503501922568d496cdd63f6d66bb6b3124e7db5d7da163c1be4afa2f91e3e8eb5f01172be69f1628993b2e2d3ca7e76c0eb011c136d55f5467216216e633d0c");let .Ok(p)=parse(want)else{assert false;return};
+ assert aad(p)==refhex(b"53454352455456310101010001010101010101010101010101010101020202020202020202020202020202020303030303030303030303030303030304040404040404040404040404040404050505050505050505050505050505050000000000000000000000000000000001000000000000000094357700000000404142434445464748494a4b4c4d4e4f50515253545556571e000000");assert nonce(p)==refhex(b"404142434445464748494a4b4c4d4e4f5051525354555657");assert ciphertext(p)==refhex(b"a2553da013b5a013b84d2496b5fcd8016d1537384c01cbb385f4b95542aa06f4d1a71c0bbb9ed5d9dc5274c68cf8");assert signature(p)==refhex(b"7503501922568d496cdd63f6d66bb6b3124e7db5d7da163c1be4afa2f91e3e8eb5f01172be69f1628993b2e2d3ca7e76c0eb011c136d55f5467216216e633d0c");assert raw(p)==want
+ let m=metadata(p);assert m.kind==OFFER&&m.sequence==1&&m.expiry==2000000000&&m.workspace==Vec.filled(16,1u8)&&m.task==Vec.filled(16,2u8)&&m.message==Vec.filled(16,3u8)&&m.sender==Vec.filled(16,4u8)&&m.recipient==Vec.filled(16,5u8)&&m.correlation==Vec.filled(16,0u8)
+ let .Ok(r)=assemble(m,nonce(p),ciphertext(p),signature(p))else{assert false;return};assert r==want
+}
+test "independent reference wire malformed controls and parser auth boundary" {
+ let want=refhex(b"53454352455456310101010001010101010101010101010101010101020202020202020202020202020202020303030303030303030303030303030304040404040404040404040404040404050505050505050505050505050505050000000000000000000000000000000001000000000000000094357700000000404142434445464748494a4b4c4d4e4f50515253545556571e000000a2553da013b5a013b84d2496b5fcd8016d1537384c01cbb385f4b95542aa06f4d1a71c0bbb9ed5d9dc5274c68cf87503501922568d496cdd63f6d66bb6b3124e7db5d7da163c1be4afa2f91e3e8eb5f01172be69f1628993b2e2d3ca7e76c0eb011c136d55f5467216216e633d0c");
+ for i in 0..want.len(){assert parse(want[0..i]).is_err()};let r=want.clone();r.push(0);assert parse(r).is_err()
+ for byte in [0u64,1,2,255]{if byte!=1{let r=want.clone();r[8]=byte.to_u8();assert parse(r)is .Err(.Version);let r=want.clone();r[9]=byte.to_u8();assert parse(r)is .Err(.Suite)}}
+ let r=want.clone();r[10]=8;assert parse(r)is .Err(.Kind);let r=want.clone();r[11]=1;assert parse(r)is .Err(.Malformed)
+ let r=want.clone();for i in 124..148{r[i]=0};assert parse(r)is .Err(.Bounds)
+ let r=want.clone();r[148]^=1;assert parse(r)is .Err(.Malformed)
+ let r=want.clone();r[12]^=1;let .Ok(p)=parse(r)else{assert false;return};assert aad(p)!=want[0..152] // Structural parse must never imply signature or AEAD authentication.
+ let r=want.clone();r[152]^=1;let .Ok(p)=parse(r)else{assert false;return};assert ciphertext(p)!=want[152..want.len()-64]
+}

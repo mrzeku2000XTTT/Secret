@@ -1,0 +1,82 @@
+// Synthetic, local, bounded state machine. Only authenticated capability may enter public apply.
+// No network, wallet identity, real credentials, plaintext persistence or storage effects.
+namespace secret.state
+@derive(Copy,Eq)
+pub enum Error {Identity,Workspace,Recipient,Permission,Expired,Clock,Replay,Nonce,Order,Correlation,Transition,Quota,Auth,Registration}
+@derive(Copy,Eq)
+pub enum Status {Offered,Accepted,Rejected,Completed,Receipted,Cancelled}
+pub struct Outcome {duplicate:bool,status:Status,task:Vec<u8>,message:Vec<u8>,last_sequence:u64}
+@derive(Copy)
+pub struct Report {identities:u64,pairs:u64,tasks:u64,messages:u64,last_now:u64}
+priv struct Identity {id:Vec<u8>,pk:Vec<u8>,may_offer:bool,may_work:bool}
+priv struct Pair {a:Vec<u8>,b:Vec<u8>,key_digest:Vec<u8>}
+priv struct Task {id:Vec<u8>,issuer:Vec<u8>,worker:Vec<u8>,status:Status,last:Vec<u8>}
+priv struct Seen {message:Vec<u8>,pin:Vec<u8>,pair:u64,nonce:Vec<u8>,outcome:Outcome}
+priv struct Channel {sender:Vec<u8>,recipient:Vec<u8>,last:u64}
+pub struct State {priv workspace:Vec<u8>,priv local:Vec<u8>,priv identities:Vec<Identity>,priv pairs:Vec<Pair>,priv tasks:Vec<Task>,priv seen:Vec<Seen>,priv channels:Vec<Channel>,priv last_now:u64}
+priv const MAX_IDENTITIES:u64=16
+priv const MAX_PAIRS:u64=30
+priv const MAX_TASKS:u64=64
+priv const MAX_MESSAGES:u64=256
+priv const MAX_CHANNELS:u64=30
+priv const MAX_FUTURE:u64=3600
+priv fn cp(x:[u8])->Vec<u8>{let b:Vec<u8>=[];for v in x{b.push(v)};b}
+priv fn zero(x:[u8])->bool{for v in x{if v!=0{return false}};true}
+priv fn sha(x:[u8])->Vec<u8>{cp(std.crypto.sha256(x))}
+pub fn create(workspace:[u8],local_id:[u8])->Result<State,Error>{
+ if !secret.wire.valid_id(workspace)||!secret.wire.valid_id(local_id){return .Err(.Identity)}
+ .Ok(State{workspace:cp(workspace),local:cp(local_id),identities:[],pairs:[],tasks:[],seen:[],channels:[],last_now:0})
+}
+priv fn identity_index(s:State,id:[u8])->Option<u64>{for i in 0..s.identities.len(){if s.identities[i].id==id{return .Some(i)}};.None}
+priv fn pair_index(s:State,a:[u8],b:[u8])->Option<u64>{for i in 0..s.pairs.len(){let p=s.pairs[i];if p.a==a&&p.b==b{return .Some(i)}};.None}
+priv fn task_index(s:State,id:[u8])->Option<u64>{for i in 0..s.tasks.len(){if s.tasks[i].id==id{return .Some(i)}};.None}
+priv fn chan_index(s:State,a:[u8],b:[u8])->Option<u64>{for i in 0..s.channels.len(){if s.channels[i].sender==a&&s.channels[i].recipient==b{return .Some(i)}};.None}
+pub fn register_identity(mut s:State,id:[u8],public_key:[u8],may_offer:bool,may_work:bool)->Result<(),Error>{
+ if s.seen.len()!=0{return .Err(.Registration)}
+ if !secret.wire.valid_id(id)||public_key.len()!=32||zero(public_key)||(!may_offer&&!may_work){return .Err(.Identity)}
+ if identity_index(s,id).is_some(){return .Err(.Registration)}
+ for i in s.identities{if i.pk==public_key{return .Err(.Registration)}}
+ if s.identities.len()>=MAX_IDENTITIES{return .Err(.Quota)}
+ s.identities.push(Identity{id:cp(id),pk:cp(public_key),may_offer:may_offer,may_work:may_work});.Ok(())
+}
+pub fn register_pair(mut s:State,a:[u8],b:[u8],key_digest:[u8])->Result<(),Error>{
+ if s.seen.len()!=0{return .Err(.Registration)}
+ if a==b||(a!=s.local&&b!=s.local)||identity_index(s,a).is_none()||identity_index(s,b).is_none()||key_digest.len()!=32||zero(key_digest){return .Err(.Identity)}
+ if pair_index(s,a,b).is_some(){return .Err(.Registration)};for p in s.pairs{if p.key_digest==key_digest{return .Err(.Registration)}}
+ if s.pairs.len()>=MAX_PAIRS{return .Err(.Quota)}
+ s.pairs.push(Pair{a:cp(a),b:cp(b),key_digest:cp(key_digest)});.Ok(())
+}
+pub fn report(s:State)->Report{Report{identities:s.identities.len(),pairs:s.pairs.len(),tasks:s.tasks.len(),messages:s.seen.len(),last_now:s.last_now}}
+pub fn task_status(s:State,id:[u8])->Option<Status>{let i=task_index(s,id)?;.Some(s.tasks[i].status)}
+priv fn context(s:State,m:secret.wire.Metadata)->Result<(u64,u64,u64),Error>{
+ if m.workspace!=s.workspace{return .Err(.Workspace)};if m.sender!=s.local&&m.recipient!=s.local{return .Err(.Recipient)}
+ let .Some(si)=identity_index(s,m.sender)else{return .Err(.Identity)};let .Some(ri)=identity_index(s,m.recipient)else{return .Err(.Identity)};let .Some(pi)=pair_index(s,m.sender,m.recipient)else{return .Err(.Permission)}
+ .Ok((si,ri,pi))
+}
+// Private policy half: callable by package fixture tests only. Public callers cannot bypass authentication.
+priv fn apply_policy(mut s:State,p:secret.wire.Envelope,now:u64)->Result<Outcome,Error>{
+ let m=secret.wire.metadata(p);let (si,ri,pi)=context(s,m)?
+ if now<s.last_now{return .Err(.Clock)};if m.expiry<=now||m.expiry-now>MAX_FUTURE{return .Err(.Expired)}
+ let n=secret.wire.nonce(p);let pin=sha(secret.wire.raw(p))
+ for e in s.seen{if e.message==m.message{if e.pin!=pin{return .Err(.Replay)};let o=e.outcome.clone();o.duplicate=true;return .Ok(move o)}}
+ for e in s.seen{if e.pair==pi&&e.nonce==n{return .Err(.Nonce)}}
+ if s.seen.len()>=MAX_MESSAGES{return .Err(.Quota)}
+ let ci=chan_index(s,m.sender,m.recipient);if ci is .Some(i){if s.channels[i].last==18446744073709551615||m.sequence!=s.channels[i].last+1{return .Err(.Order)}}else{if m.sequence!=1{return .Err(.Order)};if s.channels.len()>=MAX_CHANNELS{return .Err(.Quota)}}
+ let ti=task_index(s,m.task);let next:Status=.Offered
+ if m.kind==secret.wire.OFFER{
+  if ti.is_some(){return .Err(.Transition)};if !s.identities[si].may_offer||!s.identities[ri].may_work{return .Err(.Permission)};if s.tasks.len()>=MAX_TASKS{return .Err(.Quota)}
+ }else{
+  let .Some(i)=ti else{return .Err(.Transition)};let t=s.tasks[i];if m.correlation!=t.last{return .Err(.Correlation)}
+  let from_issuer=m.sender==t.issuer&&m.recipient==t.worker;let from_worker=m.sender==t.worker&&m.recipient==t.issuer
+  if m.kind==secret.wire.ACCEPT||m.kind==secret.wire.REJECT{if !from_worker||!s.identities[si].may_work{return .Err(.Permission)};if t.status!=.Offered{return .Err(.Transition)};next=if m.kind==secret.wire.ACCEPT{.Accepted}else{.Rejected}}
+  else if m.kind==secret.wire.PROGRESS||m.kind==secret.wire.RESULT{if !from_worker||!s.identities[si].may_work{return .Err(.Permission)};if t.status!=.Accepted{return .Err(.Transition)};next=if m.kind==secret.wire.RESULT{.Completed}else{.Accepted}}
+  else if m.kind==secret.wire.RECEIPT{if !from_issuer||!s.identities[si].may_offer{return .Err(.Permission)};if t.status!=.Completed{return .Err(.Transition)};next=.Receipted}
+  else if m.kind==secret.wire.CANCEL{if !from_issuer||!s.identities[si].may_offer{return .Err(.Permission)};if t.status!=.Offered&&t.status!=.Accepted{return .Err(.Transition)};next=.Cancelled}
+  else{return .Err(.Transition)}
+ }
+ // No mutation before all guards, including quota/nonce/order/roles, have succeeded.
+ if ti is .Some(i){s.tasks[i].status=next;s.tasks[i].last=m.message.clone()}else{s.tasks.push(Task{id:m.task.clone(),issuer:m.sender.clone(),worker:m.recipient.clone(),status:next,last:m.message.clone()})}
+ if ci is .Some(i){s.channels[i].last=m.sequence}else{s.channels.push(Channel{sender:m.sender.clone(),recipient:m.recipient.clone(),last:m.sequence})}
+ let o=Outcome{duplicate:false,status:next,task:m.task.clone(),message:m.message.clone(),last_sequence:m.sequence}
+ s.seen.push(Seen{message:m.message.clone(),pin:move pin,pair:pi,nonce:move n,outcome:o.clone()});s.last_now=now;.Ok(move o)
+}

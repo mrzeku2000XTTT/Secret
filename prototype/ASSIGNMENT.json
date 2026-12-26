@@ -1,0 +1,39 @@
+{
+  "assignment_id": "SECRET-IVY-001",
+  "base_commit": "ea48ca85818509d018b0f11f505b80c67cfbd345",
+  "working_branch": "ivy/secret-ivy-001",
+  "owner": "Ivy",
+  "architect": "dot",
+  "parallel_node_assignment": "BK-GROK-001",
+  "owned_paths": [
+    "prototype/crypto/",
+    "prototype/envelope/",
+    "prototype/agent/",
+    "prototype/qa/",
+    "prototype/review/",
+    "prototype/workspace.blood",
+    "prototype/README.md",
+    "prototype/ASSIGNMENT.json"
+  ],
+  "scope": "Bounded local native Blood prototype with a reviewed crypto adapter, synthetic identities, authenticated envelope and task state, local three-agent exchange, and visibly mocked Kaspa commitment. No node source dependency, external provider integration, live wallet activity or payments.",
+  "planned_tests": [
+    "Pinned compiler and reviewed dependency; public known-answer fixtures",
+    "Canonical bounds, exact format, authenticated routing metadata, expiry and replay",
+    "Wrong key, malformed and truncated encoding, tampered header and ciphertext, unregistered or pre-denied identities (dynamic revocation deferred)",
+    "Three separate native processes, synthetic assignment/acknowledgment/result, relay and logs checked for plaintext",
+    "Independent receipt signature and commitment verification; mock cannot confirm an on-chain anchor",
+    "Measured local benchmark with explicit topology and reproducible commands"
+  ],
+  "status": "ready_for_architect_review_of_bounded_prototype",
+  "production_ready": false,
+  "live_network": false,
+  "merge_authorized": false,
+  "initial_design_commit": "b9bab8976e820d2e900b4118ca04e1ed8875ec49",
+  "m1_m2_acceptance": "review candidate only; dynamic revocation and trusted clock not implemented",
+  "known_blockers": [
+    "Production key lifecycle, dynamic revocation, trusted time",
+    "Durability under hostile rollback or concurrent writers, M3 scalability",
+    "Real cross-provider adapter authorization and integration",
+    "Independent security assessment and real separately authorized Kaspa anchor"
+  ]
+}

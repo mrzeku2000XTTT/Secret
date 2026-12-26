@@ -1,0 +1,330 @@
+{
+  "all_eight_auth_and_contents_verified": true,
+  "anchor_confirmed": false,
+  "capture_directory_private": true,
+  "durable_rollback_security_verified": false,
+  "exact_physical_role_event_count": 16,
+  "frames": [
+    {
+      "aead_verified": true,
+      "correlation_slot": 0,
+      "expected_plaintext_verified": true,
+      "kind": 1,
+      "recipient": 2,
+      "sender": 1,
+      "seq": 1,
+      "signature_verified": true,
+      "slot": 1,
+      "task": 1,
+      "wire_bytes": 266,
+      "wire_sha256": "78beaf970585e1e7b596ef0544554948844e1f16d08b53d3b82d608b2522bd45"
+    },
+    {
+      "aead_verified": true,
+      "correlation_slot": 1,
+      "expected_plaintext_verified": true,
+      "kind": 2,
+      "recipient": 1,
+      "sender": 2,
+      "seq": 1,
+      "signature_verified": true,
+      "slot": 2,
+      "task": 1,
+      "wire_bytes": 272,
+      "wire_sha256": "ff84c20da19b812f85130238942410d5313e5dc88f2f875a0ad4a92656d498b2"
+    },
+    {
+      "aead_verified": true,
+      "correlation_slot": 0,
+      "expected_plaintext_verified": true,
+      "kind": 1,
+      "recipient": 3,
+      "sender": 2,
+      "seq": 1,
+      "signature_verified": true,
+      "slot": 3,
+      "task": 2,
+      "wire_bytes": 266,
+      "wire_sha256": "0c0f20b1999b4d5f74f9d843333df56f629a8a3a10b6fcc0a754027fd421b134"
+    },
+    {
+      "aead_verified": true,
+      "correlation_slot": 3,
+      "expected_plaintext_verified": true,
+      "kind": 2,
+      "recipient": 2,
+      "sender": 3,
+      "seq": 1,
+      "signature_verified": true,
+      "slot": 4,
+      "task": 2,
+      "wire_bytes": 272,
+      "wire_sha256": "5fc431684dbd2aa1057b648b81f92713f3260361b65a2dbb94cef70fefcff80d"
+    },
+    {
+      "aead_verified": true,
+      "correlation_slot": 4,
+      "expected_plaintext_verified": true,
+      "kind": 5,
+      "recipient": 2,
+      "sender": 3,
+      "seq": 2,
+      "signature_verified": true,
+      "slot": 5,
+      "task": 2,
+      "wire_bytes": 272,
+      "wire_sha256": "1b20e55b90b16aa4150112845f2708f127431ecaa3b6948ba066233787ee7976"
+    },
+    {
+      "aead_verified": true,
+      "confirmed": false,
+      "correlation_slot": 5,
+      "expected_plaintext_verified": true,
+      "kind": 6,
+      "mock_leaf_root": "c2f529eaa5440c079a31c0dff41b4b03153f77e13cdd439c0be4859b73168878",
+      "receipt_commitment": "f2f6b78b2c575c508751e109425efc2808bd8e00f27973569d1ed4c75b979f9c",
+      "receipt_signature_verified": true,
+      "recipient": 3,
+      "sender": 2,
+      "seq": 2,
+      "signature_verified": true,
+      "slot": 6,
+      "task": 2,
+      "wire_bytes": 400,
+      "wire_sha256": "742bc94152e47077e0f94eb9e8d63efa5318679f449d4f89c7e7264c49dd9c59"
+    },
+    {
+      "aead_verified": true,
+      "correlation_slot": 2,
+      "expected_plaintext_verified": true,
+      "kind": 5,
+      "recipient": 1,
+      "sender": 2,
+      "seq": 2,
+      "signature_verified": true,
+      "slot": 7,
+      "task": 1,
+      "wire_bytes": 272,
+      "wire_sha256": "20199d274cc4a82981712a159414a97ace92ee326186b8a878e3ad132cbf929b"
+    },
+    {
+      "aead_verified": true,
+      "confirmed": false,
+      "correlation_slot": 7,
+      "expected_plaintext_verified": true,
+      "kind": 6,
+      "mock_leaf_root": "045181d19e35edfb754e87c49ec66c8e4d3021a447a623d76416e555abccf7f0",
+      "receipt_commitment": "f6124be308a04b60606cb768d8690c671dab852bdfa409fda578d7eb4099d0ba",
+      "receipt_signature_verified": true,
+      "recipient": 2,
+      "sender": 1,
+      "seq": 2,
+      "signature_verified": true,
+      "slot": 8,
+      "task": 1,
+      "wire_bytes": 400,
+      "wire_sha256": "69aff95b349843f6ead35d63d7678012c8776e2a72c41957f8a8aa330073df71"
+    }
+  ],
+  "live_network": false,
+  "mock_receipts_verified": 2,
+  "native_binary_sha256": "e34d0e7abf071318a8d1680413da89bd441f882f33c3ef92bd902e4ddec748c9",
+  "nonce_uniqueness_within_capture": true,
+  "physical_ledgers": [
+    {
+      "bytes": 1303,
+      "checksum_verified": true,
+      "contains_exact_relay_packets": true,
+      "events": [
+        {
+          "event_time": 1002,
+          "slot": 1,
+          "wire_sha256": "78beaf970585e1e7b596ef0544554948844e1f16d08b53d3b82d608b2522bd45"
+        },
+        {
+          "event_time": 1005,
+          "slot": 2,
+          "wire_sha256": "ff84c20da19b812f85130238942410d5313e5dc88f2f875a0ad4a92656d498b2"
+        },
+        {
+          "event_time": 1015,
+          "slot": 7,
+          "wire_sha256": "20199d274cc4a82981712a159414a97ace92ee326186b8a878e3ad132cbf929b"
+        },
+        {
+          "event_time": 1016,
+          "slot": 8,
+          "wire_sha256": "69aff95b349843f6ead35d63d7678012c8776e2a72c41957f8a8aa330073df71"
+        }
+      ],
+      "ledger_sha256": "4164b8f6c41a01ab8bc8b5ef3d80153b7c447092b182bd9cd6b581c11e28cbd3",
+      "malicious_rollback_integrity": false,
+      "role": "sender"
+    },
+    {
+      "bytes": 2561,
+      "checksum_verified": true,
+      "contains_exact_relay_packets": true,
+      "events": [
+        {
+          "event_time": 1003,
+          "slot": 1,
+          "wire_sha256": "78beaf970585e1e7b596ef0544554948844e1f16d08b53d3b82d608b2522bd45"
+        },
+        {
+          "event_time": 1004,
+          "slot": 2,
+          "wire_sha256": "ff84c20da19b812f85130238942410d5313e5dc88f2f875a0ad4a92656d498b2"
+        },
+        {
+          "event_time": 1006,
+          "slot": 3,
+          "wire_sha256": "0c0f20b1999b4d5f74f9d843333df56f629a8a3a10b6fcc0a754027fd421b134"
+        },
+        {
+          "event_time": 1009,
+          "slot": 4,
+          "wire_sha256": "5fc431684dbd2aa1057b648b81f92713f3260361b65a2dbb94cef70fefcff80d"
+        },
+        {
+          "event_time": 1011,
+          "slot": 5,
+          "wire_sha256": "1b20e55b90b16aa4150112845f2708f127431ecaa3b6948ba066233787ee7976"
+        },
+        {
+          "event_time": 1012,
+          "slot": 6,
+          "wire_sha256": "742bc94152e47077e0f94eb9e8d63efa5318679f449d4f89c7e7264c49dd9c59"
+        },
+        {
+          "event_time": 1014,
+          "slot": 7,
+          "wire_sha256": "20199d274cc4a82981712a159414a97ace92ee326186b8a878e3ad132cbf929b"
+        },
+        {
+          "event_time": 1017,
+          "slot": 8,
+          "wire_sha256": "69aff95b349843f6ead35d63d7678012c8776e2a72c41957f8a8aa330073df71"
+        }
+      ],
+      "ledger_sha256": "0f2e8ca5d667b5158dd89bca36be84c36e324f4196b339db7d25f75d5f8d3dab",
+      "malicious_rollback_integrity": false,
+      "role": "recipient"
+    },
+    {
+      "bytes": 1303,
+      "checksum_verified": true,
+      "contains_exact_relay_packets": true,
+      "events": [
+        {
+          "event_time": 1007,
+          "slot": 3,
+          "wire_sha256": "0c0f20b1999b4d5f74f9d843333df56f629a8a3a10b6fcc0a754027fd421b134"
+        },
+        {
+          "event_time": 1008,
+          "slot": 4,
+          "wire_sha256": "5fc431684dbd2aa1057b648b81f92713f3260361b65a2dbb94cef70fefcff80d"
+        },
+        {
+          "event_time": 1010,
+          "slot": 5,
+          "wire_sha256": "1b20e55b90b16aa4150112845f2708f127431ecaa3b6948ba066233787ee7976"
+        },
+        {
+          "event_time": 1013,
+          "slot": 6,
+          "wire_sha256": "742bc94152e47077e0f94eb9e8d63efa5318679f449d4f89c7e7264c49dd9c59"
+        }
+      ],
+      "ledger_sha256": "dfa80adf63f88985621d9ac0265c7d308f26f20a5abfd8ca68c15d32844be695",
+      "malicious_rollback_integrity": false,
+      "role": "worker"
+    }
+  ],
+  "process_log_exact_status_and_receipts": {
+    "log_sha256": "bd19ee98431abbc84243ec9b119b5a4c8fe6ec48073b161b3e4fcd965c849df7",
+    "prefix_ledger_hashes_verified": 22,
+    "three_final_roles_verified": true,
+    "verified_lines": 22
+  },
+  "provider": "1.0.18",
+  "real_keys": false,
+  "relay_ledger_log_scan": [
+    {
+      "name": "message-1.bin",
+      "sha256": "78beaf970585e1e7b596ef0544554948844e1f16d08b53d3b82d608b2522bd45",
+      "size": 266,
+      "synthetic_sensitive_token_hits": 0
+    },
+    {
+      "name": "message-2.bin",
+      "sha256": "ff84c20da19b812f85130238942410d5313e5dc88f2f875a0ad4a92656d498b2",
+      "size": 272,
+      "synthetic_sensitive_token_hits": 0
+    },
+    {
+      "name": "message-3.bin",
+      "sha256": "0c0f20b1999b4d5f74f9d843333df56f629a8a3a10b6fcc0a754027fd421b134",
+      "size": 266,
+      "synthetic_sensitive_token_hits": 0
+    },
+    {
+      "name": "message-4.bin",
+      "sha256": "5fc431684dbd2aa1057b648b81f92713f3260361b65a2dbb94cef70fefcff80d",
+      "size": 272,
+      "synthetic_sensitive_token_hits": 0
+    },
+    {
+      "name": "message-5.bin",
+      "sha256": "1b20e55b90b16aa4150112845f2708f127431ecaa3b6948ba066233787ee7976",
+      "size": 272,
+      "synthetic_sensitive_token_hits": 0
+    },
+    {
+      "name": "message-6.bin",
+      "sha256": "742bc94152e47077e0f94eb9e8d63efa5318679f449d4f89c7e7264c49dd9c59",
+      "size": 400,
+      "synthetic_sensitive_token_hits": 0
+    },
+    {
+      "name": "message-7.bin",
+      "sha256": "20199d274cc4a82981712a159414a97ace92ee326186b8a878e3ad132cbf929b",
+      "size": 272,
+      "synthetic_sensitive_token_hits": 0
+    },
+    {
+      "name": "message-8.bin",
+      "sha256": "69aff95b349843f6ead35d63d7678012c8776e2a72c41957f8a8aa330073df71",
+      "size": 400,
+      "synthetic_sensitive_token_hits": 0
+    },
+    {
+      "name": "process.log",
+      "sha256": "bd19ee98431abbc84243ec9b119b5a4c8fe6ec48073b161b3e4fcd965c849df7",
+      "size": 14015,
+      "synthetic_sensitive_token_hits": 0
+    },
+    {
+      "name": "recipient.ledger",
+      "sha256": "0f2e8ca5d667b5158dd89bca36be84c36e324f4196b339db7d25f75d5f8d3dab",
+      "size": 2561,
+      "synthetic_sensitive_token_hits": 0
+    },
+    {
+      "name": "sender.ledger",
+      "sha256": "4164b8f6c41a01ab8bc8b5ef3d80153b7c447092b182bd9cd6b581c11e28cbd3",
+      "size": 1303,
+      "synthetic_sensitive_token_hits": 0
+    },
+    {
+      "name": "worker.ledger",
+      "sha256": "dfa80adf63f88985621d9ac0265c7d308f26f20a5abfd8ca68c15d32844be695",
+      "size": 1303,
+      "synthetic_sensitive_token_hits": 0
+    }
+  ],
+  "scope": "actual independently checked local synthetic relay packet capture only",
+  "secret_leaks": [],
+  "workspace_scope": "synthetic-local-v1"
+}

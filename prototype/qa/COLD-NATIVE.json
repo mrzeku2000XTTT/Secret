@@ -1,0 +1,81 @@
+{
+  "scope": "Cold read-only synthetic local checks; no production restart-safe claim",
+  "compiler": "Blood 0.0.22",
+  "nativeSHA256": "e34d0e7abf071318a8d1680413da89bd441f882f33c3ef92bd902e4ddec748c9",
+  "reproduce": {
+    "accepted": [
+      "unshare",
+      "-Urn",
+      "<NATIVE_BINARY>",
+      "--synthetic-local-v1",
+      "<PRIVATE_COMPLETED_CAPTURE>",
+      "<ROLE>",
+      "status",
+      "-",
+      "999999999999"
+    ],
+    "prematureTime": [
+      "unshare",
+      "-Urn",
+      "<NATIVE_BINARY>",
+      "--synthetic-local-v1",
+      "<PRIVATE_COMPLETED_CAPTURE>",
+      "<ROLE>",
+      "status",
+      "-",
+      "1"
+    ],
+    "assertion": "Snapshot sizes and hashes before and after each call; status receipt and flags checked; premature clock exit 2 and empty stdout."
+  },
+  "checksPassed": 6,
+  "checksFailed": 0,
+  "regularFilesUnchanged": 12,
+  "physicalArtifactCount": 11,
+  "observedFileMapSHA256": "2b6558b06c8451ea5177048f6aeee4351bab3ff4bf2773cbd5bcfa21704f437c",
+  "roles": [
+    {
+      "role": "sender",
+      "eventCount": 4,
+      "parentStatus": "Receipted",
+      "childStatus": null,
+      "coldStatusExit": 0,
+      "stdoutSHA256": "a9fdc68edc6af4b501d929c916522974c965953beb3061737a8ac6b420991fa7",
+      "ledgerSHA256": "4164b8f6c41a01ab8bc8b5ef3d80153b7c447092b182bd9cd6b581c11e28cbd3",
+      "receiptCommitment": "f6124be308a04b60606cb768d8690c671dab852bdfa409fda578d7eb4099d0ba",
+      "mockAnchorRoot": "045181d19e35edfb754e87c49ec66c8e4d3021a447a623d76416e555abccf7f0",
+      "prematureTimeExit": 2,
+      "prematureStderrSHA256": "008311fbcf475a4923ba08ff0c636c823a86b1c06d1b773d9ed5caaa8720cdd9"
+    },
+    {
+      "role": "recipient",
+      "eventCount": 8,
+      "parentStatus": "Receipted",
+      "childStatus": "Receipted",
+      "coldStatusExit": 0,
+      "stdoutSHA256": "e49a9a21fc286d6580f1543f0dbdb4b39ff3665d14351e1b205586a4c400b13b",
+      "ledgerSHA256": "0f2e8ca5d667b5158dd89bca36be84c36e324f4196b339db7d25f75d5f8d3dab",
+      "receiptCommitment": "f6124be308a04b60606cb768d8690c671dab852bdfa409fda578d7eb4099d0ba",
+      "mockAnchorRoot": "045181d19e35edfb754e87c49ec66c8e4d3021a447a623d76416e555abccf7f0",
+      "prematureTimeExit": 2,
+      "prematureStderrSHA256": "008311fbcf475a4923ba08ff0c636c823a86b1c06d1b773d9ed5caaa8720cdd9"
+    },
+    {
+      "role": "worker",
+      "eventCount": 4,
+      "parentStatus": null,
+      "childStatus": "Receipted",
+      "coldStatusExit": 0,
+      "stdoutSHA256": "9d474af40042c4e9fd9f053b40a9feff0084538411037df6e51c842e716558a3",
+      "ledgerSHA256": "dfa80adf63f88985621d9ac0265c7d308f26f20a5abfd8ca68c15d32844be695",
+      "receiptCommitment": "f2f6b78b2c575c508751e109425efc2808bd8e00f27973569d1ed4c75b979f9c",
+      "mockAnchorRoot": "c2f529eaa5440c079a31c0dff41b4b03153f77e13cdd439c0be4859b73168878",
+      "prematureTimeExit": 2,
+      "prematureStderrSHA256": "008311fbcf475a4923ba08ff0c636c823a86b1c06d1b773d9ed5caaa8720cdd9"
+    }
+  ],
+  "stateWrittenDuringChecks": false,
+  "anchorConfirmed": false,
+  "networkContacted": false,
+  "walletUsed": false,
+  "productionAuthenticated": false
+}

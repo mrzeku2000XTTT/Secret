@@ -1,0 +1,1 @@
+Package{name:"secret_state",src:".",caps:[],deps:[Dep{name:"secret_wire"},Dep{name:"secret_crypto",allow_ffi:true}]}
