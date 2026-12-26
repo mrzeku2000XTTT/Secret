@@ -26,9 +26,26 @@
   ],
   "assignments": [
     {
-      "id": "SECRET-IVY-003",
+      "id": "SECRET-IVY-004",
       "owner": "Ivy",
       "status": "assigned",
+      "scope": "Integrate checked identity/time and durable endpoint state behind scoped local /v1 and MCP read/write task tools. Use dot's existing service/http and service/mcp interface; no duplicate router or UI. Establish capability-bound authenticated caller, cross-workspace denial, idempotency and read-only status boundary on synthetic participants. Real provider connection only after separate authorization. Use existing service/tasks canonical payload codec for general task data; authorization is independent. Read service/task-wire-lab/README.md for independently verified generic encrypted wire proof and preserve the actual authorization boundary.",
+      "read_first": [
+        "docs/reviews/ivy-pr3.md",
+        "service/http/README.md",
+        "service/mcp/README.md",
+        "service/tasks/README.md",
+        "service/task-wire-lab/README.md",
+        "service/receipt-wire-lab/README.md",
+        "docs/workspace-app-contract.md",
+        "REPORTING.md"
+      ],
+      "deliverable": "Separate PR against reviewed PR3 and current main, independently verified authenticated local /v1 & MCP, scoped caller, generic task payload, durable idempotent effect and read-only status, explicit test runner dependency, no production credentials/connection/funds/anchor or merge."
+    },
+    {
+      "id": "SECRET-IVY-003",
+      "owner": "Ivy",
+      "status": "independently_reproduced_behavior_stacked_unmerged",
       "scope": "Separate per-agent identity and durable private endpoint state; signed registry distribution and stale/revoked remote delivery refusal across actual independent roots. Resolve physical status cleanup behavior and enforce scope from verified identity, not CLI role. Compose existing v2 security with dot's actual local relay and receipt batch, not a duplicate frontend.",
       "read_first": [
         "docs/reviews/ivy-pr2.md",
@@ -40,7 +57,9 @@
         "service/tasks/README.md",
         "service/receipt-wire-lab/README.md"
       ],
-      "deliverable": "New source-only PR under distinct owned paths, using exact reviewed PR2 head. Verify independently provisioned synthetic identities and separate private state roots, authenticated signed registry updates and explicit revocation/rotation distribution, stale/missing registry and revoked payload refusal, crash and repeat delivery without task effect duplication, prove status never deletes/unlinks (including .secret.pending) or document separate explicit recovery. No actual provider, real wallet, funds, or use of deterministic fixtures for production; no merge. ARCHITECT:REPORT with exact base/head and tests."
+      "deliverable": "New source-only PR under distinct owned paths, using exact reviewed PR2 head. Verify independently provisioned synthetic identities and separate private state roots, authenticated signed registry updates and explicit revocation/rotation distribution, stale/missing registry and revoked payload refusal, crash and repeat delivery without task effect duplication, prove status never deletes/unlinks (including .secret.pending) or document separate explicit recovery. No actual provider, real wallet, funds, or use of deterministic fixtures for production; no merge. ARCHITECT:REPORT with exact base/head and tests.",
+      "pull_request": "https://github.com/mrzeku2000XTTT/Secret/pull/3",
+      "review": "docs/reviews/ivy-pr3.md"
     },
     {
       "id": "SECRET-IVY-002",
@@ -289,5 +308,20 @@
     "negative_controls": 5,
     "confirmed_anchor": false,
     "production_authorization": false
+  },
+  "verified_prototype_v3": {
+    "head": "a72c243219fbddede6821f17906a72f6a857fb2d",
+    "independent_binary_sha256": "926d541404020876fd44f901f22cd7692f1c54a3428f22469234da35c8d58d0c",
+    "reported_binary_sha256": "56df5986eacda91430d1b2c8d1f7cfcf9e0aa3a1282af640fab54bde222b5279",
+    "byte_identical": false,
+    "native_calls": 291,
+    "assertions": 2284,
+    "relay_connections": 40,
+    "encrypted_messages": 16,
+    "signed_mock_receipts": 4,
+    "freshness_tickets": 46,
+    "private_pattern_hits": 0,
+    "production_authenticated": false,
+    "anchor_confirmed": false
   }
 }

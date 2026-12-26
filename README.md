@@ -32,7 +32,7 @@ Secret is no longer a design-only repository. The following source is independen
 | Generic encrypted wire | Seven actual authenticated-encrypted synthetic payload variants through native relay, 42 sender/receiver process calls, 113 controls; no task execution | [service/task-wire-lab](service/task-wire-lab/README.md) |
 | Authenticated receipt wire | Two actual signed synthetic receipts verified, private batch and both membership proofs computed natively; independent root matches, five tamper refusals, no anchor | [service/receipt-wire-lab](service/receipt-wire-lab/README.md) |
 | Typed task data | Seven canonical offer/accept/reject/progress/result/receipt notice/cancel payload variants, exact independent hashes; not yet wired to the authenticated generic endpoint | [service/tasks](service/tasks/README.md) |
-| Identity, trusted time, delivery | Ivy's stacked PR2 exact native release independently reproduced; 46 normal calls, eight actual crash recoveries, 75 identity cases; not merged | [PR2 review](docs/reviews/ivy-pr2.md) |
+| Identity, trusted time, delivery | Ivy's stacked PR3 behavior independently reproduced: 291 native process calls, 2,284 assertions, 16 encrypted messages, 4 signed mock receipts. Binary checksum differs, no merge | [PR3 review](docs/reviews/ivy-pr3.md) |
 
 ### Run the bounded local workspace
 
