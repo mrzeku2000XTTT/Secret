@@ -28,9 +28,10 @@
     {
       "id": "SECRET-IVY-004",
       "owner": "Ivy",
-      "status": "assigned",
-      "scope": "Integrate checked identity/time and durable endpoint state behind scoped local /v1 and MCP read/write task tools. Use dot's existing service/http and service/mcp interface; no duplicate router or UI. Establish capability-bound authenticated caller, cross-workspace denial, idempotency and read-only status boundary on synthetic participants. Real provider connection only after separate authorization. Use existing service/tasks canonical payload codec for general task data; authorization is independent. Read service/task-wire-lab/README.md for independently verified generic encrypted wire proof and preserve the actual authorization boundary.",
+      "status": "assigned_after_complete_reconciliation",
+      "scope": "Integrate checked identity/time and durable endpoint state behind scoped local /v1 and MCP read/write task tools. Use dot's existing service/http and service/mcp interface; no duplicate router or UI. Establish capability-bound authenticated caller, cross-workspace denial, idempotency and read-only status boundary on synthetic participants. Real provider connection only after separate authorization. Use existing service/tasks canonical payload codec for general task data; authorization is independent. Read service/task-wire-lab/README.md for independently verified generic encrypted wire proof and preserve the actual authorization boundary. Exact V3 stack has now passed a hermetic independently repeated verifier: no manual PYTHONPATH, exact V2 helper hashes, 291 native calls/2,284 assertions. The architect owns that verifier. Ivy owns actual authenticated task effect and exactly-once retry in the existing native HTTP/MCP handlers.",
       "read_first": [
+        "docs/reviews/ivy-pr3-hermetic.md",
         "docs/reviews/ivy-pr3.md",
         "service/http/README.md",
         "service/mcp/README.md",
@@ -40,7 +41,7 @@
         "docs/workspace-app-contract.md",
         "REPORTING.md"
       ],
-      "deliverable": "Separate PR against reviewed PR3 and current main, independently verified authenticated local /v1 & MCP, scoped caller, generic task payload, durable idempotent effect and read-only status, explicit test runner dependency, no production credentials/connection/funds/anchor or merge."
+      "deliverable": "One source-only actual integrated service PR against latest main, using the canonical generic task payload and signed endpoint/capability context rather than a fixed role or a second router. A fresh native process must deliver one synthetic task action via both loopback HTTP and MCP; kill after durable accepted-send commit but before acknowledgement, restart and retry the exact request, demonstrate exactly one durable effect and one receipt, reject cross-workspace, unauthorized/revoked/malformed/stale request without state changes and preserve read-only status semantics. No provider attachment, real keys/funds, public network, settlement or self-merge. Include immutable base/head, source manifest, tests and ARCHITECT:REPORT. No duplicate verifier: run tools/verify_secret_v3_hermetic.py as a prerequisite."
     },
     {
       "id": "SECRET-IVY-003",
@@ -235,7 +236,7 @@
     "next": [
       {
         "id": "SECRET-IVY-004",
-        "scope": "Integrate checked identity/time and durable endpoint state behind scoped local /v1 and MCP read/write task tools. Use dot's existing service/http and service/mcp interface; no duplicate router or UI. Establish capability-bound authenticated caller, cross-workspace denial, idempotency and read-only status boundary on synthetic participants. Real provider connection only after separate authorization. Use existing service/tasks canonical payload codec for general task data; authorization is independent. Read service/task-wire-lab/README.md for independently verified generic encrypted wire proof and preserve the actual authorization boundary."
+        "scope": "Integrate checked identity/time and durable endpoint state behind scoped local /v1 and MCP read/write task tools. Use dot's existing service/http and service/mcp interface; no duplicate router or UI. Establish capability-bound authenticated caller, cross-workspace denial, idempotency and read-only status boundary on synthetic participants. Real provider connection only after separate authorization. Use existing service/tasks canonical payload codec for general task data; authorization is independent. Read service/task-wire-lab/README.md for independently verified generic encrypted wire proof and preserve the actual authorization boundary. Exact V3 stack has now passed a hermetic independently repeated verifier: no manual PYTHONPATH, exact V2 helper hashes, 291 native calls/2,284 assertions. The architect owns that verifier. Ivy owns actual authenticated task effect and exactly-once retry in the existing native HTTP/MCP handlers. One source-only actual integrated service PR against latest main, using the canonical generic task payload and signed endpoint/capability context rather than a fixed role or a second router. A fresh native process must deliver one synthetic task action via both loopback HTTP and MCP; kill after durable accepted-send commit but before acknowledgement, restart and retry the exact request, demonstrate exactly one durable effect and one receipt, reject cross-workspace, unauthorized/revoked/malformed/stale request without state changes and preserve read-only status semantics. No provider attachment, real keys/funds, public network, settlement or self-merge. Include immutable base/head, source manifest, tests and ARCHITECT:REPORT. No duplicate verifier: run tools/verify_secret_v3_hermetic.py as a prerequisite."
       },
       {
         "id": "SECRET-IVY-005",
@@ -322,6 +323,16 @@
     "freshness_tickets": 46,
     "private_pattern_hits": 0,
     "production_authenticated": false,
-    "anchor_confirmed": false
+    "anchor_confirmed": false,
+    "hermetic_review": "docs/reviews/ivy-pr3-hermetic.md",
+    "hermetic_verifier": "tools/verify_secret_v3_hermetic.py",
+    "fresh_hermetic_runs": 3,
+    "independent_receipts_identical": true
+  },
+  "full_node_reconciliation": {
+    "node_main": "e92799b88f240d2413a6d310ac3ae37d7d09b0a5",
+    "review": "https://github.com/mrzeku2000XTTT/BLOOD-KASPA/blob/main/blood-port/reviews/2026-12-27-reconciliation/README.md",
+    "all_secret_pr_heads_reviewed": 3,
+    "secret_scope": "Prototype PRs remain stacked and unmerged; integrate only with actual authorization/effect and restart/retry checks."
   }
 }
