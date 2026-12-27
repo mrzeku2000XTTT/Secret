@@ -1,0 +1,27 @@
+{
+  "additionalGroups": 30,
+  "additionalQueries": 20,
+  "assertionGroups": 148,
+  "baselineArithmeticCase": 1,
+  "contentPinCases": 2,
+  "editedPublicClaimCases": 75,
+  "expectedCountsSHA256": "691b6c1a2a544f92ac739dc7ccaeafc8a7a7919c976850b590631cb0d40ae291",
+  "independentNativeReplay": false,
+  "positivePinnedReceipts": 1,
+  "privateWitnessesVerified": false,
+  "publicAggregateConsistent": true,
+  "publicVerificationSHA256": "5443baa8d472ccc5f595a6958df970a91ce633bf932cd5833ef168ed4c8a8597",
+  "queryCalls": 132,
+  "rawAssertionLabelsVerified": false,
+  "reportedSelectionSizes": [
+    1,
+    2,
+    3,
+    5,
+    7,
+    8
+  ],
+  "shapeCases": 6,
+  "strictJSONCases": 2,
+  "totalNegativeCases": 86
+}
