@@ -1,0 +1,121 @@
+namespace secret.relay_auth_lab
+pub extern service Posix{
+ fn open_dir(root:[u8],mode:i32)->i32 = "secret_durable_open_mode";
+ fn close_dir(token:i32)->i32 = "secret_durable_close";
+ fn exists_file(token:i32,name:[u8])->i32 = "secret_durable_exists";
+ fn read_file(token:i32,name:[u8],mut out:[u8])->i32 = "secret_durable_read";
+ fn replace_file(token:i32,name:[u8],prior:[u8],next:[u8],immutable:i32)->i32 = "secret_durable_replace";
+}
+priv fn root_ok(root:str)->bool{let p="/tmp/secret-ivy003-authack-";if !root.starts_with(p)||root.len()<=p.len()||root.len()>118{return false};for i in p.len()..root.len(){let c=root.byte(i);if !(c>=48&&c<=57||c>=65&&c<=90||c>=97&&c<=122||c==45||c==95){return false}};true}
+priv fn nibble(c:u8)->Option<u8>{if c>=48&&c<=57{return .Some(c-48)};if c>=97&&c<=102{return .Some(c-87)};.None}
+priv fn unhex(text:str,max:u64)->Option<Vec<u8>>{
+ if text.len()==0||text.len()%2!=0||text.len()>2*max{return .None}
+ let b:Vec<u8>=[];for i in 0..text.len()/2{let .Some(x)=nibble(text.byte(2*i))else{return .None};let .Some(y)=nibble(text.byte(2*i+1))else{return .None};b.push((x<<4)|y)};.Some(move b)
+}
+priv fn hex(v:[u8])->str{let b="";let d:Vec<str>=["0","1","2","3","4","5","6","7","8","9","a","b","c","d","e","f"];for x in v{b.push(d[(x>>4).to_u64()]);b.push(d[(x&15).to_u64()])};b}
+priv fn decimal(s:str)->Option<u64>{
+ if s.len()==0||s.len()>20{return .None};let n:u64=0
+ for i in 0..s.len(){let c=s.byte(i);if c<48||c>57{return .None};let d=(c-48).to_u64();if n>(std.u64.MAX-d)/10{return .None};n=10*n+d}
+ if n==0{return .None};.Some(n)
+}
+priv fn arg_hex(n:u64,max:u64)->Option<Vec<u8>> needs{std.sys.Env}{let .Some(v)=std.sys.Env.arg(n)else{return .None};unhex(v,max)}
+priv fn arg_num(n:u64)->Option<u64> needs{std.sys.Env}{let .Some(v)=std.sys.Env.arg(n)else{return .None};decimal(v)}
+priv fn open(root:str,mode:i32)->i32 needs{Posix}{Posix.open_dir(std.bytes.of_str(root),mode)}
+priv fn load(token:i32)->Option<State> needs{Posix,secret.crypto.Sodium}{
+ let b=Vec.filled(MAX_STATE,0u8);let n=Posix.read_file(token,FILE,mut b)
+ if n<0||n.to_u64()>MAX_STATE{return .None}
+ let .Some(s)=parse_image(b[0..n.to_u64()])else{return .None}
+ if trust(s).is_none(){return .None}
+ .Some(move s)
+}
+priv fn save(token:i32,prior:[u8],s:State)->bool needs{Posix}{Posix.replace_file(token,FILE,prior,image(s),0)==0}
+priv fn out(s:str)->bool needs{std.sys.Stdio}{(try std.sys.Stdio.write_out(std.bytes.of_str(s))) is .Ok}
+priv fn close_ok(token:i32,ok:bool)->bool needs{Posix}{Posix.close_dir(token)==0&&ok}
+priv fn init(root:str)->u8 needs{std.sys.Env,Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
+ if std.sys.Env.arg(10).is_some(){return 2}
+ let .Some(anchor)=arg_hex(2,136)else{return 2};let .Some(history)=arg_hex(3,MAX_HISTORY)else{return 2}
+ let .Some(rev)=arg_num(4)else{return 2};let .Some(pin)=arg_hex(5,32)else{return 2}
+ let .Some(scope)=arg_hex(6,32)else{return 2};let .Some(epoch)=arg_num(7)else{return 2}
+ let .Some(slot)=arg_num(8)else{return 2};let .Some(wire)=arg_hex(9,secret.durable_relay.MAX_PAYLOAD)else{return 2}
+ let .Some(s)=bootstrap(anchor,history,rev,pin,scope,epoch,slot,wire)else{return 2}
+ let token=open(root,2);if token<=0{return 2}
+ let ok=Posix.exists_file(token,FILE)==0&&save(token,[],s)
+ if close_ok(token,ok){0}else{2}
+}
+priv fn issue_locked(token:i32)->Option<State> needs{Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
+ let .Some(s)=load(token)else{return .None};if s.phase==2{return .None}
+ let .Some(t)=now_tick(s)else{return .None};let at=secret.clock.runtime_tick_seconds(t)
+ let .Some(a)=secret.provision.transport_review_public_anchor(s.anchor)else{return .None}
+ let .Some(i)=trust(s)else{return .None}
+ let .Some(q)=before_queue(s)else{return .None};let raw=secret.durable_relay.fetch(q,s.slot)
+ let .Ok(env)=secret.wire.parse(raw.payload)else{return .None};let m=secret.wire.metadata(env)
+ if m.workspace!=secret.provision.anchor_workspace(a)||m.recipient!=secret.provision.anchor_member(a)||m.expiry<=at{return .None}
+ let .Some(receiver)=secret.registry_v3.member(i,m.recipient)else{return .None};let .Some(sender)=secret.registry_v3.member(i,m.sender)else{return .None}
+ let .Some(pair)=secret.registry_v3.pair(i,m.sender,m.recipient)else{return .None}
+ if receiver.revoked||receiver.scopes==0||sender.revoked||sender.scopes==0||pair.sender_generation!=sender.generation||pair.recipient_generation!=receiver.generation{return .None}
+ if s.phase==1{if at<s.issued||at>=s.expiry{return .None};return .Some(move s)}
+ let .Ok(ch)=secret.crypto.random_bytes32()else{return .None};if !nz(ch,32){return .None}
+ let next=s.clone();next.phase=1;next.challenge=move ch;next.issued=at;next.expiry=at+60;next.clock=secret.clock.runtime_anchor_bytes(secret.clock.runtime_tick_anchor(t))
+ if !save(token,image(s),next){return .None}
+ .Some(move next)
+}
+priv fn issue(root:str)->u8 needs{std.sys.Env,std.sys.Stdio,Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
+ if std.sys.Env.arg(2).is_some(){return 2};let token=open(root,1);if token<=0{return 2}
+ let r=issue_locked(token);let .Some(s)=r else{let _=Posix.close_dir(token);return 2}
+ if Posix.close_dir(token)!=0{return 2}
+ let ch=hex(s.challenge);let issued=s.issued;let expiry=s.expiry
+ if out("{\"challenge\":\"$ch\",\"issued\":$issued,\"expiry\":$expiry,\"syntheticOnly\":true}\n"){0}else{1}
+}
+priv fn commit_locked(token:i32,ticket:[u8],sig:[u8])->Option<bool> needs{Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
+ let .Some(s)=load(token)else{return .None}
+ if s.phase==0||ticket.len()!=224||sig.len()!=64{return .None}
+ if s.phase==2&&(s.ticket!=ticket||s.sig!=sig){return .None}
+ let .Some(t)=now_tick(s)else{return .None}
+ if !verify_receiver(s,t,ticket,sig){return .None}
+ if s.phase==2{return .Some(true)}
+ let .Some(terminal)=terminal_image(s)else{return .None}
+ let next=s.clone();next.phase=2;next.current=move terminal;next.ticket=cp(ticket);next.sig=cp(sig);next.clock=secret.clock.runtime_anchor_bytes(secret.clock.runtime_tick_anchor(t))
+ if !save(token,image(s),next){return .None}
+ .Some(false)
+}
+priv fn commit(root:str,hold:bool)->u8 needs{std.sys.Env,std.sys.Stdio,Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
+ if std.sys.Env.arg(4).is_some(){return 2};let .Some(ticket)=arg_hex(2,224)else{return 2};let .Some(sig)=arg_hex(3,64)else{return 2}
+ if ticket.len()!=224||sig.len()!=64{return 2}
+ let token=open(root,1);if token<=0{return 2}
+ let d=commit_locked(token,ticket,sig);if Posix.close_dir(token)!=0{return 2}
+ let .Some(dup)=d else{return 2}
+ if hold&&!dup{
+  if !out("SECRET_AUTH_ACK_HELD\n"){return 1}
+  let b=std.bytes.Bytes.new();let result=try std.sys.Stdio.read_in(mut b)
+  if result is .Err{return 2}
+  return 1
+ }
+ if out("{\"authenticatedTransportAck\":true,\"duplicate\":$dup,\"syntheticOnly\":true,\"taskAuthority\":false}\n"){0}else{1}
+}
+priv fn floor_locked(token:i32,rev:u64,pin:[u8],history:[u8])->bool needs{Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
+ let .Some(s)=load(token)else{return false}
+ if rev!=s.revision+1||rev>64||!nz(pin,32)||history.len()==0||history.len()>MAX_HISTORY{return false}
+ let .Some(a)=secret.provision.transport_review_public_anchor(s.anchor)else{return false};let .Some(prior)=trust(s)else{return false}
+ let .Ok(next_i)=secret.registry_v3.install(a,history,.Some(prior))else{return false}
+ if secret.registry_v3.revision(next_i)!=rev||secret.registry_v3.pin(next_i)!=pin{return false}
+ let .Some(t)=now_tick(s)else{return false}
+ let n=s.clone();n.revision=rev;n.pin=cp(pin);n.history=cp(history);n.clock=secret.clock.runtime_anchor_bytes(secret.clock.runtime_tick_anchor(t))
+ if n.phase==1{n.phase=0;n.challenge=z32();n.issued=0;n.expiry=0}
+ save(token,image(s),n)
+}
+priv fn floor(root:str)->u8 needs{std.sys.Env,Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
+ if std.sys.Env.arg(5).is_some(){return 2};let .Some(rev)=arg_num(2)else{return 2};let .Some(pin)=arg_hex(3,32)else{return 2};let .Some(history)=arg_hex(4,MAX_HISTORY)else{return 2}
+ let token=open(root,1);if token<=0{return 2};let ok=floor_locked(token,rev,pin,history)
+ if close_ok(token,ok){0}else{2}
+}
+priv fn entry()->u8 needs{std.sys.Env,std.sys.Stdio,Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
+ let .Some(m)=std.sys.Env.arg(0)else{return 2};let .Some(root)=std.sys.Env.arg(1)else{return 2}
+ if !root_ok(root){return 2}
+ if m=="--synthetic-auth-ack-init"{return init(root)}
+ if m=="--synthetic-auth-ack-issue"{return issue(root)}
+ if m=="--synthetic-auth-ack-commit"||m=="--synthetic-auth-ack-hold"{return commit(root,m=="--synthetic-auth-ack-hold")}
+ if m=="--synthetic-auth-ack-floor"{return floor(root)}
+ 2
+}
+pub fn main()->u8{provide{std.sys.Host,Posix,secret.crypto.Sodium,secret.clock.ClockSource}{entry()}}
+
