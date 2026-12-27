@@ -1,0 +1,89 @@
+{
+  "status": "SOURCE_ONLY_UNRUN",
+  "cases": [
+    {
+      "id": "BIND-01",
+      "test": "Selected metadata JSON as input; proof hash supplied as commitment and arbitrary 64-byte signature-shaped bytes",
+      "expected": "integration refuses before pure tree, even if mathematical membership can be calculated",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BIND-02",
+      "test": "Actual private exact historical transport proof and stored wire through owner-verified selected observation, valid active local configured recipient, every row verified",
+      "expected": "opaque owner-internal witness retains exact verified canonical commitment and actual receiver signature; no raw export",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BIND-03",
+      "test": "Wrong roster pin, different anchor/current endpoint, scope/epoch/slot/wire mismatch, observed-uninstalled/revoked floor or corrupt hidden row",
+      "expected": "no batch root or partial response",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BIND-04",
+      "test": "Uncommitted selected record among required slots; duplicate/unsorted selection; wrong internal snapshot or mismatched proof digest",
+      "expected": "fail batch as a whole; never fabricate/skip required receipt",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BIND-05",
+      "test": "App SECRCP01 receipt vs V4 accepted-effect ACK (same body domain) vs SRARSP01 transport receipt vs ReceiptNotice",
+      "expected": "typed purpose and exact owner/context required; reject cross-purpose mixing even if bytes are signature-shaped or commitment domain equal",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BIND-06",
+      "test": "Modified receiver signature or substituted signed owner ticket/registry prefix, independently regenerated unkeyed proof checksum",
+      "expected": "historical authentication fails; root withheld, no re-signing or decoding to plaintext",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BATCH-01",
+      "test": "Independent verifier reproduces exact canonical receipt commitment, original signature and private salted leaf/root for explicit verified selected slots",
+      "expected": "exact root, all internal prove/verify paths match, selected-only count, no additional proof/raw output",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BATCH-02",
+      "test": "Wrong receipt purpose domain, salt, signature, order, index/count, proof sibling/odd handling/root",
+      "expected": "existing pure membership math fails for tampered bindings; owner authenticity remains separate",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BATCH-03",
+      "test": "Zero or duplicate commitment/salt, zero domain, unauthorized supplied salt or salt derived from visible metadata",
+      "expected": "reject in proper owner/tree layer; no cross-batch uniqueness claim without future durable owner",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BATCH-04",
+      "test": "Actual configured selection max-eight single-roster, one/odd/even cases, over-selection or untrusted batch count",
+      "expected": "bounded local batch only; no 1024 actual receipts/agents/remote throughput claim",
+      "status": "UNRUN"
+    },
+    {
+      "id": "PRIVACY-01",
+      "test": "Compare actual serialized output and logs to exact allowlist; scan for receipt commitment, signature, raw proof/ticket/wire, salt, domain inputs, IDs, private siblings/index and nonselected metadata",
+      "expected": "only root, selected count, verified membership count and explicit typed historical/synthetic/false authority flags",
+      "status": "UNRUN"
+    },
+    {
+      "id": "PRIVACY-02",
+      "test": "Copy same independently configured roster to another legitimate local root; compare same valid historical receipt copied vs other local receipt state",
+      "expected": "do not infer unique physical origin, current authority, signed delivery timestamp or task execution; remote map still required",
+      "status": "UNRUN"
+    },
+    {
+      "id": "SAFETY-01",
+      "test": "All prior receipt/inbox/endpoint/task state bytes, inode/mode/size/mtime unchanged on successful/refused offline preview, no new credentials/sign operation",
+      "expected": "local read-only, no replay or task mutation",
+      "status": "UNRUN"
+    },
+    {
+      "id": "SAFETY-02",
+      "test": "Mock adapter always unconfirmed; wrong/network/live state unavailable; HTTP/MCP/status discovery unchanged",
+      "expected": "no public peer, node RPC, tx/unsigned payment intent, covenant, wallet, funds, anchoring, real provider or remote route",
+      "status": "UNRUN"
+    }
+  ]
+}
