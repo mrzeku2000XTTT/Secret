@@ -1,0 +1,7 @@
+namespace secret.provision
+// Canonical public SECANC03 shape only; never creates trust on its own.
+pub fn transport_review_public_anchor(b:[u8])->Option<EndpointAnchor>{
+ if b.len()!=136||b[0..8]!=b"SECANC03"||sha(b[0..104])!=b[104..136]||!secret.wire.valid_id(b[8..24])||!valid32(b[24..56])||!valid32(b[56..88])||!secret.wire.valid_id(b[88..104]){return .None}
+ .Some(EndpointAnchor{workspace:cp(b[8..24]),admin:cp(b[24..56]),genesis:cp(b[56..88]),member:cp(b[88..104])})
+}
+

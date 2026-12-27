@@ -420,5 +420,20 @@
     "actual_recipient_ack_transition": false,
     "source": "service/relay-ack-review/README.md",
     "requirement": "Reuse this transport-scoped proof in SECRET-IVY-006 only after authenticated pending challenge, pinned identity/registry floor and epoch are independently supplied by trusted existing owner; never pass public hash ACK as recipient authority. Ivy005 remains active and unchanged."
+  },
+  "relay_auth_ack_lab": {
+    "scope": "synthetic_one_slot_private_cli",
+    "native_binary_sha256": "c2bac7566ff916e7ead8aa846d6d82bbf1cedabca429ddd900bef1a1afd65025",
+    "native_calls": 58,
+    "assertion_groups": 50,
+    "actual_postcommit_kills": 2,
+    "authenticated_terminal_commit": true,
+    "public_digest_ack_authority": false,
+    "actual_recipient_transport": false,
+    "task_effect_authority": false,
+    "expiry_and_signed_revocation_refused": true,
+    "pending_challenge_refresh": false,
+    "read_first": "service/relay-auth-ack-lab/README.md",
+    "note": "Ivy005 remains explicit ordered lineage prerequisite; Ivy006 may reuse scoped one-slot transport owner after actual independent native receiver delivery, no default service enable."
   }
 }

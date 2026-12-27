@@ -1,0 +1,81 @@
+namespace secret.relay_auth_lab
+priv const MAX_HISTORY:u64=60000
+priv const MAX_ONE_QUEUE:u64=32829
+priv const MAX_STATE:u64=130000
+priv const FILE:[u8;13]=b"relay.authack"
+priv struct State{anchor:Vec<u8>,scope:Vec<u8>,epoch:u64,slot:u64,revision:u64,pin:Vec<u8>,clock:Vec<u8>,phase:u8,challenge:Vec<u8>,issued:u64,expiry:u64,history:Vec<u8>,before:Vec<u8>,current:Vec<u8>,ticket:Vec<u8>,sig:Vec<u8>}
+priv fn cp(v:[u8])->Vec<u8>{let b:Vec<u8>=[];b.push_bytes(v);move b}
+priv fn sha(v:[u8])->Vec<u8>{cp(std.crypto.sha256(v))}
+priv fn nz(v:[u8],n:u64)->bool{if v.len()!=n{return false};for x in v{if x!=0{return true}};false}
+priv fn le(mut b:Vec<u8>,v:u64,n:u64){for j in 0..n{b.push(((v>>(8*j))&255).to_u8())}}
+priv fn num(b:[u8],off:u64,n:u64)->u64{let v:u64=0;for j in 0..n{v|=b[off+j].to_u64()<<(8*j)};v}
+priv fn z32()->Vec<u8>{Vec.filled(32,0u8)}
+priv fn image(s:State)->Vec<u8>{
+ let b=cp(b"SRAUTH01");b.push_bytes(s.anchor);b.push_bytes(s.scope);le(mut b,s.epoch,8);le(mut b,s.slot,2)
+ le(mut b,s.revision,8);b.push_bytes(s.pin);b.push_bytes(s.clock);b.push(s.phase);b.push_bytes(s.challenge)
+ le(mut b,s.issued,8);le(mut b,s.expiry,8);le(mut b,s.history.len(),4);le(mut b,s.before.len(),4);le(mut b,s.current.len(),4);le(mut b,s.ticket.len(),2);le(mut b,s.sig.len(),2)
+ b.push_bytes(s.history);b.push_bytes(s.before);b.push_bytes(s.current);b.push_bytes(s.ticket);b.push_bytes(s.sig);b.push_bytes(sha(b));move b
+}
+priv fn before_queue(s:State)->Option<secret.durable_relay.Queue>{
+ let .Some(q)=secret.durable_relay.parse(s.before)else{return .None}
+ let f=secret.durable_relay.fetch(q,s.slot)
+ if f.code!=0||secret.durable_relay.generation(q)!=1||secret.durable_relay.usage(q)!=f.payload.len(){return .None}
+ let one=secret.durable_relay.new_queue();if secret.durable_relay.enqueue(mut one,s.slot,f.payload)!=0||secret.durable_relay.encode(one)!=s.before{return .None}
+ .Some(move q)
+}
+priv fn terminal_image(s:State)->Option<Vec<u8>>{
+ let .Some(q)=before_queue(s)else{return .None};let f=secret.durable_relay.fetch(q,s.slot)
+ if secret.durable_relay.acknowledge(mut q,s.slot,sha(f.payload))!=0{return .None}
+ .Some(secret.durable_relay.encode(q))
+}
+priv fn parse_image(raw:[u8])->Option<State>{
+ if raw.len()<411||raw.len()>MAX_STATE||raw[0..8]!=b"SRAUTH01"{return .None}
+ let end=raw.len()-32;if sha(raw[0..end])!=raw[end..raw.len()]{return .None}
+ let hn=num(raw,363,4);let bn=num(raw,367,4);let cn=num(raw,371,4);let tn=num(raw,375,2);let sn=num(raw,377,2)
+ if hn==0||hn>MAX_HISTORY||bn<54||bn>MAX_ONE_QUEUE||cn<54||cn>MAX_ONE_QUEUE||(tn!=0&&tn!=224)||(sn!=0&&sn!=64)||end!=379+hn+bn+cn+tn+sn{return .None}
+ let s=State{anchor:cp(raw[8..144]),scope:cp(raw[144..176]),epoch:num(raw,176,8),slot:num(raw,184,2),revision:num(raw,186,8),pin:cp(raw[194..226]),clock:cp(raw[226..314]),phase:raw[314],challenge:cp(raw[315..347]),issued:num(raw,347,8),expiry:num(raw,355,8),
+ history:cp(raw[379..379+hn]),before:cp(raw[379+hn..379+hn+bn]),current:cp(raw[379+hn+bn..379+hn+bn+cn]),ticket:cp(raw[379+hn+bn+cn..379+hn+bn+cn+tn]),sig:cp(raw[379+hn+bn+cn+tn..end])}
+ if secret.provision.transport_review_public_anchor(s.anchor).is_none()||!nz(s.scope,32)||s.epoch==0||s.slot==0||s.slot>secret.durable_relay.MAX_SLOT||s.revision==0||s.revision>64||!nz(s.pin,32)||secret.clock.parse_runtime_anchor(s.clock).is_err()||s.phase>2{return .None}
+ if s.phase==0{if s.challenge!=z32()||s.issued!=0||s.expiry!=0{return .None}}else{if !nz(s.challenge,32)||s.issued==0||s.expiry<=s.issued||s.expiry-s.issued>60{return .None}}
+ if before_queue(s).is_none(){return .None}
+ if s.phase==2{
+  if tn!=224||sn!=64||terminal_image(s)!=.Some(s.current.clone()){return .None}
+  let .Ok((ticket,_))=secret.registry_v3.decode_freshness(s.ticket)else{return .None}
+  if ticket.challenge!=s.challenge||ticket.issued<s.issued||ticket.expiry>s.expiry{return .None}
+ }else{if tn!=0||sn!=0||s.current!=s.before{return .None}}
+ .Some(move s)
+}
+priv fn trust(s:State)->Option<secret.registry_v3.Installed> needs{secret.crypto.Sodium}{
+ let .Some(a)=secret.provision.transport_review_public_anchor(s.anchor)else{return .None}
+ let .Ok(i)=secret.registry_v3.restore(a,s.history,s.revision,s.pin)else{return .None};.Some(move i)
+}
+priv fn now_tick(s:State)->Option<secret.clock.RuntimeTick> needs{secret.clock.ClockSource}{
+ let .Ok(prior)=secret.clock.parse_runtime_anchor(s.clock)else{return .None}
+ let .Ok(n)=secret.clock.read_runtime()else{return .None}
+ let .Ok(t)=secret.clock.advance_runtime(n,prior)else{return .None};.Some(move t)
+}
+priv fn bootstrap(anchor:[u8],history:[u8],rev:u64,pin:[u8],scope:[u8],epoch:u64,slot:u64,wire:[u8])->Option<State> needs{secret.crypto.Sodium,secret.clock.ClockSource}{
+ if history.len()==0||history.len()>MAX_HISTORY||!nz(pin,32)||!nz(scope,32)||epoch==0||rev==0||rev>64{return .None}
+ let .Some(a)=secret.provision.transport_review_public_anchor(anchor)else{return .None}
+ let .Ok(i)=secret.registry_v3.restore(a,history,rev,pin)else{return .None}
+ let .Ok(packet)=secret.wire.parse(wire)else{return .None};let m=secret.wire.metadata(packet)
+ if m.workspace!=secret.provision.anchor_workspace(a)||m.recipient!=secret.provision.anchor_member(a){return .None}
+ let .Some(sender)=secret.registry_v3.member(i,m.sender)else{return .None};let .Some(receiver)=secret.registry_v3.member(i,m.recipient)else{return .None}
+ let .Some(pair)=secret.registry_v3.pair(i,m.sender,m.recipient)else{return .None}
+ if sender.revoked||receiver.revoked||sender.scopes==0||receiver.scopes==0||pair.sender_generation!=sender.generation||pair.recipient_generation!=receiver.generation{return .None}
+ let q=secret.durable_relay.new_queue();if secret.durable_relay.enqueue(mut q,slot,wire)!=0{return .None}
+ let before=secret.durable_relay.encode(q)
+ let .Ok(n)=secret.clock.read_runtime()else{return .None};if m.expiry<=secret.clock.runtime_seconds(n){return .None}
+ .Some(State{anchor:cp(anchor),scope:cp(scope),epoch:epoch,slot:slot,revision:rev,pin:cp(pin),clock:secret.clock.runtime_anchor_bytes(secret.clock.start_runtime(n)),
+ phase:0,challenge:z32(),issued:0,expiry:0,history:cp(history),before:before.clone(),current:move before,ticket:[],sig:[]})
+}
+priv fn verify_receiver(s:State,t:secret.clock.RuntimeTick,ticket:[u8],sig:[u8])->bool needs{secret.crypto.Sodium}{
+ if s.phase==0||ticket.len()!=224||sig.len()!=64{return false}
+ let now=secret.clock.runtime_tick_seconds(t);if now<s.issued||now>=s.expiry{return false}
+ let .Ok((fresh,_))=secret.registry_v3.decode_freshness(ticket)else{return false}
+ if fresh.challenge!=s.challenge||fresh.issued<s.issued||fresh.expiry>s.expiry{return false}
+ let .Some(a)=secret.provision.transport_review_public_anchor(s.anchor)else{return false}
+ let .Some(q)=before_queue(s)else{return false}
+ secret.relay_ack_review.verify_observed_runtime(a,s.history,s.revision,s.pin,ticket,s.challenge,t,q,s.scope,s.epoch,s.slot,sig)==.Ok(true)
+}
+
