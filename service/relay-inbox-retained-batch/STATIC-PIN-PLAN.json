@@ -1,0 +1,40 @@
+{
+  "V5": false,
+  "compilerInvoked": false,
+  "generatedBatchHarnessSHA256": "beba382128e75ed06c4ba8e1b7c9111f1061b50e6510602c3f2d26e750d38738",
+  "newCredentials": false,
+  "priorExactReceiverFiles": 62,
+  "priorReceiverManifestSHA256": "7000294c81bbbe2a1e47aeec478d6f0a7e491b07b7f24a95b451aa5e381a9319",
+  "priorSelectedHarnessSHA256": "c87fa897064b3ecb3fc9531c29ba577d513d84964eb52b244c295c9c7d0735f5",
+  "priorV4QASourceManifestSHA256": "e317189d7ee0c072afed74d61144bb18bd56b690341f2b5ce0da7885a254826f",
+  "privateFixtureAccessed": false,
+  "proposedReceiverFiles": 64,
+  "proposedReceiverManifestSHA256": "2be8ef5e091a495863f40e742fb64ad58b224852926291d474d7807d431ef70a",
+  "proposedSourceManifestSHA256": "087a268365c1e7ae622e3ad684d224263390dee5f1a299ffc5da0024683a88b2",
+  "runtimeTestsExecuted": 0,
+  "sourceOnlyVerification": true,
+  "verifiedFivePreviouslyPermittedNativeFixtureBinaryPins": {
+    "control": "c2bac7566ff916e7ead8aa846d6d82bbf1cedabca429ddd900bef1a1afd65025",
+    "endpointFixture": "86e24ca2dcb55485bb5f3480cee07b7d42992e91d7260d1a22abdb942fa02eae",
+    "multi": "fb8a082edc67ff83db6251c947db9bb7f7503e6c3c8c3123e38d342c44777143",
+    "owner": "558e4859fd9044b505be457a3808d2ca4b680802111ee4e3f82512ad4ac11822",
+    "sealer": "6d6e205794a4f26ab76126ff8b012251ebf46f5c1c4632a5e0e6aa9146c90bdb"
+  },
+  "verifiedFourPriorV3OracleSourcePins": {
+    "review-v3/provision_oracle.py": "7317f060ef42b89433654b025c44f8e2ba386bc9c303672d105c8d47e3280246",
+    "review-v3/support.py": "31aadeef4937b333212f5fe0246ac140f76b04ce330f36fb54fa67d8e74d9e44",
+    "review/reference_kat.py": "eee90c923abe2eb65e6550fc10fb64176c180d6bd321efefde79f80909e67d8d",
+    "review/wire_oracle.py": "07a1c2409eaaea4d4b5240cdc87734794fc64b04c2b9c59495a8881831405515"
+  },
+  "verifiedNinePriorQASourcePins": {
+    "prototype-v4/process-qa-resume/native_gateway_qa.py": "90fa47b770a764b12b21f7c271bb791ea195e53e90a54ddb2a965a35105ae22d",
+    "prototype-v4/process-qa-resume/negative_contract_qa.py": "c44cd148e0c1437b7207a63d055be3892232bcc5207feeaede917b20a0eeefa9",
+    "prototype-v4/process-qa-v4/clients.py": "6fcd72cafaa9fe4fca05b236020af167c670421159397fd336521124ad598ee7",
+    "prototype-v4/process-qa-v4/environment.py": "d08d583f1d6ccb331e0b207a643986d6f3e8a0d9378bb93d55f1958fe9aa9b81",
+    "prototype-v4/process-qa-v4/matrix.py": "61b22e3df0ab282f91307fcf727d82d2ac05c85cc778976d9d7ec32b0bac9878",
+    "prototype-v4/review-v4/authority_oracle.py": "db87ee6dac2f4e9f311409608d26df775b856de6e51bb557ff9af0316b1fbbc1",
+    "prototype-v4/review-v4/deep_matrix.py": "c13be34a80ac852bd09c92661b478fa42c69f64a3611460537881a27b69b4677",
+    "prototype-v4/review-v4/local_clients.py": "95b3f8f023de275450915feff8e1ad254031a08c1dac427e718bd42d1e7df948",
+    "prototype-v4/review-v4/v3_fixture.py": "91de86f8d687565b7ed2bcd8b406fc2a93096eca0e1c81eb1bf38c66b88ba0db"
+  }
+}

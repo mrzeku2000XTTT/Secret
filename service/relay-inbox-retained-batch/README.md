@@ -1,0 +1,18 @@
+# Verified local selected retained-transport receipt batch preview
+
+Verified scope: source-only publication of an actual local synthetic historical-transport batch preview, **not** a settlement, live anchor, provider, authenticated remote service or task authority. Existing PR13 selected operator query and earlier permitted PR6/V3 synthetic native owner fixture only; no V5 or real account credentials.
+
+One exact source stage of 64 files (62 prior, four existing owner changes and two additions; 58 prior bytes unchanged) passed Blood 0.0.22 compiler check and lint0. Six new pure VM tests and all eight prior selected-operator pure VM tests passed. One native release SHA256 `c189256bee43e33c1884a7b1421a3d2828c7dad23427720fd0cc47fe87851bc6` (434,664 bytes), not included in this source package. Source manifest `2be8ef5e091a495863f40e742fb64ad58b224852926291d474d7807d431ef70a` unchanged after actual execution. No generated binaries, databases, private fixture roots, proof values, credential material or raw output included.
+
+Native read-only isolated tmpfs fixture independently checked 118 assertion groups over 112 query calls (28 legacy: 8 success/20 refusal; 50 selected: 9/41; 34 batch: 5/29). Earlier native provisioning/control/multi/owner/sealer programs were pinned independently and the fixture used only ephemeral synthetic roles. Both the exact retained original recipient signature and canonical transport commitment were recomputed and independently verified from the original signed historical witness. Private test-only nonce/salts select the purpose-separated batch root, independent membership proofs matched all selected leaves and root-only aggregate JSON matched byte-for-byte. Historical-only authority distinction remains explicit. Corrupt nonselected signature, absent receipt, malformed private input, actual lock/pending, stale/revoked floor and hidden metadata controls refused unchanged. Expired and revoked-sender historical receipts retain exact signed evidence, never current authority.
+
+Actual run used disjoint 256 MiB build and 44 MiB fixture tmpfs quotas, aggregate hard 300 MiB. Peak observed 230,551,552 bytes, minimum host MemAvailable 7,719,239,680 bytes. Original scratch, shared, and original /tmp were read-only under a fresh user/mount/PID/net namespace; synthetic fixture is fresh local-only tmpfs. Verified input binary and source pins, no new disk cache mutation outside caps; source bytes unchanged. No raw fixture output, keys or proofs retained. Earlier failed orchestrator preflights are not source/compiler test results.
+
+`VERIFICATION.json` is the actual sanitized receipt with no private data. `MATRIX-RESULTS.json` qualifies the original proposal matrix: new ext4 run, new-binary full writer/duplicate lifecycle, 3/8 actual committed-slot witness cases, native pure test runner, deliberate hung stdin, injected close failure and all independent application/effect receipt substitution/proof-tamper controls are **not** claimed. `SOURCE-PROPOSAL.md`, `QA-PROPOSAL.md`, `TEST-MATRIX.json` and `EXPECTED-COUNTS.json` are unchanged pre-run planning records; use the actual verification and matrix results rather than their UNRUN expectations. No remote route enabled.
+
+Exact source overlay can be independently recreated after verifying the pinned previous PR13 receiver:
+```sh
+sha256sum -c SOURCE-SHA256.txt
+python3 -I -B overlay.py --prior-receiver /reviewed/pr13-receiver --verify-only
+```
+Actual compile or fixture replay requires a separately approved fresh isolated resource-bounded workspace. No claim of current Kaspa synchronization, real network anchoring, payment, funds, task execution or production service.

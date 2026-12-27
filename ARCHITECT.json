@@ -39,7 +39,7 @@
       "deliverable": "One focused source-only PR, immutable base/head, native and VM where supported, exact test receipts and ARCHITECT:REPORT.",
       "report": "https://github.com/mrzeku2000XTTT/Secret/pull/6#issuecomment-8112824477",
       "review_reply": "https://github.com/mrzeku2000XTTT/Secret/pull/6#issuecomment-8112830066",
-      "acceptance_boundary": "No final actual process matrix, no source PR yet; publish permitted source-only draft with scope and aggregate component results. Never circumvent restricted fixture step; report restriction rather than retry. Review only independently permitted tests, no default enablement. Latest main includes PR11 independent local durable multi-inbox and historical metadata. Preserve old prototype-v4 asset pins for historical reproduction; no attempt to bypass restricted testing."
+      "acceptance_boundary": "No final actual process matrix, no source PR yet; publish permitted source-only draft with scope and aggregate component results. Never circumvent restricted fixture step; report restriction rather than retry. Review only independently permitted tests, no default enablement. Latest main includes PR11 independent local durable multi-inbox and historical metadata. Preserve old prototype-v4 asset pins for historical reproduction; no attempt to bypass restricted testing. New verified retained-batch preview remains a separate local-only owner path; do not duplicate or enable remote scope and do not retry restricted V5."
     },
     {
       "id": "SECRET-IVY-006",
@@ -496,5 +496,11 @@
     "package": "service/relay-inbox-selection/README.md",
     "independent_review": "docs/reviews/selected-inbox-root/README.md",
     "scope": "Explicit selected roster metadata; old local legacy query retained; all remote, task and settlement authority false. No HTTP/MCP or provider exposure."
+  },
+  "retained_historical_batch_preview": {
+    "status": "verified_local_synthetic_only",
+    "package": "service/relay-inbox-retained-batch/README.md",
+    "root_review": "docs/reviews/retained-batch-root/ROOT-REVIEW.md",
+    "scope": "Private exact signed retained transport receipt batch root preview, no raw proof or remote access. No provider/authority/settlement/anchor."
   }
 }

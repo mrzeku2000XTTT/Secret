@@ -1,0 +1,304 @@
+--- a/receipt-pipe/archive_receipt.blood
++++ b/receipt-pipe/archive_receipt.blood
+@@ -2,26 +2,38 @@
+ /// Historical integrity only. Never a current Expected/Current/permit and
+ /// never emits a receipt or mutates the queue. The caller must supply the
+ /// independently verified current local registry and committed clock sample.
+-pub fn verify_retained_receipt(anchor:secret.provision.EndpointAnchor,known_history:[u8],ticket:[u8],sig:[u8],wire:[u8],scope:[u8],epoch:u64,slot:u64,at:u64)->bool needs{secret.crypto.Sodium}{
+- if !nz(scope,32)||epoch==0||slot==0||slot>secret.durable_relay.MAX_SLOT||at==0{return false}
+- let .Ok(floor)=secret.registry_v3.verify_expected_floor(anchor,ticket)else{return false}
+- let .Ok((f,_))=secret.registry_v3.decode_freshness(ticket)else{return false}
+- if f.revision!=secret.registry_v3.floor_revision(floor)||f.pin!=secret.registry_v3.floor_pin(floor)||f.issued>at||f.expiry<=at{return false}
+- let .Ok(rows)=secret.registry_v3.decode_history(known_history)else{return false}
+- if f.revision==0||f.revision>rows.len(){return false}
+- let .Ok(prefix)=secret.registry_v3.encode_history(rows[0..f.revision])else{return false}
+- let .Ok(i)=secret.registry_v3.restore(anchor,prefix,f.revision,f.pin)else{return false}
+- let .Ok(packet)=secret.wire.parse(wire)else{return false}
++// Opaque historical cryptographic observation; not a capability or current
++// authority. Only the existing actual local configured receipt owner may
++// use it in the separate, explicit offline selected batch preview.
++pub struct RetainedReceiptWitness{
++ priv commitment:Vec<u8>,priv signature:Vec<u8>,priv scope:Vec<u8>,
++ priv epoch:u64,priv slot:u64
++}
++pub fn verify_retained_receipt_witness(anchor:secret.provision.EndpointAnchor,known_history:[u8],ticket:[u8],sig:[u8],wire:[u8],scope:[u8],epoch:u64,slot:u64,at:u64)->Option<RetainedReceiptWitness> needs{secret.crypto.Sodium}{
++ if !nz(scope,32)||epoch==0||slot==0||slot>secret.durable_relay.MAX_SLOT||at==0{return .None}
++ let .Ok(floor)=secret.registry_v3.verify_expected_floor(anchor,ticket)else{return .None}
++ let .Ok((f,_))=secret.registry_v3.decode_freshness(ticket)else{return .None}
++ if f.revision!=secret.registry_v3.floor_revision(floor)||f.pin!=secret.registry_v3.floor_pin(floor)||f.issued>at||f.expiry<=at{return .None}
++ let .Ok(rows)=secret.registry_v3.decode_history(known_history)else{return .None}
++ if f.revision==0||f.revision>rows.len(){return .None}
++ let .Ok(prefix)=secret.registry_v3.encode_history(rows[0..f.revision])else{return .None}
++ let .Ok(i)=secret.registry_v3.restore(anchor,prefix,f.revision,f.pin)else{return .None}
++ let .Ok(packet)=secret.wire.parse(wire)else{return .None}
+  let m=secret.wire.metadata(packet)
+- if m.workspace!=secret.provision.anchor_workspace(anchor)||m.recipient!=secret.provision.anchor_member(anchor)||m.expiry<=at{return false}
+- let .Some(sender)=secret.registry_v3.member(i,m.sender)else{return false};let .Some(receiver)=secret.registry_v3.member(i,m.recipient)else{return false}
+- let .Some(pair)=secret.registry_v3.pair(i,m.sender,m.recipient)else{return false}
+- if sender.revoked||sender.scopes==0||receiver.revoked||receiver.scopes==0||pair.sender_generation!=sender.generation||pair.recipient_generation!=receiver.generation{return false}
++ if m.workspace!=secret.provision.anchor_workspace(anchor)||m.recipient!=secret.provision.anchor_member(anchor)||m.expiry<=at{return .None}
++ let .Some(sender)=secret.registry_v3.member(i,m.sender)else{return .None};let .Some(receiver)=secret.registry_v3.member(i,m.recipient)else{return .None}
++ let .Some(pair)=secret.registry_v3.pair(i,m.sender,m.recipient)else{return .None}
++ if sender.revoked||sender.scopes==0||receiver.revoked||receiver.scopes==0||pair.sender_generation!=sender.generation||pair.recipient_generation!=receiver.generation{return .None}
+  // Reuse the reviewed original fixed-width domain/commitment and signature
+  // verification. Only the historical ticket fields are retrieved differently.
+  let x=Fields{scope:cp(scope),epoch:epoch,slot:slot,workspace:m.workspace.clone(),admin:secret.provision.anchor_admin(anchor),genesis:secret.provision.anchor_genesis(anchor),
+  sender:m.sender.clone(),receiver:m.recipient.clone(),sender_pk:sender.public_key.clone(),receiver_pk:receiver.public_key.clone(),sg:sender.generation,rg:receiver.generation,
+  task:m.task.clone(),message:m.message.clone(),correlation:m.correlation.clone(),sequence:m.sequence,kind:m.kind,wire_expiry:m.expiry,
+  wire_hash:sha(wire),revision:f.revision,pin:f.pin.clone(),ticket_hash:sha(ticket),challenge:f.challenge.clone(),ticket_expiry:f.expiry,mode:2}
+- secret.crypto.verify_receipt(receiver.public_key,commitment_fields(x),sig)
++ let c=commitment_fields(x)
++ if c.len()!=32||sig.len()!=64||!secret.crypto.verify_receipt(receiver.public_key,c,sig){return .None}
++ .Some(RetainedReceiptWitness{commitment:move c,signature:cp(sig),scope:cp(scope),epoch:epoch,slot:slot})
+ }
++pub fn verify_retained_receipt(anchor:secret.provision.EndpointAnchor,known_history:[u8],ticket:[u8],sig:[u8],wire:[u8],scope:[u8],epoch:u64,slot:u64,at:u64)->bool needs{secret.crypto.Sodium}{
++ verify_retained_receipt_witness(anchor,known_history,ticket,sig,wire,scope,epoch,slot,at).is_some()
++}
+--- a/receipt-pipe/multi.blood
++++ b/receipt-pipe/multi.blood
+@@ -95,14 +95,17 @@
+  let ok=secret.durable.exists(s,ROSTER_FILE)==.Ok(false)&&secret.durable.exists(s,INBOX_FILE)==.Ok(false)&&secret.durable.replace(s,ROSTER_FILE,[],b).is_ok()
+  if secret.durable.close(mut s).is_err()||!ok{return 2};0
+ }
+-priv fn row_verified(r:Roster,row:Row,history:[u8])->Option<Stored> needs{secret.crypto.Sodium}{
++priv fn row_verified_witness(r:Roster,row:Row,history:[u8])->Option<(Stored,secret.relay_ack_review.RetainedReceiptWitness)> needs{secret.crypto.Sodium}{
+  let .Some(route)=find_route(r,row.slot)else{return .None};let .Some(st)=parse_inbox(route,row.image)else{return .None}
+  let .Some(f)=decode(st.offer)else{return .None};let .Some(p)=parse_proof(st.proof)else{return .None}
+  let .Some(anchor)=secret.provision.transport_review_public_anchor(r.anchor)else{return .None}
+  let at=clock_seconds(st.clock)
+  if at<f.issued||at>=f.expiry{return .None}
+- if !secret.relay_ack_review.verify_retained_receipt(anchor,history,p.ticket,p.sig,f.wire,r.scope,r.epoch,row.slot,at){return .None}
+- .Some(move st)
++ let .Some(w)=secret.relay_ack_review.verify_retained_receipt_witness(anchor,history,p.ticket,p.sig,f.wire,r.scope,r.epoch,row.slot,at)else{return .None}
++ .Some((move st,move w))
++}
++priv fn row_verified(r:Roster,row:Row,history:[u8])->Option<Stored> needs{secret.crypto.Sodium}{
++ let .Some((st,_))=row_verified_witness(r,row,history)else{return .None};.Some(move st)
+ }
+ priv fn multi_locked(s:secret.durable.Session,e:secret.durable.Session,raw:[u8],ticket:[u8])->Option<(Vec<u8>,bool)> needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
+  let .Some(r)=load_roster(s)else{return .None};let .Some(f)=decode(raw)else{return .None}
+--- a/receipt-pipe/package.blood
++++ b/receipt-pipe/package.blood
+@@ -1 +1 @@
+-Package{name:"secret_receipt_pipe_receiver",src:".",entry:"secret.receipt_pipe.main",caps:[.Env,.Stdio,.Clock],deps:[Dep{name:"secret_endpoint_v3",allow_ffi:true,caps:[.Env,.Stdio,.Clock]},Dep{name:"secret_provision",allow_ffi:true},Dep{name:"secret_registry_v3",allow_ffi:true},Dep{name:"secret_tasks"},Dep{name:"secret_crypto",allow_ffi:true},Dep{name:"secret_clock",allow_ffi:true},Dep{name:"secret_durable",allow_ffi:true},Dep{name:"secret_wire"}]}
++Package{name:"secret_receipt_pipe_receiver",src:".",entry:"secret.receipt_pipe.main",caps:[.Env,.Stdio,.Clock],deps:[Dep{name:"secret_endpoint_v3",allow_ffi:true,caps:[.Env,.Stdio,.Clock]},Dep{name:"secret_provision",allow_ffi:true},Dep{name:"secret_registry_v3",allow_ffi:true},Dep{name:"secret_tasks"},Dep{name:"secret_crypto",allow_ffi:true},Dep{name:"secret_clock",allow_ffi:true},Dep{name:"secret_durable",allow_ffi:true},Dep{name:"secret_wire"},Dep{name:"secret_receipts"}]}
+--- a/receipt-pipe/query.blood
++++ b/receipt-pipe/query.blood
+@@ -37,11 +37,12 @@
+ // receipt-signature verifier for every retained row, selected or hidden.
+ priv struct QueryObservation{
+  pub roster:Roster,pub legacy_slots:Vec<u64>,pub legacy_views:Vec<str>,pub legacy_ledger_hash:str,
+- pub selected_rows:Vec<SelectedCommitted>,pub revision:u64,pub pin:Vec<u8>,pub at:u64
++ pub selected_rows:Vec<SelectedCommitted>,pub batch_witnesses:Vec<secret.relay_ack_review.RetainedReceiptWitness>,pub revision:u64,pub pin:Vec<u8>,pub at:u64
+ }
+-priv fn verify_query_locked(s:secret.durable.Session,e:secret.durable.Session,scope:[u8],epoch:u64,revision:u64,pin:[u8],only:u64,selection:[u64],roster_pin:[u8])->Option<QueryObservation> needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
++priv fn verify_query_locked(s:secret.durable.Session,e:secret.durable.Session,scope:[u8],epoch:u64,revision:u64,pin:[u8],only:u64,selection:[u64],roster_pin:[u8],capture_batch:bool)->Option<QueryObservation> needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
+  let .Some(r)=load_roster(s)else{return .None};if r.scope!=scope||r.epoch!=epoch{return .None}
+  let selected=selection.len()!=0
++ if capture_batch&&!selected{return .None}
+  if selected{
+   if only!=0||!valid_selected_slots(selection,false)||!nz(roster_pin,32){return .None}
+   let .Some(rb)=roster_bytes(r)else{return .None}
+@@ -53,15 +54,17 @@
+  let .Ok(now)=secret.clock.read_runtime()else{return .None};let .Some(v)=secret.endpoint_v3.transport_view_at(e,now)else{return .None}
+  if !query_role(route,v,revision,pin){return .None}
+  let history=secret.registry_v3.history_bytes(v.i)
+- let legacy_slots:Vec<u64>=[];let legacy_views:Vec<str>=[];let legacy_ledger_hash="null";let selected_rows:Vec<SelectedCommitted>=[]
++ let legacy_slots:Vec<u64>=[];let legacy_views:Vec<str>=[];let legacy_ledger_hash="null";let selected_rows:Vec<SelectedCommitted>=[];let batch_witnesses:Vec<secret.relay_ack_review.RetainedReceiptWitness>=[]
+  if existing is .Some(l){
+   let .Ok(prior)=secret.clock.parse_runtime_anchor(l.clock)else{return .None}
+   if secret.clock.advance_runtime(now,prior).is_err(){return .None}
+   for row in l.rows{
+    // No special slot bypass: all historical receipts, including nonselected
+    // rows, pass the original persisted-proof verifier before output.
+-   let .Some(st)=row_verified(r,row,history)else{return .None}
+-   if selected{
++   let .Some((st,w))=row_verified_witness(r,row,history)else{return .None}
++   if capture_batch{
++    if selection_contains(selection,row.slot){batch_witnesses.push(move w)}
++   }else if selected{
+     if selection_contains(selection,row.slot){
+      let .Some(record)=selected_committed(row,st,v)else{return .None};selected_rows.push(move record)
+     }
+@@ -73,17 +76,27 @@
+   if !selected{let h=hhex(l.raw);legacy_ledger_hash="\"$h\""}
+  }
+  .Some(QueryObservation{roster:move r,legacy_slots:move legacy_slots,legacy_views:move legacy_views,legacy_ledger_hash:legacy_ledger_hash,
+- selected_rows:move selected_rows,revision:v.rev,pin:v.pin.clone(),at:secret.clock.runtime_tick_seconds(v.tick)})
++ selected_rows:move selected_rows,batch_witnesses:move batch_witnesses,revision:v.rev,pin:v.pin.clone(),at:secret.clock.runtime_tick_seconds(v.tick)})
+ }
+ priv fn query_selected_locked(s:secret.durable.Session,e:secret.durable.Session,scope:[u8],epoch:u64,revision:u64,pin:[u8],roster_pin:[u8],selection:[u64],detail:bool)->Option<str> needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
+  if !valid_selected_slots(selection,detail)||!nz(roster_pin,32){return .None}
+- let .Some(q)=verify_query_locked(s,e,scope,epoch,revision,pin,0,selection,roster_pin)else{return .None}
++ let .Some(q)=verify_query_locked(s,e,scope,epoch,revision,pin,0,selection,roster_pin,false)else{return .None}
+  // Only the selected private typed subset is passed to the new serializer.
+- if q.legacy_slots.len()!=0||q.legacy_views.len()!=0||q.legacy_ledger_hash!="null"{return .None}
++ if q.legacy_slots.len()!=0||q.legacy_views.len()!=0||q.legacy_ledger_hash!="null"||q.batch_witnesses.len()!=0{return .None}
+  render_selected_query(selection,q.selected_rows,detail)
+ }
++// Offline local operator preview only. This branch accepts no metadata JSON,
++// arbitrary signature or caller-provided commitment; all leaves are exact
++// original retained witnesses obtained from the same verified snapshot.
++priv fn query_batch_locked(s:secret.durable.Session,e:secret.durable.Session,scope:[u8],epoch:u64,revision:u64,pin:[u8],roster_pin:[u8],selection:[u64],material:[u8])->Option<str> needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
++ if !valid_selected_slots(selection,false)||!nz(roster_pin,32)||material.len()!=32*(1+selection.len()){return .None}
++ let .Some(q)=verify_query_locked(s,e,scope,epoch,revision,pin,0,selection,roster_pin,true)else{return .None}
++ if q.legacy_slots.len()!=0||q.legacy_views.len()!=0||q.legacy_ledger_hash!="null"||q.selected_rows.len()!=0||q.batch_witnesses.len()!=selection.len(){return .None}
++ // Exact number/order of committed selected slots, no partial preview.
++ secret.relay_ack_review.retained_batch_preview(scope,epoch,roster_pin,selection,q.batch_witnesses,material)
++}
+ priv fn query_locked(s:secret.durable.Session,e:secret.durable.Session,scope:[u8],epoch:u64,revision:u64,pin:[u8],only:u64)->Option<str> needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
+- let .Some(q)=verify_query_locked(s,e,scope,epoch,revision,pin,only,[],[])else{return .None}
++ let .Some(q)=verify_query_locked(s,e,scope,epoch,revision,pin,only,[],[],false)else{return .None}
+  let r=q.roster.clone();let rows=q.legacy_slots.clone();let views=q.legacy_views.clone();let ledger_hash=q.legacy_ledger_hash
+  let records="[";let first=true
+  for sp in r.slots{
+@@ -106,7 +119,8 @@
+  let .Some(scope)=arg_hex(3,32)else{return 2};let .Some(epoch)=arg_num(4)else{return 2};let .Some(revision)=arg_num(5)else{return 2};let .Some(pin)=arg_hex(6,32)else{return 2}
+  let only:u64=0;let selected:Vec<u64>=[];let roster_pin:Vec<u8>=[]
+  let detail=mode=="--synthetic-receipt-query-selected-detail"
+- let selected_mode=detail||mode=="--synthetic-receipt-query-selected-summary"
++ let batch_mode=mode=="--synthetic-receipt-query-selected-transport-batch"
++ let selected_mode=detail||batch_mode||mode=="--synthetic-receipt-query-selected-summary"
+  if selected_mode{
+   if !nz(scope,32)||epoch==0||revision==0||revision>64||!nz(pin,32)||std.sys.Env.arg(9).is_some(){return 2}
+   let .Some(rp)=arg_hex(7,32)else{return 2};if !nz(rp,32){return 2}
+@@ -114,11 +128,19 @@
+   roster_pin=move rp;selected=move slots
+  }else if mode=="--synthetic-receipt-query-slot"{let .Some(sl)=arg_num(7)else{return 2};if sl>1024||std.sys.Env.arg(8).is_some(){return 2};only=sl}
+  else{if mode!="--synthetic-receipt-query-inventory"||std.sys.Env.arg(7).is_some(){return 2}}
++ // Owner-supplied private nonce and per-selected-slot private salts via
++ // strictly bounded stdin (no issuance, randomness, persistence or logging).
++ // All prior metadata-only modes consume no stdin.
++ let batch_material:Vec<u8>=[]
++ if batch_mode{
++  let expected=32*(1+selected.len());let .Some(raw)=read_frame(expected)else{return 2}
++  if raw.len()!=expected{return 2};batch_material=move raw
++ }
+  // Exclusive existing route lock solely ensures the original native bridge
+  // refuses unknown pending state in either root. There is no write call in
+  // this entry path and it cannot create locks/files or clean pending data.
+  let .Ok(s)=secret.durable.open_write(root)else{return 2};let .Ok(ep)=secret.durable.open_endpoint_read(e)else{let _=secret.durable.close(mut s);return 2}
+- let result=if selected_mode{query_selected_locked(s,ep,scope,epoch,revision,pin,roster_pin,selected,detail)}else{query_locked(s,ep,scope,epoch,revision,pin,only)}
++ let result=if batch_mode{query_batch_locked(s,ep,scope,epoch,revision,pin,roster_pin,selected,batch_material)}else if selected_mode{query_selected_locked(s,ep,scope,epoch,revision,pin,roster_pin,selected,detail)}else{query_locked(s,ep,scope,epoch,revision,pin,only)}
+  let eok=secret.durable.close(mut ep).is_ok();let sok=secret.durable.close(mut s).is_ok()
+  if !eok||!sok{return 2};let .Some(text)=result else{return 2}
+  if write_frame(std.bytes.of_str(text)){0}else{1}
+--- /dev/null
++++ b/receipt-pipe/retained_batch.blood
+@@ -0,0 +1,59 @@
++namespace secret.relay_ack_review
++// Offline local synthetic historical transport batch preview.
++// No credential, signer, new authority, receipt generation or persistence.
++// The raw witness type is opaque; there is no raw signature/commitment getter.
++priv fn retained_batch_material_ok(material:[u8],count:u64)->bool{
++ if count==0||count>8||material.len()!=32*(1+count)||!nz(material[0..32],32){return false}
++ let seen:Vec<Vec<u8>>=[cp(material[0..32])]
++ for j in 0..count{
++  let offset=32*(j+1);let salt=cp(material[offset..offset+32])
++  if !nz(salt,32)||seen.contains(salt){return false};seen.push(move salt)
++ }
++ true
++}
++priv fn retained_batch_domain(scope:[u8],epoch:u64,roster_pin:[u8],nonce:[u8])->Option<[u8;32]>{
++ if !nz(scope,32)||epoch==0||!nz(roster_pin,32)||!nz(nonce,32){return .None}
++ // Unique purpose: historical recipient transport signature, never the V2
++ // app receipt or V4 accepted-effect ACK/notice. A private batch nonce is
++ // independently supplied by the local operator, not derived from metadata.
++ let b=cp(b"SECRET_PRIVATE_TRANSPORT_RECEIPT_BATCH_DOMAIN_V1")
++ b.push_bytes(scope);le(mut b,epoch,8);b.push_bytes(roster_pin);b.push_bytes(nonce)
++ .Some(std.crypto.sha256(b))
++}
++priv fn retained_batch_selection_ok(slots:[u64])->bool{
++ if slots.len()==0||slots.len()>8{return false}
++ let last:u64=0
++ for slot in slots{if slot==0||slot>1024||slot<=last{return false};last=slot}
++ true
++}
++/// Caller MUST be the actual configured query owner under its full verified
++/// snapshot. A witness authenticates signed historical context, not a
++/// delegated capability. Material is exact private nonce + ordered private
++/// salts, and is never returned, logged, derived from metadata or persisted.
++/// Caller supplies trustworthy high-entropy material; this bounded preview
++/// only rejects zeros and repeats within the single invocation.
++pub fn retained_batch_preview(scope:[u8],epoch:u64,roster_pin:[u8],slots:[u64],witnesses:[RetainedReceiptWitness],material:[u8])->Option<str>{
++ if !retained_batch_selection_ok(slots)||slots.len()!=witnesses.len()||!retained_batch_material_ok(material,slots.len()){return .None}
++ let .Some(domain)=retained_batch_domain(scope,epoch,roster_pin,material[0..32])else{return .None}
++ let xs:Vec<secret.receipts.ReceiptInput>=[]
++ for i in 0..slots.len(){
++  let w=witnesses[i]
++  if w.scope!=scope||w.epoch!=epoch||w.slot!=slots[i]||!nz(w.commitment,32)||!nz(w.signature,64){return .None}
++  let c:[u8;32]=[0u8;32];for j in 0..32{c[j]=w.commitment[j]}
++  let signature:[u8;64]=[0u8;64];for j in 0..64{signature[j]=w.signature[j]}
++  let salt:[u8;32]=[0u8;32];let at=32*(i+1);for j in 0..32{salt[j]=material[at+j]}
++  xs.push(secret.receipts.ReceiptInput{commitment:c,signature:signature,salt:salt})
++ }
++ let .Some(batch)=secret.receipts.build(domain,xs)else{return .None}
++ let root=secret.receipts.root(batch);let count=secret.receipts.count(batch)
++ if count!=slots.len(){return .None}
++ for i in 0..count{
++  let .Some(p)=secret.receipts.prove(batch,i)else{return .None}
++  if !secret.receipts.verify(domain,root,xs[i],p){return .None}
++ }
++ let hash=std.enc.hex_32(root)
++ // Preview root and selected count only; never output domain nonce, salt,
++ // receipt commitment/signature, proof sibling/path, slot, account/agent ID
++ // or raw payload. Anchor, current admission and all effects stay false.
++ .Some("{\"schema\":\"secret-private-transport-batch-preview-v1\",\"purpose\":\"historical-transport-receipts\",\"syntheticOnly\":true,\"previewOnly\":true,\"historicalObservationOnly\":true,\"currentAuthority\":false,\"taskAuthority\":false,\"delegatedAuthorization\":false,\"remoteService\":false,\"settlementEnabled\":false,\"anchorConfirmed\":false,\"root\":\"$hash\",\"count\":$count,\"historicalReceiptSignaturesVerified\":$count,\"membershipProofsVerified\":$count}\n")
++}
+--- /dev/null
++++ b/receipt-pipe/retained_batch_tests.blood
+@@ -0,0 +1,54 @@
++namespace secret.relay_ack_review
++// Pure structural controls only. Repeated octets below are not credentials,
++// issued salts, signatures or authenticated receipt witnesses. Actual
++// witness positives require separate permitted native owner fixture.
++priv fn test_material(n:u64)->Vec<u8>{
++ let b=Vec.filled(32,1u8)
++ for i in 0..n{b.push_bytes(Vec.filled(32,(17+i).to_u8()))};move b
++}
++test "retained batch exact private material bounds"{
++ assert retained_batch_material_ok(test_material(1),1)
++ assert retained_batch_material_ok(test_material(8),8)
++ assert !retained_batch_material_ok([],0)
++ assert !retained_batch_material_ok(test_material(8),9)
++ assert !retained_batch_material_ok(test_material(2),1)
++ let short=test_material(1);assert !retained_batch_material_ok(short[0..63],1)
++}
++test "retained batch refuses zero and repeated private chunks"{
++ assert !retained_batch_material_ok(Vec.filled(64,0u8),1)
++ assert !retained_batch_material_ok(Vec.filled(64,7u8),1)
++ let b=Vec.filled(32,1u8);b.push_bytes(Vec.filled(32,2u8));b.push_bytes(Vec.filled(32,2u8))
++ assert !retained_batch_material_ok(b,2)
++ let z=Vec.filled(32,1u8);z.push_bytes(Vec.filled(32,0u8));assert !retained_batch_material_ok(z,1)
++}
++test "retained batch purpose domain matches independent fixed structural digest"{
++ let sc=Vec.filled(32,17u8);let pin=Vec.filled(32,34u8);let nonce=Vec.filled(32,51u8)
++ let .Some(d)=retained_batch_domain(sc,4294967297,pin,nonce)else{assert false;return}
++ assert std.enc.hex_32(d)=="6a0ba5aaa48b06f491ac6aab1f15a69df2c9cb49a64fe5846e1bdc258bff91f4"
++ assert retained_batch_domain(sc,0,pin,nonce).is_none()
++ assert retained_batch_domain(sc,1,Vec.filled(32,0u8),nonce).is_none()
++ assert retained_batch_domain(sc,1,pin,Vec.filled(32,0u8)).is_none()
++}
++test "retained batch purpose domain binds actual scope epoch roster and private nonce"{
++ let s=Vec.filled(32,17u8);let p=Vec.filled(32,34u8);let n=Vec.filled(32,51u8)
++ let base=retained_batch_domain(s,1,p,n)
++ assert base.is_some()
++ assert base!=retained_batch_domain(Vec.filled(32,18u8),1,p,n)
++ assert base!=retained_batch_domain(s,2,p,n)
++ assert base!=retained_batch_domain(s,1,Vec.filled(32,35u8),n)
++ assert base!=retained_batch_domain(s,1,p,Vec.filled(32,52u8))
++}
++test "retained batch strict selected slot bounds and order"{
++ assert retained_batch_selection_ok([1u64,1024u64])
++ assert !retained_batch_selection_ok([])
++ assert !retained_batch_selection_ok([0u64])
++ assert !retained_batch_selection_ok([1025u64])
++ assert !retained_batch_selection_ok([2u64,1u64])
++ assert !retained_batch_selection_ok([1u64,1u64])
++ assert !retained_batch_selection_ok([1u64,2u64,3u64,4u64,5u64,6u64,7u64,8u64,9u64])
++}
++test "retained batch refuses selection without exact opaque verified witness"{
++ // No synthetic/fabricated witness is constructed. A matching shape,
++ // metadata digest or externally supplied salt does not create one.
++ assert retained_batch_preview(Vec.filled(32,17u8),1,Vec.filled(32,34u8),[7u64],[],test_material(1)).is_none()
++}
