@@ -1,0 +1,113 @@
+{
+  "status": "INDEPENDENT_EXPECTED_STRUCTURAL_VECTORS_NOT_NATIVE_OUTPUT",
+  "vectors": [
+    {
+      "anchorFullSha256": "2128162c0e85dadd6a89ff667852206b277643edbc801e8b37dfbaa1ecb61fea",
+      "anchorTrailingChecksum": "1f277d8059be21f8aafb4d0feae324816df69a47f8c029f5191a06ad55b00820",
+      "epoch": 1,
+      "memberByte": 68,
+      "name": "one",
+      "rosterBytes": 251,
+      "rosterFullSha256": "340b41fe7f08e6914c8f31af1cd21e2a4ba350d9cb40293e8119b183bebf00b7",
+      "rosterTrailingChecksum": "305d980cd7e55f2299e7e083af54f409b9624e0f8a8967289c9f3fcbf880a9e8",
+      "slotWirePinBytePairs": [
+        [
+          1,
+          97
+        ]
+      ],
+      "slots": 1,
+      "structuralOnly": true
+    },
+    {
+      "anchorFullSha256": "2128162c0e85dadd6a89ff667852206b277643edbc801e8b37dfbaa1ecb61fea",
+      "anchorTrailingChecksum": "1f277d8059be21f8aafb4d0feae324816df69a47f8c029f5191a06ad55b00820",
+      "epoch": 4294967297,
+      "memberByte": 68,
+      "name": "three_wide_epoch",
+      "rosterBytes": 319,
+      "rosterFullSha256": "74b30310fccfdc8ec8741e893b855e3dbc181c37fa56437b70824db25143b535",
+      "rosterTrailingChecksum": "a04a7a868eb8290b1c0768b54247787ab66d74cd2276598bebedf5e87b511806",
+      "slotWirePinBytePairs": [
+        [
+          7,
+          113
+        ],
+        [
+          22,
+          114
+        ],
+        [
+          1024,
+          115
+        ]
+      ],
+      "slots": 3,
+      "structuralOnly": true
+    },
+    {
+      "anchorFullSha256": "2128162c0e85dadd6a89ff667852206b277643edbc801e8b37dfbaa1ecb61fea",
+      "anchorTrailingChecksum": "1f277d8059be21f8aafb4d0feae324816df69a47f8c029f5191a06ad55b00820",
+      "epoch": 77,
+      "memberByte": 68,
+      "name": "eight",
+      "rosterBytes": 489,
+      "rosterFullSha256": "0d1d40dc50bd4776719eb4141a3d657375e271869e444614c23106f82b00f92d",
+      "rosterTrailingChecksum": "33139140c332d7dc7f25b847723cefef4408af0dd13f1d4605037a5377497291",
+      "slotWirePinBytePairs": [
+        [
+          1017,
+          120
+        ],
+        [
+          1018,
+          121
+        ],
+        [
+          1019,
+          122
+        ],
+        [
+          1020,
+          123
+        ],
+        [
+          1021,
+          124
+        ],
+        [
+          1022,
+          125
+        ],
+        [
+          1023,
+          126
+        ],
+        [
+          1024,
+          127
+        ]
+      ],
+      "slots": 8,
+      "structuralOnly": true
+    },
+    {
+      "anchorFullSha256": "044d0ae984c4c97a43c3d38cb3c41cc4d523f063003e7c37683c28536f56b2e5",
+      "anchorTrailingChecksum": "e199f1829219208bd82f634fce3dd10500a0084ae83b18969e2766158e832653",
+      "epoch": 1,
+      "memberByte": 69,
+      "name": "alternate_structural_anchor_not_authority",
+      "rosterBytes": 251,
+      "rosterFullSha256": "37f8bdc2123fc408f0897a7e405fd9eb8f27fc08a48efb4fc3fb1928392b3789",
+      "rosterTrailingChecksum": "a63b9b8e43771900dab528a64b3ca3a74de00ee002e0cbf5106f2d82122d2b62",
+      "slotWirePinBytePairs": [
+        [
+          1,
+          97
+        ]
+      ],
+      "slots": 1,
+      "structuralOnly": true
+    }
+  ]
+}

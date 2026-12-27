@@ -1,0 +1,177 @@
+namespace secret.receipt_pipe
+priv const MAX_ROSTER:u64=8
+priv const ROSTER_FILE:str="transport.roster"
+priv const MAX_ROSTER_IMAGE:u64=185+34*MAX_ROSTER+32
+priv const MAX_LEDGER:u64=129+MAX_ROSTER*(6+MAX_INBOX)+32
+priv struct SlotPin{pub slot:u64,pub pin:Vec<u8>}
+priv struct Roster{pub anchor:Vec<u8>,pub scope:Vec<u8>,pub epoch:u64,pub slots:Vec<SlotPin>}
+priv struct Row{pub slot:u64,pub image:Vec<u8>}
+priv struct Ledger{pub clock:Vec<u8>,pub rows:Vec<Row>,pub raw:Vec<u8>}
+priv struct ReplayId{pub sender:Vec<u8>,pub message:Vec<u8>,pub nonce:Vec<u8>}
+priv fn roster_bytes(r:Roster)->Option<Vec<u8>>{
+ if secret.provision.transport_review_public_anchor(r.anchor).is_none()||!nz(r.scope,32)||r.epoch==0||r.slots.len()==0||r.slots.len()>MAX_ROSTER{return .None}
+ let b=cp(b"SRAMRC02");b.push_bytes(r.anchor);b.push_bytes(r.scope);le(mut b,r.epoch,8);b.push(r.slots.len().to_u8())
+ let last:u64=0;let pins:Vec<Vec<u8>>=[]
+ for p in r.slots{
+  if !route_ok(r.scope,r.epoch,p.slot)||p.slot<=last||!nz(p.pin,32)||pins.contains(p.pin){return .None}
+  last=p.slot;pins.push(p.pin.clone());le(mut b,p.slot,2);b.push_bytes(p.pin)
+ }
+ b.push_bytes(sha(b));.Some(move b)
+}
+priv fn parse_roster(raw:[u8])->Option<Roster>{
+ if raw.len()<=217||raw.len()>MAX_ROSTER_IMAGE||raw[0..8]!=b"SRAMRC02"{return .None}
+ let count=raw[184].to_u64();let end=raw.len()-32
+ if count==0||count>MAX_ROSTER||end!=185+34*count||sha(raw[0..end])!=raw[end..raw.len()]{return .None}
+ let slots:Vec<SlotPin>=[]
+ for j in 0..count{let n=185+j*34;slots.push(SlotPin{slot:num(raw,n,2),pin:cp(raw[n+2..n+34])})}
+ let r=Roster{anchor:cp(raw[8..144]),scope:cp(raw[144..176]),epoch:num(raw,176,8),slots:move slots}
+ if roster_bytes(r)!=.Some(cp(raw)){return .None};.Some(move r)
+}
+priv fn find_route(r:Roster,slot:u64)->Option<Route>{
+ for x in r.slots{if x.slot==slot{return .Some(Route{anchor:r.anchor.clone(),scope:r.scope.clone(),epoch:r.epoch,slot:x.slot,wire_pin:x.pin.clone()})}}
+ .None
+}
+priv fn replay_id(offer:[u8])->Option<ReplayId>{
+ let .Some(f)=decode(offer)else{return .None};let .Ok(e)=secret.wire.parse(f.wire)else{return .None}
+ let m=secret.wire.metadata(e);.Some(ReplayId{sender:m.sender.clone(),message:m.message.clone(),nonce:secret.wire.nonce(e)})
+}
+priv fn collides(a:ReplayId,b:ReplayId)->bool{a.sender==b.sender&&(a.message==b.message||a.nonce==b.nonce)}
+priv fn clock_seconds(clock:[u8])->u64{num(clock,64,8)/1000000000}
+priv fn ledger_bytes(r:Roster,clock:[u8],rows:[Row])->Option<Vec<u8>>{
+ if secret.clock.parse_runtime_anchor(clock).is_err()||rows.len()==0||rows.len()>r.slots.len(){return .None}
+ let .Some(rb)=roster_bytes(r)else{return .None}
+ let b=cp(b"SRAMIB02");b.push_bytes(sha(rb));b.push_bytes(clock);b.push(rows.len().to_u8())
+ let last:u64=0;let ids:Vec<ReplayId>=[];let matching_clock=false
+ for row in rows{
+  if row.slot<=last{return .None};last=row.slot
+  let .Some(route)=find_route(r,row.slot)else{return .None};let .Some(st)=parse_inbox(route,row.image)else{return .None}
+  let .Some(id)=replay_id(st.offer)else{return .None}
+  for old in ids{if collides(id,old){return .None}};ids.push(move id)
+  if st.clock[8..40]!=clock[8..40]||num(st.clock,64,8)>num(clock,64,8)||num(st.clock,80,8)>num(clock,80,8){return .None}
+  if st.clock==clock{matching_clock=true}
+  le(mut b,row.slot,2);le(mut b,row.image.len(),4);b.push_bytes(row.image)
+ }
+ if !matching_clock{return .None};b.push_bytes(sha(b))
+ if b.len()>MAX_LEDGER{return .None};.Some(move b)
+}
+priv fn parse_ledger(r:Roster,raw:[u8])->Option<Ledger>{
+ if raw.len()<=161||raw.len()>MAX_LEDGER||raw[0..8]!=b"SRAMIB02"{return .None}
+ let end=raw.len()-32;let count=raw[128].to_u64()
+ if count==0||count>r.slots.len()||sha(raw[0..end])!=raw[end..raw.len()]{return .None}
+ let rows:Vec<Row>=[];let at:u64=129
+ for _ in 0..count{
+  if end-at<6{return .None};let slot=num(raw,at,2);let n=num(raw,at+2,4);at+=6
+  if n==0||n>MAX_INBOX||n>end-at{return .None};rows.push(Row{slot:slot,image:cp(raw[at..at+n])});at+=n
+ }
+ if at!=end{return .None}
+ let clock=cp(raw[40..128])
+ if ledger_bytes(r,clock,rows)!=.Some(cp(raw)){return .None}
+ .Some(Ledger{clock:move clock,rows:move rows,raw:cp(raw)})
+}
+priv fn load_ledger(s:secret.durable.Session,r:Roster)->Option<Option<Ledger>> needs{secret.durable.Posix}{
+ let .Ok(yes)=secret.durable.exists(s,INBOX_FILE)else{return .None}
+ if !yes{return .Some(.None)}
+ let .Ok(raw)=secret.durable.read(s,INBOX_FILE,MAX_LEDGER)else{return .None}
+ let .Some(l)=parse_ledger(r,raw)else{return .None};.Some(.Some(move l))
+}
+priv fn load_roster(s:secret.durable.Session)->Option<Roster> needs{secret.durable.Posix}{
+ let .Ok(raw)=secret.durable.read(s,ROSTER_FILE,MAX_ROSTER_IMAGE)else{return .None};parse_roster(raw)
+}
+// Exact shared roster slot-pin byte parser. The original roster_bytes
+// owner still validates canonical sorted unique configured slots and pins.
+priv fn parse_roster_slot_pins(raw:[u8])->Option<Vec<SlotPin>>{
+ if raw.len()==0||raw.len()%34!=0||raw.len()>MAX_ROSTER*34{return .None}
+ let slots:Vec<SlotPin>=[]
+ for i in 0..raw.len()/34{let at=i*34;slots.push(SlotPin{slot:num(raw,at,2),pin:cp(raw[at+2..at+34])})}
+ .Some(move slots)
+}
+priv fn roster_slot_args(index:u64)->Option<Vec<SlotPin>> needs{std.sys.Env}{
+ let .Some(hex)=std.sys.Env.arg(index)else{return .None}
+ if hex.len()==0||hex.len()%68!=0||hex.len()>MAX_ROSTER*68{return .None}
+ let .Some(raw)=arg_hex(index,hex.len()/2)else{return .None}
+ parse_roster_slot_pins(raw)
+}
+priv fn init_multi(root:str,endpoint_root:str)->u8 needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource,std.sys.Env}{
+ if std.sys.Env.arg(6).is_some(){return 2}
+ let .Some(scope)=arg_hex(3,32)else{return 2};let .Some(epoch)=arg_num(4)else{return 2}
+ let .Some(slots)=roster_slot_args(5)else{return 2}
+ let .Ok(e)=secret.durable.open_read(endpoint_root)else{return 2}
+ let .Ok(a)=secret.durable.read(e,"endpoint.anchor",136)else{let _=secret.durable.close(mut e);return 2}
+ let v=secret.endpoint_v3.transport_view(e)
+ if secret.durable.close(mut e).is_err(){return 2};let .Some(view)=v else{return 2}
+ let r=Roster{anchor:move a,scope:move scope,epoch:epoch,slots:move slots}
+ let .Some(b)=roster_bytes(r)else{return 2};let .Some(route)=find_route(r,r.slots[0].slot)else{return 2}
+ if !local_matches(route,view){return 2}
+ let .Ok(s)=secret.durable.open_create(root)else{return 2}
+ let ok=secret.durable.exists(s,ROSTER_FILE)==.Ok(false)&&secret.durable.exists(s,INBOX_FILE)==.Ok(false)&&secret.durable.replace(s,ROSTER_FILE,[],b).is_ok()
+ if secret.durable.close(mut s).is_err()||!ok{return 2};0
+}
+priv fn row_verified(r:Roster,row:Row,history:[u8])->Option<Stored> needs{secret.crypto.Sodium}{
+ let .Some(route)=find_route(r,row.slot)else{return .None};let .Some(st)=parse_inbox(route,row.image)else{return .None}
+ let .Some(f)=decode(st.offer)else{return .None};let .Some(p)=parse_proof(st.proof)else{return .None}
+ let .Some(anchor)=secret.provision.transport_review_public_anchor(r.anchor)else{return .None}
+ let at=clock_seconds(st.clock)
+ if at<f.issued||at>=f.expiry{return .None}
+ if !secret.relay_ack_review.verify_retained_receipt(anchor,history,p.ticket,p.sig,f.wire,r.scope,r.epoch,row.slot,at){return .None}
+ .Some(move st)
+}
+priv fn multi_locked(s:secret.durable.Session,e:secret.durable.Session,raw:[u8],ticket:[u8])->Option<(Vec<u8>,bool)> needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
+ let .Some(r)=load_roster(s)else{return .None};let .Some(f)=decode(raw)else{return .None}
+ let .Some(route)=find_route(r,f.slot)else{return .None}
+ if f.scope!=r.scope||f.epoch!=r.epoch||sha(f.wire)!=route.wire_pin{return .None}
+ let .Some(next_id)=replay_id(raw)else{return .None};let .Some(existing)=load_ledger(s,r)else{return .None}
+ let .Ok(now)=secret.clock.read_runtime()else{return .None}
+ let .Some(v)=secret.endpoint_v3.transport_view_at(e,now)else{return .None}
+ if !local_matches(route,v){return .None}
+ let history=secret.registry_v3.history_bytes(v.i)
+ let rows:Vec<Row>=[];let prior:Vec<u8>=[];let duplicate:Option<Stored>=.None
+ if existing is .Some(old){
+  let .Ok(prev_clock)=secret.clock.parse_runtime_anchor(old.clock)else{return .None}
+  if secret.clock.advance_runtime(now,prev_clock).is_err(){return .None}
+  prior=old.raw.clone()
+  for row in old.rows{
+   // All retained public signatures and exact historical registry prefix are
+   // checked on every write/retry. No historical proof grants current action.
+   let .Some(st)=row_verified(r,row,history)else{return .None}
+   if row.slot==f.slot{
+    if !stored_matches(st,raw,ticket,now){return .None};duplicate=.Some(st.clone())
+   }else{let .Some(id)=replay_id(st.offer)else{return .None};if collides(id,next_id){return .None}}
+   rows.push(row.clone())
+  }
+ }
+ let .Some(p)=verified_receipt(route,f,ticket,v)else{return .None}
+ if duplicate is .Some(st){if st.proof!=p{return .None};return .Some((move p,true))}
+ if rows.len()>=r.slots.len(){return .None}
+ let clock=secret.clock.runtime_anchor_bytes(secret.clock.runtime_tick_anchor(v.tick))
+ let .Some(im)=encode_inbox(route,clock,raw,p)else{return .None}
+ let next:Vec<Row>=[];let added=false
+ for row in rows{
+  if !added&&row.slot>f.slot{next.push(Row{slot:f.slot,image:im.clone()});added=true}
+  next.push(row.clone())
+ }
+ if !added{next.push(Row{slot:f.slot,image:move im})}
+ let .Some(ledger)=ledger_bytes(r,clock,next)else{return .None}
+ if secret.durable.replace(s,INBOX_FILE,prior,ledger).is_err(){return .None}
+ let .Ok(saved)=secret.durable.read(s,INBOX_FILE,MAX_LEDGER)else{return .None}
+ if saved!=ledger{return .None};.Some((move p,false))
+}
+priv fn multi_receive(root:str,endpoint_root:str,hold:bool)->u8 needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource,std.sys.Env,std.sys.Stdio,std.sys.Clock}{
+ if std.sys.Env.arg(4).is_some(){return 2};let .Some(ticket)=arg_hex(3,224)else{return 2};let .Some(raw)=read_frame(MAX_FRAME)else{return 2}
+ if decode(raw).is_none(){return 2}
+ let .Ok(s)=secret.durable.open_write(root)else{return 2};let .Ok(e)=secret.durable.open_endpoint_read(endpoint_root)else{let _=secret.durable.close(mut s);return 2}
+ let result=multi_locked(s,e,raw,ticket);let eok=secret.durable.close(mut e).is_ok();let sok=secret.durable.close(mut s).is_ok()
+ if !eok||!sok{return 2};let .Some((p,dup))=result else{return 2}
+ if hold&&!dup{std.sys.Stdio.eprintln("SECRET_MULTI_INBOX_HELD");std.sys.Clock.sleep(std.time.millis(30000));return 1}
+ if write_frame(p){0}else{1}
+}
+priv fn multi_entry()->u8 needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource,std.sys.Env,std.sys.Stdio,std.sys.Clock}{
+ let .Some(mode)=std.sys.Env.arg(0)else{return 2}
+ // This mode intentionally does not accept or open either filesystem root.
+ if mode=="--synthetic-receipt-roster-template"{return roster_template_entry()}
+ let .Some(root)=std.sys.Env.arg(1)else{return 2};let .Some(e)=std.sys.Env.arg(2)else{return 2}
+ if !root_ok(root,"/tmp/secret-ivy004-receipt-multi-")||!root_ok(e,"/tmp/secret-ivy004-procqa-")||root==e{return 2}
+ if mode=="--synthetic-receipt-multi-init"{return init_multi(root,e)}
+ if mode=="--synthetic-receipt-multi-commit"||mode=="--synthetic-receipt-multi-hold"{return multi_receive(root,e,mode=="--synthetic-receipt-multi-hold")}
+ 2
+}
+pub fn main()->u8{provide{std.sys.Host,secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{multi_entry()}}

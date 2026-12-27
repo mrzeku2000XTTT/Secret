@@ -1,0 +1,145 @@
+{
+  "status": "SOURCE_ONLY_PROPOSAL",
+  "cases": [
+    {
+      "id": "TEMPLATE-01",
+      "engine": "PURE",
+      "test": "roster template matches independent single canonical full-image digest",
+      "source": "roster_template_tests.blood",
+      "status": "UNRUN"
+    },
+    {
+      "id": "TEMPLATE-02",
+      "engine": "PURE",
+      "test": "roster template matches three slots and wide u64 epoch fixed encoding",
+      "source": "roster_template_tests.blood",
+      "status": "UNRUN"
+    },
+    {
+      "id": "TEMPLATE-03",
+      "engine": "PURE",
+      "test": "roster template matches maximum eight configured slots",
+      "source": "roster_template_tests.blood",
+      "status": "UNRUN"
+    },
+    {
+      "id": "TEMPLATE-04",
+      "engine": "PURE",
+      "test": "roster template pin mismatch and trailing anchor checksum refuse",
+      "source": "roster_template_tests.blood",
+      "status": "UNRUN"
+    },
+    {
+      "id": "TEMPLATE-05",
+      "engine": "PURE",
+      "test": "roster template rejects invalid canonical public anchor even matching full hash",
+      "source": "roster_template_tests.blood",
+      "status": "UNRUN"
+    },
+    {
+      "id": "TEMPLATE-06",
+      "engine": "PURE",
+      "test": "roster template alternative structural anchor matches only its own pin and never confers authority",
+      "source": "roster_template_tests.blood",
+      "status": "UNRUN"
+    },
+    {
+      "id": "TEMPLATE-07",
+      "engine": "PURE",
+      "test": "roster template refuses zero scope epoch and invalid slot count",
+      "source": "roster_template_tests.blood",
+      "status": "UNRUN"
+    },
+    {
+      "id": "TEMPLATE-08",
+      "engine": "PURE",
+      "test": "roster template invokes original sorted unique nonzero slot and wire pin validation",
+      "source": "roster_template_tests.blood",
+      "status": "UNRUN"
+    },
+    {
+      "id": "TEMPLATE-09",
+      "engine": "PURE",
+      "test": "roster template slot parser is the same bounded 34-byte row parser",
+      "source": "roster_template_tests.blood",
+      "status": "UNRUN"
+    },
+    {
+      "id": "TEMPLATE-10",
+      "engine": "PURE",
+      "test": "roster template exact JSON digest only and explicit no activation flags",
+      "source": "roster_template_tests.blood",
+      "status": "UNRUN"
+    },
+    {
+      "id": "TEMPLATE-11",
+      "engine": "NATIVE",
+      "test": "Exact CLI single structural input, stdout equals independent expected template bytes; input anchor not emitted",
+      "source": "future permitted synthetic fixture verification",
+      "status": "UNRUN"
+    },
+    {
+      "id": "TEMPLATE-12",
+      "engine": "NATIVE",
+      "test": "Exact CLI maximum 8 slots and wide u64 epoch, no credential/provider access",
+      "source": "future permitted synthetic fixture verification",
+      "status": "UNRUN"
+    },
+    {
+      "id": "TEMPLATE-13",
+      "engine": "NATIVE",
+      "test": "Missing extra args, malformed uppercase hex, leading-zero/overflow epoch, invalid mode reject with zero output",
+      "source": "future permitted synthetic fixture verification",
+      "status": "UNRUN"
+    },
+    {
+      "id": "TEMPLATE-14",
+      "engine": "NATIVE",
+      "test": "stdin short, long/trailing, empty bytes and invalid format anchor reject; no path resolution",
+      "source": "future permitted synthetic fixture verification",
+      "status": "UNRUN"
+    },
+    {
+      "id": "TEMPLATE-15",
+      "engine": "NATIVE",
+      "test": "Wrong independent full anchor pin and anchor trailing checksum rejected with no stdout",
+      "source": "future permitted synthetic fixture verification",
+      "status": "UNRUN"
+    },
+    {
+      "id": "TEMPLATE-16",
+      "engine": "NATIVE",
+      "test": "Duplicate unsorted pins, zero/invalid slot, malformed row length and ninth slot all refuse",
+      "source": "future permitted synthetic fixture verification",
+      "status": "UNRUN"
+    },
+    {
+      "id": "TEMPLATE-17",
+      "engine": "NATIVE",
+      "test": "Original prior synthetic multi-inbox init/commit/duplicate/held/recovery and refusal oracle unchanged, using separately permitted earlier fixture only",
+      "source": "future permitted synthetic fixture verification",
+      "status": "UNRUN"
+    },
+    {
+      "id": "TEMPLATE-18",
+      "engine": "NATIVE",
+      "test": "From independently configured public synthetic endpoint anchor and roster pin list, predicted full SHA256 matches canonical bytes written by original multi-init mode, same exact old format",
+      "source": "future permitted synthetic fixture verification",
+      "status": "UNRUN"
+    },
+    {
+      "id": "TEMPLATE-19",
+      "engine": "NATIVE",
+      "test": "Selected local query on separately authorized earlier synthetic fixture accepts predicted roster hash after original init; wrong precomputed pin or tampered roster refuses; no change to query source",
+      "source": "future permitted synthetic fixture verification",
+      "status": "UNRUN"
+    },
+    {
+      "id": "TEMPLATE-20",
+      "engine": "NATIVE",
+      "test": "Template action observes no existing roots, leaves all original endpoint/inbox/task state untouched, no runtime authority or host/network path, only bounded stdin/stdout",
+      "source": "future permitted synthetic fixture verification",
+      "status": "UNRUN"
+    }
+  ]
+}

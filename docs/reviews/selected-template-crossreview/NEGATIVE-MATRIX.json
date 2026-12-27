@@ -1,0 +1,95 @@
+{
+  "status": "ADDITIONAL_SOURCE_ONLY_TEST_PLAN_UNRUN",
+  "cases": [
+    {
+      "id": "PROVENANCE-01",
+      "test": "Pure expected template matching independent known anchor, exact complete roster digest vs inner checksum; wrong anchor pin/trailer denied",
+      "expected": "template positive expected digest; invalid pin zero stdout",
+      "status": "UNRUN"
+    },
+    {
+      "id": "PROVENANCE-02",
+      "test": "Self-consistent alternate structural anchor and its self-supplied matching pin, compare actual original endpoint",
+      "expected": "template may compute different digest, all authority flags false; selected query against mismatched actual endpoint denies",
+      "status": "UNRUN"
+    },
+    {
+      "id": "PROVENANCE-03",
+      "test": "Two separately provisioned synthetic inbox roots with same actual anchor, scope, epoch and wire pins; first has a committed row and second is empty",
+      "expected": "same roster template hash; both explicit trusted-local reads can validly differ. Digest is not physical store/current state or delegated map. Any future mapped remote read must refuse substituted root.",
+      "status": "UNRUN"
+    },
+    {
+      "id": "PROVENANCE-04",
+      "test": "Change candidate roster scope, epoch, slot or wire pin, recompute its unkeyed checksum; supply original independently expected template",
+      "expected": "entire selected query refuses before projection; no proof/hash output",
+      "status": "UNRUN"
+    },
+    {
+      "id": "PROVENANCE-05",
+      "test": "Wrong alternative anchor with same slot list but recomputed roster and claimed matching template, actual selected recipient endpoint retains original independently trusted anchor",
+      "expected": "template arithmetic may succeed but query actual anchor/current provision mismatch refuses",
+      "status": "UNRUN"
+    },
+    {
+      "id": "PROVENANCE-06",
+      "test": "Rebuild unkeyed ledger/record checksum and route digest after transplanting a receipt to different scope/epoch/slot or replacing committed wire with a different wire under altered roster",
+      "expected": "original row route and receipt signature/owner ticket mismatch refuses, even when caller's supplied candidate roster hash matches. No adversarial proof reconstruction outside synthetic fixture",
+      "status": "UNRUN"
+    },
+    {
+      "id": "PROVENANCE-07",
+      "test": "Change or copy same-roster bytes into another trusted synthetic local operator root without changing exact historical signed receipt",
+      "expected": "historical signature may still verify; observation does not claim unique original storage/event provenance. Future delegated map must distinguish roots",
+      "status": "UNRUN"
+    },
+    {
+      "id": "PROVENANCE-08",
+      "test": "Local retained clock-derived storedAt versus recipient-signed scope/slot/wire/ticket fields; compare independent exact commitment domain and timestamp validity window (synthetic only)",
+      "expected": "storedAt is local diagnostic, not independently signed exact timestamp; outside valid ticket/offer/wire window fails. Do not assert signature protects exact storedAt.",
+      "status": "UNRUN"
+    },
+    {
+      "id": "PRIVACY-01",
+      "test": "Selected summary one of multiple stored rows, detail allowed only single selected; compare exact independent field allowlist and ensure unrelated hashes absent",
+      "expected": "only explicit selected slots/counts, hashes only committed selected detail, no global data or raw ids",
+      "status": "UNRUN"
+    },
+    {
+      "id": "PRIVACY-02",
+      "test": "A hidden nonselected corrupt receipt with regenerated checksum; compare valid versus unavailable result, consider coarse timing side channel separately",
+      "expected": "generic zero-output denial even for good selected row; no hidden row details, no timing-immunity claim; remote route stays unavailable",
+      "status": "UNRUN"
+    },
+    {
+      "id": "INPUT-01",
+      "test": "Template stdin empty, short, long, trailing bytes, missing EOF (local process timeout), malformed anchor; no filesystem root input",
+      "expected": "zero stdout unless exact complete EOF and all pins valid; no remote socket, not an unbounded server; local test timeout required",
+      "status": "UNRUN"
+    },
+    {
+      "id": "INPUT-02",
+      "test": "Template malformed/extra args, uppercase hex, zero/wide overflow epoch, duplicate/unsorted/out-of-range slot pins and cross-mode argument confusion",
+      "expected": "generic zero-output denial, no fallback to init/commit or query; existing old modes unchanged",
+      "status": "UNRUN"
+    },
+    {
+      "id": "SNAPSHOT-01",
+      "test": "Local endpoint new observed-but-uninstalled revision, actual revocation or credential rotation, latest signed floor not yet installed; no global claimed authority",
+      "expected": "stale local expected or revoked active recipient refuses; after sender revoke only current properly installed active local recipient may inspect historical proof",
+      "status": "UNRUN"
+    },
+    {
+      "id": "SNAPSHOT-02",
+      "test": "Pending native writer/endpoint lock and actual root/lock replacement race during verification or close, synthetic test roots only",
+      "expected": "anchored close/read mismatch or contention refuses no output; post-close update doesn't give old observation new current authority",
+      "status": "UNRUN"
+    },
+    {
+      "id": "RELEASE-01",
+      "test": "Existing UI/status/discovery and old generic V4 gateway unsupported inventory routes remain disabled; no local operator CLI subprocess executed through HTTP/MCP",
+      "expected": "no template/query metadata visible remotely, no new credentials, route or service authority",
+      "status": "UNRUN"
+    }
+  ]
+}
