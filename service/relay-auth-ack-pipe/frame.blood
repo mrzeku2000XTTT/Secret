@@ -1,0 +1,45 @@
+namespace secret.receipt_pipe
+/// One bounded private process frame. Hash detects corruption; does not authenticate.
+pub const MAX_WIRE:u64=32768
+pub const MAX_FRAME:u64=MAX_WIRE+174
+pub const PROOF_BYTES:u64=328
+pub struct Offer{pub scope:Vec<u8>,pub epoch:u64,pub slot:u64,pub issued:u64,pub expiry:u64,pub challenge:Vec<u8>,pub revision:u64,pub pin:Vec<u8>,pub wire:Vec<u8>}
+pub struct Proof{pub ticket:Vec<u8>,pub sig:Vec<u8>}
+pub fn cp(v:[u8])->Vec<u8>{let b:Vec<u8>=[];b.push_bytes(v);move b}
+pub fn sha(v:[u8])->Vec<u8>{cp(std.crypto.sha256(v))}
+pub fn nz(v:[u8],n:u64)->bool{if v.len()!=n{return false};for x in v{if x!=0{return true}};false}
+pub fn le(mut b:Vec<u8>,v:u64,n:u64){for j in 0..n{b.push(((v>>(8*j))&255).to_u8())}}
+pub fn num(b:[u8],off:u64,n:u64)->u64{let v:u64=0;for j in 0..n{v|=b[off+j].to_u64()<<(8*j)};v}
+pub fn route_ok(scope:[u8],epoch:u64,slot:u64)->bool{nz(scope,32)&&epoch!=0&&slot!=0&&slot<=1024}
+pub fn valid(f:Offer)->bool{
+ route_ok(f.scope,f.epoch,f.slot)&&f.issued!=0&&f.expiry>f.issued&&f.expiry-f.issued<=60&&nz(f.challenge,32)&&f.revision!=0&&f.revision<=64&&nz(f.pin,32)&&f.wire.len()!=0&&f.wire.len()<=MAX_WIRE
+}
+pub fn encode(f:Offer)->Option<Vec<u8>>{
+ if !valid(f){return .None};let b=cp(b"SRAREQ01");b.push_bytes(f.scope);le(mut b,f.epoch,8);le(mut b,f.slot,2);le(mut b,f.issued,8);le(mut b,f.expiry,8);b.push_bytes(f.challenge);le(mut b,f.revision,8);b.push_bytes(f.pin);le(mut b,f.wire.len(),4);b.push_bytes(f.wire);b.push_bytes(sha(b));.Some(move b)
+}
+pub fn decode(raw:[u8])->Option<Offer>{
+ if raw.len()<=172||raw.len()>MAX_FRAME||raw[0..8]!=b"SRAREQ01"{return .None}
+ let n=num(raw,138,4);let end=raw.len()-32
+ if n==0||n>MAX_WIRE||end!=142+n||sha(raw[0..end])!=raw[end..raw.len()]{return .None}
+ let f=Offer{scope:cp(raw[8..40]),epoch:num(raw,40,8),slot:num(raw,48,2),issued:num(raw,50,8),expiry:num(raw,58,8),challenge:cp(raw[66..98]),revision:num(raw,98,8),pin:cp(raw[106..138]),wire:cp(raw[142..end])}
+ if !valid(f){return .None};.Some(move f)
+}
+pub fn proof(ticket:[u8],sig:[u8])->Option<Vec<u8>>{
+ if ticket.len()!=224||sig.len()!=64{return .None};let b=cp(b"SRARSP01");b.push_bytes(ticket);b.push_bytes(sig);b.push_bytes(sha(b));.Some(move b)
+}
+pub fn parse_proof(raw:[u8])->Option<Proof>{
+ if raw.len()!=PROOF_BYTES||raw[0..8]!=b"SRARSP01"||sha(raw[0..296])!=raw[296..328]{return .None}
+ .Some(Proof{ticket:cp(raw[8..232]),sig:cp(raw[232..296])})
+}
+pub fn read_frame(max:u64)->Option<Vec<u8>> needs{std.sys.Stdio}{
+ if max==0||max>MAX_FRAME{return .None};let b:Vec<u8>=[]
+ while true{
+  let chunk=std.bytes.Bytes.new();let r=try std.sys.Stdio.read_in_max(mut chunk,4096)
+  let .Ok(n)=r else{return .None}
+  if n==0{break}
+  if n>max-b.len()||n!=chunk.len(){return .None}
+  b.push_bytes(std.bytes.Bytes.view_of(chunk))
+ }
+ .Some(move b)
+}
+pub fn write_frame(b:[u8])->bool needs{std.sys.Stdio}{(try std.sys.Stdio.write_out(b)) is .Ok}

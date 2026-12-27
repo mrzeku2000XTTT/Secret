@@ -1,0 +1,35 @@
+namespace secret.relay_auth_lab
+// Entrypoint in staged exact prior one-slot transport package. The old CLI remains unchanged.
+priv fn current_offer(root:str)->u8 needs{Posix,secret.crypto.Sodium,secret.clock.ClockSource,std.sys.Stdio,std.sys.Env}{
+ if std.sys.Env.arg(2).is_some(){return 2};let tok=open(root,0);if tok<=0{return 2}
+ let r=offer_locked(tok);if Posix.close_dir(tok)!=0{return 2}
+ let .Some(b)=r else{return 2};if secret.receipt_pipe.write_frame(b){0}else{1}
+}
+priv fn offer_locked(tok:i32)->Option<Vec<u8>> needs{Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
+ let .Some(s)=load(tok)else{return .None};if s.phase!=1{return .None}
+ let .Some(t)=now_tick(s)else{return .None};let now=secret.clock.runtime_tick_seconds(t)
+ if now<s.issued||now>=s.expiry{return .None}
+ let .Some(q)=before_queue(s)else{return .None};let f=secret.durable_relay.fetch(q,s.slot);if f.code!=0{return .None}
+ let .Ok(p)=secret.wire.parse(f.payload)else{return .None};if secret.wire.metadata(p).expiry<=now{return .None}
+ secret.receipt_pipe.encode(secret.receipt_pipe.Offer{scope:s.scope.clone(),epoch:s.epoch,slot:s.slot,issued:s.issued,expiry:s.expiry,challenge:s.challenge.clone(),revision:s.revision,pin:s.pin.clone(),wire:f.payload.clone()})
+}
+priv fn pipe_commit(root:str,hold:bool)->u8 needs{Posix,secret.crypto.Sodium,secret.clock.ClockSource,std.sys.Stdio,std.sys.Env,std.sys.Clock}{
+ if std.sys.Env.arg(2).is_some(){return 2}
+ let .Some(b)=secret.receipt_pipe.read_frame(secret.receipt_pipe.PROOF_BYTES)else{return 2}
+ let .Some(p)=secret.receipt_pipe.parse_proof(b)else{return 2}
+ let tok=open(root,1);if tok<=0{return 2}
+ let r=commit_locked(tok,p.ticket,p.sig);if Posix.close_dir(tok)!=0{return 2}
+ let .Some(dup)=r else{return 2}
+ if hold&&!dup{
+  if !out("SECRET_AUTH_PIPE_HELD\n"){return 1};std.sys.Clock.sleep(std.time.millis(30000));return 1
+ }
+ if out("{\"authenticatedTransportAck\":true,\"duplicate\":$dup,\"syntheticOnly\":true,\"taskAuthority\":false}\n"){0}else{1}
+}
+priv fn pipe_entry()->u8 needs{Posix,secret.crypto.Sodium,secret.clock.ClockSource,std.sys.Stdio,std.sys.Env,std.sys.Clock}{
+ let .Some(m)=std.sys.Env.arg(0)else{return 2};let .Some(root)=std.sys.Env.arg(1)else{return 2}
+ if !root_ok(root){return 2}
+ if m=="--synthetic-auth-pipe-offer"{return current_offer(root)}
+ if m=="--synthetic-auth-pipe-accept"||m=="--synthetic-auth-pipe-hold"{return pipe_commit(root,m=="--synthetic-auth-pipe-hold")}
+ 2
+}
+pub fn main()->u8{provide{std.sys.Host,Posix,secret.crypto.Sodium,secret.clock.ClockSource}{pipe_entry()}}
