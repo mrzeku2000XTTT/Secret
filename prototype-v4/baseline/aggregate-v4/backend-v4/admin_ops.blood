@@ -1,0 +1,84 @@
+// Owner-local synthetic V4 control. No networking, caller-supplied time,
+// role flag, private export, cleanup on read, or implicit repair.
+namespace secret.gateway_backend
+priv fn cdone(mut s:secret.durable.Session,r:Result<str,Error>)->Result<str,Error> needs{secret.durable.Posix}{if secret.durable.close(mut s).is_err(){return .Err(.Storage)};r.clone()}
+priv fn cchecked(x:Result<(),secret.gateway_task_store.Error>)->Result<(),Error>{if x.is_err(){.Err(.Denied)}else{.Ok(())}}
+priv fn cbhex(v:[u8])->str{let b=std.bytes.Bytes.new();let xs="0123456789abcdef";for x in v{b.push_byte(xs.byte((x>>4).to_u64()));b.push_byte(xs.byte((x&15).to_u64()))};try{b.to_str()?}catch{std.Malformed{..}=>""}}
+priv fn cgood()->str{"{\"ok\":true,\"syntheticOnly\":true}"}
+priv fn chealth(s:secret.durable.Session)->Result<(),Error> needs{secret.durable.Posix}{let .Ok(h)=secret.gateway_task_store.health(s)else{return .Err(.Storage)};if !(h.ready&&h.mode==secret.durable.Mode.Runtime&&h.synthetic_only&&h.local_only){return .Err(.Storage)};.Ok(())}
+priv fn cfirst(s:secret.durable.Session,root:str)->Result<MemberSession,Error> needs{secret.durable.Posix,secret.crypto.Sodium}{
+ let .Ok(raw)=secret.durable.read(s,ROUTES,MAX_ROUTES)else{return .Err(.Storage)};let m=unpack(raw,root)?;open_member(s,root,m.rows[0].member)
+}
+// Fresh initialization is one-shot. A previously complete matching workspace
+// can be verified, but partial/damaged activation must never reconstruct floors.
+priv fn cinit_locked(s:secret.durable.Session,root:str,a:str,b:str,c:str)->Result<str,Error> needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
+ let names:Vec<str>=[ROUTES,secret.gateway_task_store.MARKER_FILE,secret.gateway_task_store.LEDGER_FILE,secret.gateway_task_store.FLOOR_FILE];let count:u64=0
+ for n in names{let .Ok(ex)=secret.durable.exists(s,n)else{return .Err(.Storage)};if ex{count+=1}}
+ if count!=0&&count!=4{return .Err(.Storage)}
+ initialize_routes(s,root,a,b,c)?
+ let member=cfirst(s,root)?;let p=secret.endpoint_v3.gateway_local_provision(member.local)
+ let v:Result<str,Error>=if count==0{
+  if secret.gateway_task_store.init_runtime(s,p).is_err()||secret.gateway_task_store.floor_initialize(s,p).is_err(){.Err(.Storage)}else{.Ok(cgood())}
+ }else if chealth(s).is_err()||secret.gateway_task_store.floor_status(s,p).is_err(){.Err(.Storage)}else{.Ok(cgood())}
+ let done=cdone(mut member.session,v)?;scan_members(s,root)?;.Ok(done)
+}
+pub fn init(root:str,a:str,b:str,c:str)->Result<str,Error> needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
+ if !valid_root(root)||!valid_root(a)||!valid_root(b)||!valid_root(c)||root==a||root==b||root==c||a==b||a==c||b==c{return .Err(.Invalid)}
+ let .Ok(s)=secret.durable.open_create(root)else{return .Err(.Storage)};let r=cinit_locked(s,root,a,b,c);cdone(mut s,r)
+}
+// A prior separately observed signed requirement from this endpoint can
+// raise global knowledge, but never erase it, even before a successful call.
+priv fn clearn(s:secret.durable.Session,view:secret.endpoint_v3.GatewayLocal)->Result<(),Error> needs{secret.durable.Posix,secret.crypto.Sodium}{
+ let p=secret.endpoint_v3.gateway_local_provision(view);let .Ok(high)=secret.gateway_task_store.floor_status(s,p)else{return .Err(.Storage)};let raw=secret.endpoint_v3.gateway_local_floor_ticket(view)
+ if raw.len()>0&&secret.endpoint_v3.gateway_local_required_revision(view)>=high{cchecked(secret.gateway_task_store.floor_observe(s,p,raw))?};.Ok(())
+}
+priv fn cissue_locked(s:secret.durable.Session,m:MemberSession,caller:[u8],request:[u8],bound:secret.gateway_authority.BoundCall)->Result<str,Error> needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
+ clearn(s,m.local)?;let p=secret.endpoint_v3.gateway_local_provision(m.local)
+ let .Ok(q)=secret.gateway_task_store.issue_runtime(s,p,bound,request,caller)else{return .Err(.Denied)};let ch=cbhex(q.value)
+ .Ok("{\"ok\":true,\"challenge\":\"${ch}\",\"issued\":${q.issued},\"expiry\":${q.expiry},\"syntheticOnly\":true}")
+}
+priv fn cissue_member(s:secret.durable.Session,root:str,member:[u8],caller:[u8],request:[u8],bound:secret.gateway_authority.BoundCall)->Result<str,Error> needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{scan_members(s,root)?;let m=open_member(s,root,member)?;let r=cissue_locked(s,m,caller,request,bound);cdone(mut m.session,r)}
+pub fn issue(root:str,member:[u8],caller:[u8],request:[u8],bound:secret.gateway_authority.BoundCall)->Result<str,Error> needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
+ if !valid_root(root){return .Err(.Invalid)};let .Ok(s)=secret.durable.open_write(root)else{return .Err(.Storage)};let r=cissue_member(s,root,member,caller,request,bound);cdone(mut s,r)
+}
+priv fn cexpect(s:secret.durable.Session,root:str,ticket:[u8])->Result<str,Error> needs{secret.durable.Posix,secret.crypto.Sodium}{
+ scan_members(s,root)?;let .Ok((f,_))=secret.registry_v3.decode_freshness(ticket)else{return .Err(.Invalid)}
+ // Unverified member ID is solely a lookup hint. All authority derives from
+ // the scope-pinned V3 decoder and independently verified signed freshness.
+ let m=open_member(s,root,f.member)?;let p=secret.endpoint_v3.gateway_local_provision(m.local)
+ let v:Result<str,Error>=if clearn(s,m.local).is_err()||secret.gateway_task_store.floor_observe(s,p,ticket).is_err(){.Err(Error.Denied)}else{.Ok(cgood())};cdone(mut m.session,v)
+}
+pub fn expect(root:str,ticket:[u8])->Result<str,Error> needs{secret.durable.Posix,secret.crypto.Sodium}{
+ if !valid_root(root){return .Err(.Invalid)};let .Ok(s)=secret.durable.open_write(root)else{return .Err(.Storage)};let r=cexpect(s,root,ticket);cdone(mut s,r)
+}
+priv fn cinstall(s:secret.durable.Session,root:str,member:[u8])->Result<str,Error> needs{secret.durable.Posix,secret.crypto.Sodium}{
+ scan_members(s,root)?;let m=open_member(s,root,member)?;let p=secret.endpoint_v3.gateway_local_provision(m.local);let i=secret.endpoint_v3.gateway_local_installed(m.local)
+ let v:Result<str,Error>=if clearn(s,m.local).is_err()||secret.gateway_task_store.floor_admit(s,p,i).is_err(){.Err(Error.Denied)}else{.Ok(cgood())};cdone(mut m.session,v)
+}
+pub fn install(root:str,member:[u8])->Result<str,Error> needs{secret.durable.Posix,secret.crypto.Sodium}{
+ if !valid_root(root){return .Err(.Invalid)};let .Ok(s)=secret.durable.open_write(root)else{return .Err(.Storage)};let r=cinstall(s,root,member);cdone(mut s,r)
+}
+priv fn cstatus(s:secret.durable.Session,root:str)->Result<str,Error> needs{secret.durable.Posix,secret.crypto.Sodium}{
+ chealth(s)?;let m=cfirst(s,root)?;let p=secret.endpoint_v3.gateway_local_provision(m.local);let i=secret.registry_v3.revision(secret.endpoint_v3.gateway_local_installed(m.local))
+ let r:Result<str,Error>=if secret.gateway_task_store.floor_status(s,p) is .Ok(v){.Ok("{\"ok\":true,\"installedRevision\":${i},\"requiredRevision\":${v},\"syntheticOnly\":true}")}else{.Err(.Storage)};cdone(mut m.session,r)
+}
+pub fn status(root:str)->Result<str,Error> needs{secret.durable.Posix,secret.crypto.Sodium}{
+ if !valid_root(root){return .Err(.Invalid)};let .Ok(s)=secret.durable.open_read(root)else{return .Err(.Storage)};let r=cstatus(s,root);cdone(mut s,r)
+}
+// Recovery removes only an interrupted POSIX temp under explicit owner
+// control after validating all committed state. It does not replay a task.
+priv fn crecover_checked(s:secret.durable.Session,m:MemberSession)->Result<str,Error> needs{secret.durable.Posix,secret.crypto.Sodium}{
+ chealth(s)?;let p=secret.endpoint_v3.gateway_local_provision(m.local);let i=secret.endpoint_v3.gateway_local_installed(m.local)
+ let .Ok(h)=secret.gateway_task_store.floor_status(s,p)else{return .Err(.Storage)}
+ if secret.registry_v3.revision(i)!=h||secret.endpoint_v3.gateway_local_required_revision(m.local)!=h||secret.registry_v3.pin(i)!=secret.endpoint_v3.gateway_local_required_pin(m.local){return .Err(.Denied)}
+ let .Some(g)=secret.registry_v3.member(i,secret.provision.member_id(p))else{return .Err(.Denied)}
+ if g.revoked||g.scopes==0||!secret.provision.matches_member(p,secret.provision.workspace(p),g.id,g.public_key,g.generation){return .Err(.Denied)}
+ // Read-only lineage check under both locks; do not overwrite a pending temp
+ // in order to inspect it. A matching revision number alone is not enough.
+ if secret.gateway_task_store.floor_recovery_check(s,p,i).is_err(){return .Err(.Denied)}
+ let .Ok(removed)=secret.gateway_task_store.recover_task_ledger(s,p)else{return .Err(.Storage)};.Ok("{\"ok\":true,\"recoveredPending\":${removed},\"syntheticOnly\":true}")
+}
+priv fn crecover(s:secret.durable.Session,root:str,member:[u8])->Result<str,Error> needs{secret.durable.Posix,secret.crypto.Sodium}{recovery_members(s,root)?;let m=open_member(s,root,member)?;let r=crecover_checked(s,m);cdone(mut m.session,r)}
+pub fn recover(root:str,member:[u8])->Result<str,Error> needs{secret.durable.Posix,secret.crypto.Sodium}{
+ if !valid_root(root){return .Err(.Invalid)};let .Ok(s)=secret.durable.open_recover(root)else{return .Err(.Storage)};let r=crecover(s,root,member);cdone(mut s,r)
+}

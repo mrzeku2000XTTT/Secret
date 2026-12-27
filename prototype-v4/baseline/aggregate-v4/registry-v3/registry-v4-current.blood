@@ -1,0 +1,24 @@
+// Additive same-package bridge; no new trust-root selection, no historical
+// ReplayAuthorization accepted. The local runtime must CAS-consume the V3
+// pending current challenge before committing a privileged effect.
+namespace secret.registry_v3
+pub struct GatewayCurrentView{
+ pub workspace:Vec<u8>,pub member:Vec<u8>,pub member_pk:Vec<u8>,pub member_generation:u64,pub member_scopes:u8,
+ pub admin:Vec<u8>,pub genesis:Vec<u8>,pub revision:u64,pub pin:Vec<u8>,pub challenge:Vec<u8>,
+ pub freshness_pin:Vec<u8>,pub at:u64,pub issued:u64,pub expiry:u64,pub runtime:bool
+}
+priv fn gateway_view(i:Installed,c:Current,p:secret.provision.EndpointProvision,at:u64,runtime:bool)->Result<GatewayCurrentView,Error>{
+ if !equal_anchor(i.anchor,c.anchor)||c.revision!=revision(i)||c.pin!=pin(i){return .Err(.Stale)}
+ if c.runtime!=runtime||c.at!=at||c.issued>at||c.expiry<=at{return .Err(.Clock)}
+ let m=current_member(i,p)?
+ if c.member_pk!=m.public_key||c.member_generation!=m.generation{return .Err(.Credential)}
+ .Ok(GatewayCurrentView{workspace:i.anchor.workspace.clone(),member:i.anchor.member.clone(),member_pk:m.public_key.clone(),
+ member_generation:m.generation,member_scopes:m.scopes,admin:i.anchor.admin.clone(),genesis:i.anchor.genesis.clone(),
+ revision:c.revision,pin:c.pin.clone(),challenge:c.challenge.clone(),freshness_pin:c.signed_pin.clone(),at:at,issued:c.issued,expiry:c.expiry,runtime:runtime})
+}
+pub fn gateway_current_lab(i:Installed,c:Current,p:secret.provision.EndpointProvision,tick:secret.clock.LabTick)->Result<GatewayCurrentView,Error>{
+ gateway_view(i,c,p,secret.clock.lab_tick_seconds(tick),false)
+}
+pub fn gateway_current_runtime(i:Installed,c:Current,p:secret.provision.EndpointProvision,tick:secret.clock.RuntimeTick)->Result<GatewayCurrentView,Error>{
+ gateway_view(i,c,p,secret.clock.runtime_tick_seconds(tick),true)
+}

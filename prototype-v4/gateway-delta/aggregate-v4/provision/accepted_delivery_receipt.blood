@@ -1,0 +1,20 @@
+// Local acknowledgement of an accepted synthetic gateway effect, not an
+// independent verifier or a settlement receipt. Reuse the original V3
+// receipt commitment field order, SECRCP01 body and provisioned signer.
+namespace secret.provision
+pub fn receipt_commit_v1(m:secret.wire.Metadata,result_hash:[u8],salt:[u8])->Vec<u8>{let b=cp(b"SECRET_RECEIPT_CANONICAL_V1");b.push_bytes(m.workspace);b.push_bytes(m.task);b.push_bytes(m.message);b.push_bytes(m.correlation);b.push_bytes(result_hash);b.push_bytes(salt);b.push_bytes(m.sender);b.push_bytes(m.recipient);cp(std.crypto.sha256(b))}
+priv fn delivery_meta(p:EndpointProvision,task:[u8],peer:[u8],req:[u8],ack:[u8])->secret.wire.Metadata{
+ secret.wire.Metadata{workspace:workspace(p),task:cp(task),message:cp(ack),sender:member_id(p),recipient:cp(peer),correlation:cp(req),sequence:1,expiry:1,kind:6}
+}
+pub fn gateway_delivery_receipt(p:EndpointProvision,task:[u8],peer:[u8],req:[u8],envelope_digest:[u8])->Result<Vec<u8>,u8> needs{secret.crypto.Sodium}{
+ if task.len()!=16||peer.len()!=16||req.len()!=16||envelope_digest.len()!=32{return .Err(1)}
+ let .Ok(id)=secret.crypto.random_bytes32()else{return .Err(1)};let ack=cp(id[0..16]);if !secret.wire.valid_id(ack)||ack==req{return .Err(1)}
+ let .Ok(salt)=secret.crypto.random_bytes32()else{return .Err(1)}
+ let m=delivery_meta(p,task,peer,req,ack);let c=receipt_commit_v1(m,envelope_digest,salt)
+ let .Ok(sig)=sign_receipt(p,c)else{return .Err(1)};if sig.len()!=64{return .Err(1)}
+ let b=cp(ack);b.push_bytes(b"SECRCP01");b.push_bytes(salt);b.push_bytes(envelope_digest);b.push_bytes(c);b.push_bytes(sig);.Ok(move b)
+}
+pub fn gateway_delivery_receipt_valid(p:EndpointProvision,task:[u8],peer:[u8],req:[u8],envelope_digest:[u8],raw:[u8])->bool needs{secret.crypto.Sodium}{
+ if raw.len()!=184||raw[16..24]!=b"SECRCP01"||!secret.wire.valid_id(raw[0..16])||raw[0..16]==req||raw[56..88]!=envelope_digest{return false}
+ let m=delivery_meta(p,task,peer,req,raw[0..16]);let c=receipt_commit_v1(m,raw[56..88],raw[24..56]);c==raw[88..120]&&secret.crypto.verify_receipt(public_key(p),c,raw[120..184])
+}

@@ -1,0 +1,132 @@
+{
+  "base_sha": "5a3f3c9a559843c0dc8b4dbf8715ee6da9bc81e2",
+  "baseline_manifest": "9582248413845f9ffe04857a2e9d119f74e1d781f881111ac9610c8577727096",
+  "changes": {
+    "aggregate-v4/authority/authority.blood": {
+      "before": "ee5e08f67fe4d15de505a75b3701a52726495d21584be1755ecfd2e492cddd4a",
+      "sha256": "4d2500b5164d39a46ee4228459dce523f9e8702be37c9a66b7da2397d9573c65"
+    },
+    "aggregate-v4/backend-v4/backend.blood": {
+      "before": "4dd3bc7cc6201299afa1e5d2a3205eff71ae3d11202c6939fd4d08b2014fec6c",
+      "sha256": "1cc940f0421e55121e389c007012c4153fc1c91f96d99fb1c41e67099f720616"
+    },
+    "aggregate-v4/backend-v4/package.blood": {
+      "before": "b10ddb4ae70fd1425b32245e49988dec71c24fd4bc9153c0f09c30f6d167e9e4",
+      "sha256": "680e5213c7ceb4aa47d1cb97a8502a554872785879596d977b178119179fc795"
+    },
+    "aggregate-v4/endpoint-v3/receipt_v3.blood": {
+      "before": "45a387ad5a638b1d169fb2b06969e2c569d52a7fa0def1c811189b475692554f",
+      "sha256": "3a3c3052f8b6c750eefd2e108ff07bcbdde2621fada1ea7e15e27de2ee3b0aa5"
+    },
+    "aggregate-v4/gateway-v4/package.blood": {
+      "before": "1568db2e322c8b5288d72e22cf405e3067aab04ee39fa01a51daeeef9e8aee14",
+      "sha256": "ed8a363dee4af97913c712f85ec093fb1ba9077b064b26370a3f04a70f780e33"
+    },
+    "aggregate-v4/gateway-v4/tests.blood": {
+      "before": "35e8f919e5ac990638914f030d5e21c92b91b97027525364d043f52f20faf0fb",
+      "sha256": "cee321c75420cabba5fd766b7de6781ec60c8a87115afefebfe649ac372bb714"
+    },
+    "aggregate-v4/gateway-v4/transport.blood": {
+      "before": "2f67571d2f8cc480da18833c2ba20b425bd11123b845af4de1a285eef23ca617",
+      "sha256": "8a6ce3f330d192c6d3f6cbfbc122a6dded830b7026657a466b0c6091947b2580"
+    },
+    "aggregate-v4/provision/accepted_delivery_receipt.blood": {
+      "before": null,
+      "sha256": "094456358b3fcb30a65e4101c72b80f035186e2fc531ae8773d65b586c0b209d"
+    },
+    "aggregate-v4/seal-fixture/main.blood": {
+      "before": null,
+      "sha256": "ed173d77ecf98b2e3ddc2fbd8d8cd15b5590039b5db377e210bd24d677ea35a1"
+    },
+    "aggregate-v4/seal-fixture/package.blood": {
+      "before": null,
+      "sha256": "aead0b9117bb04b3500260ae071b8c391391353f5e17239748eecd198b47f95a"
+    },
+    "aggregate-v4/task-store-v4/codec.blood": {
+      "before": "d936bac25cfb76256ccc4b86906434153553d7fdb23a202f21266583fcfb3091",
+      "sha256": "a8ab46898424b041e9f64088524a1d03721467afaa0d48acb17ed69d4c0a8f2a"
+    },
+    "aggregate-v4/task-store-v4/core.blood": {
+      "before": "6e6551314e049e891fa5f6bc79bccbcfc8dfe30bd5b9fa3cf13e9ba6da23ee09",
+      "sha256": "a43926bbb85ca90dbf0024ffd4181b9549c777e0dce9a854cbcfd301f424b14e"
+    },
+    "aggregate-v4/task-store-v4/durable.blood": {
+      "before": "3ec90835b8eb59937d54bfa40737c229bede5d9d44d2f1866726f140917961bd",
+      "sha256": "36754bb6cb92607c48bb55cccc0856a4566d0213b31b0e9f2954fa32ca47b057"
+    },
+    "aggregate-v4/task-store-v4/exact_delivery.blood": {
+      "before": null,
+      "sha256": "42c0e629b09f20f230e59eaeb9027625a9c91ca75ed8fb8f9daa84ac864a8a99"
+    },
+    "aggregate-v4/workspace.blood": {
+      "before": "04f18423f762653a5afaba8804c5ee583ef5a8b529f6f597b5d97ee4c239aabc",
+      "sha256": "36ba802304bf2c3c03c7e750e83c3a50aa00b0375716ea0d523a92036609b4c6"
+    },
+    "prototype-v4/independent-qa/delivery_receipt_tests.blood": {
+      "before": null,
+      "sha256": "84d0b94b06b9b080920f951e01c043419b548b510d7048ac7c9d37b01a7964ae"
+    },
+    "prototype-v4/independent-qa/receipt-unit-output.txt": {
+      "before": null,
+      "sha256": "4ea16190bcb9a0ee293a37f4c4e5fd389c11fd370b863e0cff21b469bfc54202"
+    },
+    "prototype-v4/independent-qa/retry-scope-actual.json": {
+      "before": null,
+      "sha256": "df958c2f3c98bde785970807a87ced83af4192ee0dc71e1b7334c021889b3ba5"
+    },
+    "prototype-v4/independent-qa/run_receipt_tests.py": {
+      "before": null,
+      "sha256": "718dfb1db72210efcb021343c57a87334dcdd8166e9cee6d9da2c41f0d620e3a"
+    },
+    "prototype-v4/independent-qa/verify_retry_scope.py": {
+      "before": null,
+      "sha256": "5213d8d86e743425ffda22105438d07170f45f93dcd8f4fb1e689001cd1c0c09"
+    },
+    "prototype-v4/native-gateway/aggregate-delta.sha256": {
+      "before": null,
+      "sha256": "896d28a848fe6e7616670c8e478c3b95253709e7ebc8a9ed7b3d871913ff1818"
+    },
+    "prototype-v4/native-gateway/receipts/encrypted-scope.json": {
+      "before": null,
+      "sha256": "47048e149175e81f541780632f2040e6aa536bbd2a181ab25f53863bcb292acf"
+    },
+    "prototype-v4/native-gateway/receipts/gateway-parser-native.txt": {
+      "before": null,
+      "sha256": "664793efa38f3a93ca0213374097e03ea910cb2fab606f273480cc463118ba7c"
+    },
+    "prototype-v4/native-gateway/verify_encrypted_scope.py": {
+      "before": null,
+      "sha256": "124c4dfdffc9820f96d81835f347de527501d2cd01dc04b746ca0586f2f9d9c0"
+    },
+    "prototype-v4/preack-final/ACTUAL-AUTHENTICATED-PREACK.json": {
+      "before": null,
+      "sha256": "662db481612e79098427f0edd48e49b96635238e7e45735ede63df6614fe4957"
+    },
+    "prototype-v4/preack-final/ACTUAL-MCP-PREACK.json": {
+      "before": null,
+      "sha256": "50c7b687f5fedf927858825b3f217f58c3983eebe1412f9919d5f3af145dfe24"
+    },
+    "prototype-v4/preack-final/README.md": {
+      "before": null,
+      "sha256": "7c1a2a39ef4bb4fd8087936f918a6d86c2b2dba4fe32fd41ddca69cc68131bf6"
+    },
+    "prototype-v4/preack-final/SHA256SUMS": {
+      "before": null,
+      "sha256": "069e26318ad2dbd02620b9614e1ae5429f9301eee268c39b6581a089fca31c52"
+    },
+    "prototype-v4/preack-final/run_authenticated.sh": {
+      "before": null,
+      "sha256": "84633e375ff3d26111e96d0dc27bfc9de65bddda6f0fa510d3815ec568602bd8"
+    },
+    "prototype-v4/preack-final/verify_authenticated.py": {
+      "before": null,
+      "sha256": "b355c8ae2ed8076a50d2117aa287c6babb80537d4af9952d91cd1ae86e101413"
+    },
+    "prototype-v4/preack-final/verify_preack.py": {
+      "before": null,
+      "sha256": "8b4f809317d28b7dc1b5f20214cb741a93cec987ae4c7933ef30095cae0fca1d"
+    }
+  },
+  "format": 1,
+  "source_manifest_sha256": "e317189d7ee0c072afed74d61144bb18bd56b690341f2b5ce0da7885a254826f"
+}

@@ -1,0 +1,47 @@
+namespace secret.gateway_task_store
+priv fn floor_test_chain(f:Fixture,p:secret.provision.EndpointProvision,fork:bool,count:u64)->Option<secret.registry_v3.Installed> needs{secret.crypto.Sodium}{
+ let rows:Vec<secret.registry_v3.SignedSnapshot>=[f.first.clone()];let prev=f.pin.clone();for r in 2..count+1{let d=f.draft.clone();d.revision=r;d.previous=prev.clone();if fork{d.pairs=[]};let row=sign_snapshot(f.admin,d)?;let .Ok(v)=secret.identity.commitment(d)else{return .None};prev=v;rows.push(move row)}
+ let .Ok(w)=secret.registry_v3.encode_history(rows)else{return .None};let .Ok(i)=secret.registry_v3.install(secret.provision.endpoint_anchor(p),w,.None)else{return .None};.Some(move i)
+}
+test "native floor lineage and durable signed expectation before effects"{
+ provide{secret.crypto.Sodium,secret.durable.Posix}{
+ let .Some(f)=setup(rid(80))else{assert false;return};let .Ok(t)=secret.clock.lab_now(100)else{assert false;return}
+ let .Some(a1)=install(f,f.a)else{assert false;return};let .Some(a2)=floor_test_chain(f,f.a,false,2)else{assert false;return}
+ let .Some(b3)=floor_test_chain(f,f.b,false,3)else{assert false;return};let .Some(bfork)=floor_test_chain(f,f.b,true,3)else{assert false;return}
+ let .Ok(s)=secret.durable.open_create("@@FROOT@@")else{assert false;return};assert init_lab(s,f.a,t).is_ok()
+ assert floor_status(s,f.a)is .Err(.Corrupt);assert floor_initialize(s,f.a).is_ok();assert floor_status(s,f.b)is .Ok(1);assert floor_initialize(s,f.b).is_err()
+ let .Some(b)=build(1,secret.gateway_authority.READ_TASK,10,0,0,[])else{assert false;return};let caller=secret.crypto.public_key(f.client)
+ let .Ok(ch)=issue_lab(s,f.a,b,rid(11),caller,t)else{assert false;return};let .Ok(v)=prepare_lab(s,f.a,b,rid(11),caller,t)else{assert false;return}
+ let .Some(first)=fresh(f,f.a,a1,ch.value,100)else{assert false;return};assert floor_observe(s,f.a,first).is_ok()
+ assert floor_current_lab(s,f.a,a1,v).is_ok()
+ let .Some(next)=fresh(f,f.a,a2,b32(17),100)else{assert false;return};let bad=next.clone();bad[160]^=1
+ assert floor_observe(s,f.a,bad)is .Err(.Authority);assert floor_status(s,f.a)is .Ok(1);assert floor_observe(s,f.b,next)is .Err(.Authority)
+ let .Ok(before)=secret.durable.read(s,LEDGER_FILE,MAX_LEDGER)else{assert false;return}
+ assert floor_observe(s,f.a,next).is_ok();assert floor_status(s,f.a)is .Ok(2);assert floor_current_lab(s,f.a,a1,v)is .Err(.Stale)
+ assert floor_admit(s,f.a,b3)is .Err(.Scope);assert floor_admit(s,f.b,bfork)is .Err(.Conflict);assert floor_status(s,f.b)is .Ok(2)
+ let .Some(full)=fresh(f,f.b,b3,b32(18),100)else{assert false;return};assert floor_observe(s,f.b,full).is_ok();assert floor_status(s,f.b)is .Ok(3)
+ assert floor_admit(s,f.b,bfork)is .Err(.Conflict);assert floor_admit(s,f.b,b3).is_ok();assert floor_admit(s,f.a,a2)is .Err(.Stale)
+ assert secret.durable.close(mut s).is_ok();let .Ok(s)=secret.durable.open_write("@@FROOT@@")else{assert false;return}
+ assert floor_status(s,f.a)is .Ok(3);assert floor_admit(s,f.b,bfork)is .Err(.Conflict)
+ let .Ok(after)=secret.durable.read(s,LEDGER_FILE,MAX_LEDGER)else{assert false;return};assert before==after;assert secret.durable.close(mut s).is_ok()
+ }
+}
+test "native floor actual host clock distinct callers and cross member invalidation"{
+ provide{secret.crypto.Sodium,secret.durable.Posix,secret.clock.ClockSource}{
+ let .Some(f)=setup(rid(83))else{assert false;return};let .Ok(s)=secret.durable.open_create("@@FHOST@@")else{assert false;return}
+ assert init_runtime(s,f.a).is_ok();assert floor_initialize(s,f.a).is_ok()
+ let .Some(i)=install(f,f.b)else{assert false;return};let .Some(a2)=floor_test_chain(f,f.a,false,2)else{assert false;return};let .Some(b2)=floor_test_chain(f,f.b,false,2)else{assert false;return}
+ let .Some(call)=build(1,secret.gateway_authority.READ_TASK,10,0,0,[])else{assert false;return};let pk=secret.crypto.public_key(f.client);let pk2=secret.crypto.public_key(f.second)
+ let .Ok(ch)=issue_runtime(s,f.b,call,rid(11),pk)else{assert false;return};let .Ok(ck)=issue_runtime(s,f.b,call,rid(12),pk2)else{assert false;return}
+ let .Ok(v)=prepare_runtime(s,f.b,call,rid(11),pk)else{assert false;return};let .Ok(k)=prepare_runtime(s,f.b,call,rid(12),pk2)else{assert false;return}
+ let at=secret.clock.runtime_tick_seconds(runtime_tick(v));let at2=secret.clock.runtime_tick_seconds(runtime_tick(k))
+ let .Some(w)=fresh(f,f.b,i,ch.value,at)else{assert false;return};let .Some(w2)=fresh(f,f.b,i,ck.value,at2)else{assert false;return}
+ assert floor_observe(s,f.b,w).is_ok();assert floor_observe(s,f.b,w2).is_ok();assert floor_current_runtime(s,f.b,i,v).is_ok();assert floor_current_runtime(s,f.b,i,k).is_ok()
+ let .Some(stale)=fresh(f,f.a,a2,b32(29),100)else{assert false;return};assert floor_observe(s,f.a,stale).is_ok()
+ assert floor_current_runtime(s,f.b,i,v)is .Err(.Stale);assert floor_current_runtime(s,f.b,i,k)is .Err(.Stale)
+ assert floor_admit(s,f.b,b2).is_ok();assert floor_current_runtime(s,f.b,b2,v)is .Err(.Authority)
+ let .Ok(prev)=secret.durable.read(s,FLOOR_FILE,FLOOR_SIZE)else{assert false;return};assert secret.durable.close(mut s).is_ok()
+ let .Ok(s)=secret.durable.open_read("@@FHOST@@")else{assert false;return};assert floor_recovery_check(s,f.b,b2).is_ok();assert floor_recovery_check(s,f.b,i)is .Err(.Stale);assert floor_recovery_check(s,f.a,b2)is .Err(.Scope)
+ let .Ok(end)=secret.durable.read(s,FLOOR_FILE,FLOOR_SIZE)else{assert false;return};assert prev==end;assert secret.durable.close(mut s).is_ok()
+ }
+}

@@ -1,0 +1,190 @@
+// Shared local route/tool argument binding only. A parsed call is not
+// authenticated; the durable locked gateway must verify signatures, fresh
+// current registry/time/challenge, scope and effect before doing anything.
+namespace secret.gateway_transport
+pub const MAX_HEADER:u64=8192
+pub const MAX_BODY:u64=9216
+pub const MAX_PAYLOAD:u64=4352
+@derive(Copy,Eq)
+pub enum Error{Malformed,Bounds,Forbidden,Disabled,Binding}
+pub struct ParsedCall{priv binding:secret.gateway_authority.BoundCall,priv grant:Vec<u8>,priv request:Vec<u8>,priv payload:Vec<u8>}
+pub fn bound(c:ParsedCall)->secret.gateway_authority.BoundCall{c.binding.clone()}
+pub fn grant_wire(c:ParsedCall)->Vec<u8>{c.grant.clone()}
+pub fn request_wire(c:ParsedCall)->Vec<u8>{c.request.clone()}
+pub fn payload_wire(c:ParsedCall)->Vec<u8>{c.payload.clone()}
+priv fn zero(n:u64)->Vec<u8>{Vec.filled(n,0u8)}
+priv fn cp(x:[u8])->Vec<u8>{let b:Vec<u8>=[];b.push_bytes(x);move b}
+priv fn nib(b:u8)->Option<u8>{if b>=48&&b<=57{return .Some(b-48)};if b>=97&&b<=102{return .Some(b-87)};.None}
+priv fn hex(s:str,n:u64)->Result<Vec<u8>,Error>{
+ if n>MAX_PAYLOAD||s.len()!=2*n{return .Err(.Bounds)}
+ let b:Vec<u8>=[];for i in 0..n{
+  let .Some(a)=nib(s.byte(i*2))else{return .Err(.Malformed)}
+  let .Some(c)=nib(s.byte(i*2+1))else{return .Err(.Malformed)}
+  b.push((a<<4)|c)
+ };.Ok(move b)
+}
+priv fn payload_hex(s:str)->Result<Vec<u8>,Error>{
+ if s.len()==0||s.len()%2!=0||s.len()>2*MAX_PAYLOAD{return .Err(.Bounds)}
+ hex(s,s.len()/2)
+}
+priv fn decimal(s:str)->Result<u64,Error>{
+ if s.len()==0||s.len()>20||(s.len()>1&&s.byte(0)==48){return .Err(.Malformed)}
+ let v:u64=0;for i in 0..s.len(){let b=s.byte(i);if b<48||b>57{return .Err(.Malformed)}
+  let d=(b-48).to_u64();if v>(std.u64.MAX-d)/10{return .Err(.Bounds)};v=v*10+d
+ };.Ok(v)
+}
+priv fn field(v:std.json.Value,k:str)->Option<std.json.Value>{try{.Some(v.get(k)?)}catch{std.NotFound{}=>.None}}
+priv fn string_field(v:std.json.Value,k:str)->Result<str,Error>{
+ let .Some(a)=field(v,k)else{return .Err(.Malformed)}
+ let .Some(s)=a.as_str()else{return .Err(.Malformed)};.Ok(s)
+}
+priv fn number_field(v:std.json.Value,k:str)->Result<u64,Error>{
+ let .Some(a)=field(v,k)else{return .Err(.Malformed)}
+ let .Some(n)=a.as_u64()else{return .Err(.Malformed)}
+ // Reject fractional, noncanonical or otherwise ambiguous lexical numbers.
+ let p=decimal(a.encode())?;if p!=n{return .Err(.Malformed)};.Ok(n)
+}
+priv fn exact_fields(v:std.json.Value,names:[str])->bool{
+ if !v.is_object()||v.len()!=names.len(){return false}
+ if v is .Object{keys,values:_}{
+  if keys.len()!=names.len(){return false}
+  for i in 0..keys.len(){
+   for j in 0..i{if keys[i]==keys[j]{return false}}
+   let found=false;for n in names{if keys[i]==n{found=true}}
+   if !found{return false}
+  };true
+ }else{false}
+}
+priv fn body_object(raw:[u8])->Result<std.json.Value,Error>{
+ if raw.len()==0||raw.len()>MAX_BODY{return .Err(.Bounds)}
+ let x:Option<std.json.Value>=try{.Some(std.json.decode_value_bytes(raw,8)?)}catch{std.json.Bad{..}=>.None}
+ let .Some(v)=x else{return .Err(.Malformed)}
+ if !v.is_object(){return .Err(.Malformed)};.Ok(v)
+}
+priv struct Args{task:Vec<u8>,peer:Vec<u8>,receipt:Vec<u8>,cursor:u64,page:u64,version:u64,payload:Vec<u8>}
+priv fn empty()->Args{Args{task:zero(16),peer:zero(16),receipt:zero(32),cursor:0,page:0,version:0,payload:[]}}
+priv fn make(audience:u8,op:u8,a:Args,gs:str,rs:str,required_kind:u8)->Result<ParsedCall,Error>{
+ let grant=hex(gs,304)?;let request=hex(rs,293)?
+ let .Ok(b)=secret.gateway_authority.bind_call(audience,op,a.task,a.peer,a.receipt,a.cursor,a.page,a.version,a.payload)else{return .Err(.Binding)}
+ let f=secret.gateway_authority.binding_fields(b)
+ if required_kind!=0&&f.kind!=required_kind{return .Err(.Binding)}
+ .Ok(ParsedCall{binding:b,grant:grant,request:request,payload:a.payload.clone()})
+}
+priv fn page_query(segment:str)->Result<(u64,u64),Error>{
+ let p=segment.split("&");if p.len()!=2{return .Err(.Malformed)}
+ let a=p[0].split("=");let b=p[1].split("=")
+ if a.len()!=2||b.len()!=2||a[0]!="cursor"||b[0]!="page"{return .Err(.Malformed)}
+ .Ok((decimal(a[1])?,decimal(b[1])?))
+}
+// Exact private gateway routes only. Existing public readiness/static route
+// lives in service/http, untouched when gateway mode is not explicitly set.
+pub fn http_candidate(uri:str)->bool{uri.starts_with("/v1/")&&uri!="/v1/status"}
+pub fn parse_http(method:str,uri:str,gs:str,rs:str,raw:[u8])->Result<ParsedCall,Error>{
+ if uri.len()>256||uri.contains("%")||uri.contains("#"){return .Err(.Malformed)}
+ let a=empty();let op:u8=0
+ let u=uri.split("?");if u.len()>2{return .Err(.Malformed)}
+ let p=u[0].split("/");if p.len()<3||p[0]!=""||p[1]!="v1"{return .Err(.Disabled)}
+ if method=="GET"{
+  if raw.len()!=0{return .Err(.Malformed)}
+  if p.len()==3&&(p[2]=="assignments"||p[2]=="agents"){
+   if u.len()!=2{return .Err(.Malformed)}
+   let (c,n)=page_query(u[1])?;a.cursor=c;a.page=n
+   op=if p[2]=="assignments"{secret.gateway_authority.LIST_TASKS}else{secret.gateway_authority.LIST_AGENTS}
+  }else if p.len()==4&&p[2]=="assignments"&&u.len()==1{
+   a.task=hex(p[3],16)?;op=secret.gateway_authority.READ_TASK
+  }else if p.len()==4&&p[2]=="receipts"&&u.len()==2{
+   let t=u[1].split("=");if t.len()!=2||t[0]!="task"{return .Err(.Malformed)}
+   a.task=hex(t[1],16)?;a.receipt=hex(p[3],32)?;op=secret.gateway_authority.READ_RECEIPT
+  }else{return .Err(.Disabled)}
+ }else if method=="POST"&&u.len()==1{
+  let j=body_object(raw)?
+  if p.len()==3&&p[2]=="assignments"{
+   if !exact_fields(j,["task","peer","payload"]){return .Err(.Malformed)}
+   a.task=hex(string_field(j,"task")?,16)?;a.peer=hex(string_field(j,"peer")?,16)?
+   a.payload=payload_hex(string_field(j,"payload")?)?;op=secret.gateway_authority.CREATE_TASK
+  }else if p.len()==5&&p[2]=="assignments"&&p[4]=="events"{
+   if !exact_fields(j,["peer","expectedVersion","payload"]){return .Err(.Malformed)}
+   a.task=hex(p[3],16)?;a.peer=hex(string_field(j,"peer")?,16)?;a.version=number_field(j,"expectedVersion")?
+   a.payload=payload_hex(string_field(j,"payload")?)?;op=secret.gateway_authority.TRANSITION
+  }else{return .Err(.Disabled)}
+ }else{return .Err(.Disabled)}
+ make(secret.gateway_authority.HTTP,op,a,gs,rs,0)
+}
+// Tool argument keys are strict and independent from signed request metadata.
+// Aliases accept_task/submit_result use generic transition with exact kind.
+pub fn parse_mcp(tool:str,j:std.json.Value)->Result<ParsedCall,Error>{
+ let a=empty();let op:u8=0;let kind:u8=0
+ if tool=="secret.list_tasks"||tool=="secret.list_agents"{
+  if !exact_fields(j,["grant","request","cursor","page"]){return .Err(.Malformed)}
+  a.cursor=number_field(j,"cursor")?;a.page=number_field(j,"page")?
+  op=if tool=="secret.list_tasks"{secret.gateway_authority.LIST_TASKS}else{secret.gateway_authority.LIST_AGENTS}
+ }else if tool=="secret.read_task"{
+  if !exact_fields(j,["grant","request","task"]){return .Err(.Malformed)}
+  a.task=hex(string_field(j,"task")?,16)?;op=secret.gateway_authority.READ_TASK
+ }else if tool=="secret.read_receipt"{
+  if !exact_fields(j,["grant","request","task","receipt"]){return .Err(.Malformed)}
+  a.task=hex(string_field(j,"task")?,16)?;a.receipt=hex(string_field(j,"receipt")?,32)?
+  op=secret.gateway_authority.READ_RECEIPT
+ }else if tool=="secret.create_task"{
+  if !exact_fields(j,["grant","request","task","peer","payload"]){return .Err(.Malformed)}
+  a.task=hex(string_field(j,"task")?,16)?;a.peer=hex(string_field(j,"peer")?,16)?
+  a.payload=payload_hex(string_field(j,"payload")?)?;op=secret.gateway_authority.CREATE_TASK
+ }else if tool=="secret.transition_task"||tool=="secret.accept_task"||tool=="secret.submit_result"{
+  if !exact_fields(j,["grant","request","task","peer","expectedVersion","payload"]){return .Err(.Malformed)}
+  a.task=hex(string_field(j,"task")?,16)?;a.peer=hex(string_field(j,"peer")?,16)?
+  a.version=number_field(j,"expectedVersion")?;a.payload=payload_hex(string_field(j,"payload")?)?
+  op=secret.gateway_authority.TRANSITION
+  kind=if tool=="secret.accept_task"{2}else if tool=="secret.submit_result"{5}else{0}
+ }else{return .Err(.Disabled)}
+ make(secret.gateway_authority.MCP,op,a,string_field(j,"grant")?,string_field(j,"request")?,kind)
+}
+pub struct HttpHead{priv method:str,priv uri:str,priv grant:str,priv request:str,priv length:u64}
+pub fn http_length(h:HttpHead)->u64{h.length}
+pub fn http_call(h:HttpHead,body:[u8])->Result<ParsedCall,Error>{
+ if body.len()!=h.length{return .Err(.Malformed)}
+ parse_http(h.method,h.uri,h.grant,h.request,body)
+}
+// The new mode's authenticated body framing. Original readiness/static
+// header parser remains the existing route(); never parse bodies there.
+pub fn task_head(request:str,port:u16)->Result<HttpHead,Error>{
+ if request.len()>MAX_HEADER||!request.ends_with("\r\n\r\n"){return .Err(.Bounds)}
+ let lines=request.split("\r\n");if lines.len()<3||lines.len()>40{return .Err(.Malformed)}
+ let first=lines[0].split(" ");if first.len()!=3||first[2]!="HTTP/1.1"||!http_candidate(first[1]){return .Err(.Disabled)}
+ if first[0]!="GET"&&first[0]!="POST"{return .Err(.Disabled)}
+ let seen:Vec<str>=[];let grant="";let signed="";let host="";let origin="";let ct="";let cl=""
+ for i in 1..lines.len()-2{
+  let line=lines[i];if line.len()==0||line.starts_with(" ")||line.starts_with("\t"){return .Err(.Malformed)}
+  for b in std.bytes.of_str(line){if b<32||b>126{return .Err(.Malformed)}}
+  let parts=line.split(":");if parts.len()<2{return .Err(.Malformed)}
+  let name=std.text.ascii_lower_str(parts[0])
+  if seen.contains(name){return .Err(.Malformed)};seen.push(name.clone())
+  if name=="host"{
+   if parts.len()!=3{return .Err(.Forbidden)}
+   let h=parts[1].trim();let n=parts[2].trim();host="$h:$n"
+  }else if name=="origin"{
+   if parts.len()!=4{return .Err(.Forbidden)}
+   let s=parts[1].trim();let d=parts[2];let n=parts[3].trim();origin="$s:$d:$n"
+  }else{
+   if parts.len()!=2{return .Err(.Malformed)};let value=parts[1].trim()
+   if name=="x-secret-grant"{grant=value}
+   else if name=="x-secret-request"{signed=value}
+   else if name=="content-type"{ct=value}
+   else if name=="content-length"{cl=value}
+   else if name=="connection"{if std.text.ascii_lower_str(value)!="close"{return .Err(.Forbidden)}}
+   else if name=="accept"||name=="accept-encoding"||name=="user-agent"{
+    if value.len()>512{return .Err(.Bounds)}
+   }else{return .Err(.Forbidden)}
+  }
+ }
+ if host!="127.0.0.1:$port"||(origin!=""&&origin!="http://127.0.0.1:$port"){return .Err(.Forbidden)}
+ if grant.len()!=608||signed.len()!=586{return .Err(.Forbidden)}
+ let _g=hex(grant,304)?;let _r=hex(signed,293)?
+ let length:u64=0
+ if first[0]=="GET"{
+  if seen.contains("content-type")||(seen.contains("content-length")&&cl!="0"){return .Err(.Malformed)}
+ }else{
+  if ct!="application/json"||cl==""{return .Err(.Malformed)}
+  length=decimal(cl)?;if length==0||length>MAX_BODY{return .Err(.Bounds)}
+ }
+ .Ok(HttpHead{method:first[0].clone(),uri:first[1].clone(),grant:grant,request:signed,length:length})
+}

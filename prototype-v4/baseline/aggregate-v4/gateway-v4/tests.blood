@@ -1,0 +1,85 @@
+namespace secret.gateway_transport
+priv fn repeat(s:str,n:u64)->str{
+ let b=std.bytes.Bytes.new();for _ in 0..n{b.push_str(s)}
+ try{b.to_str()?}catch{std.Malformed{..}=>""}
+}
+priv fn g()->str{repeat("01",304)}
+priv fn r()->str{repeat("02",293)}
+priv fn task()->str{repeat("03",16)}
+priv fn peer()->str{repeat("04",16)}
+priv fn offer()->str{"535441534b5630310101010061010062"}
+priv fn acc()->str{let d=repeat("05",32);"535441534b56303102$d"}
+priv fn json(s:str)->Option<std.json.Value>{try{.Some(std.json.Value.parse(s)?)}catch{std.json.Bad{..}=>.None}}
+priv fn same_effect(a:ParsedCall,b:ParsedCall)->bool{
+ let x=secret.gateway_authority.binding_fields(bound(a));let y=secret.gateway_authority.binding_fields(bound(b))
+ x.audience==1&&y.audience==2&&x.operation==y.operation&&x.task==y.task&&x.peer==y.peer&&x.receipt==y.receipt&&x.cursor==y.cursor&&x.page==y.page&&x.expected_version==y.expected_version&&x.kind==y.kind&&x.payload_digest==y.payload_digest&&x.requested_scopes==y.requested_scopes&&
+ secret.gateway_authority.effect_digest(x)==secret.gateway_authority.effect_digest(y)&&payload_wire(a)==payload_wire(b)&&grant_wire(a)==grant_wire(b)&&request_wire(a)==request_wire(b)
+}
+test "HTTP and MCP bind same exact logical create and transition; audience distinct"{
+ let t=task();let p=peer();let gg=g();let rr=r();let o=offer();let ac=acc()
+ let h="{\"task\":\"$t\",\"peer\":\"$p\",\"payload\":\"$o\"}"
+ let m="{\"grant\":\"$gg\",\"request\":\"$rr\",\"task\":\"$t\",\"peer\":\"$p\",\"payload\":\"$o\"}"
+ let .Ok(a)=parse_http("POST","/v1/assignments",gg,rr,std.bytes.of_str(h))else{assert false;return}
+ let .Some(j)=json(m)else{assert false;return}
+ let .Ok(b)=parse_mcp("secret.create_task",j)else{assert false;return}
+ assert same_effect(a,b)&&secret.gateway_authority.binding_fields(bound(a)).kind==1
+ let h2="{\"peer\":\"$p\",\"expectedVersion\":1,\"payload\":\"$ac\"}"
+ let m2="{\"grant\":\"$gg\",\"request\":\"$rr\",\"task\":\"$t\",\"peer\":\"$p\",\"expectedVersion\":1,\"payload\":\"$ac\"}"
+ let .Ok(c)=parse_http("POST","/v1/assignments/$t/events",gg,rr,std.bytes.of_str(h2))else{assert false;return}
+ let .Some(j2)=json(m2)else{assert false;return}
+ let .Ok(d)=parse_mcp("secret.accept_task",j2)else{assert false;return}
+ assert same_effect(c,d)&&secret.gateway_authority.binding_fields(bound(c)).kind==2
+ assert parse_mcp("secret.submit_result",j2)is .Err(.Binding)
+}
+test "read and list routes bind exact task receipt cursor page, no mutation fields"{
+ let t=task();let gg=g();let rr=r();let rc=repeat("06",32)
+ let .Some(j)=json("{\"grant\":\"$gg\",\"request\":\"$rr\",\"cursor\":0,\"page\":64}")else{assert false;return}
+ let .Ok(a)=parse_http("GET","/v1/assignments?cursor=0&page=64",gg,rr,[])else{assert false;return}
+ let .Ok(b)=parse_mcp("secret.list_tasks",j)else{assert false;return};assert same_effect(a,b)
+ let .Ok(c)=parse_http("GET","/v1/agents?cursor=0&page=64",gg,rr,[])else{assert false;return}
+ let .Ok(d)=parse_mcp("secret.list_agents",j)else{assert false;return};assert same_effect(c,d)
+ let .Some(j2)=json("{\"grant\":\"$gg\",\"request\":\"$rr\",\"task\":\"$t\"}")else{assert false;return}
+ let .Ok(e)=parse_http("GET","/v1/assignments/$t",gg,rr,[])else{assert false;return}
+ let .Ok(f)=parse_mcp("secret.read_task",j2)else{assert false;return};assert same_effect(e,f)
+ let .Some(j3)=json("{\"grant\":\"$gg\",\"request\":\"$rr\",\"task\":\"$t\",\"receipt\":\"$rc\"}")else{assert false;return}
+ let .Ok(x)=parse_http("GET","/v1/receipts/$rc?task=$t",gg,rr,[])else{assert false;return}
+ let .Ok(y)=parse_mcp("secret.read_receipt",j3)else{assert false;return};assert same_effect(x,y)
+}
+test "strict no unauthorized route aliases or ambiguous resource/data"{
+ let gg=g();let rr=r();let t=task();let p=peer();let o=offer()
+ assert parse_http("GET","/v1/assignments?cursor=00&page=1",gg,rr,[])is .Err(.Malformed)
+ assert parse_http("GET","/v1/assignments?cursor=0&page=65",gg,rr,[])is .Err(.Binding)
+ assert parse_http("GET","/v1/assignments?cursor=18446744073709551616&page=1",gg,rr,[])is .Err(.Bounds)
+ assert parse_http("GET","/v1/assignments?page=1&cursor=0",gg,rr,[])is .Err(.Malformed)
+ assert parse_http("GET","/v1/assignments?cursor=0&page=1&task=$t",gg,rr,[])is .Err(.Malformed)
+ assert parse_http("GET","/v1/assignments/%32",gg,rr,[])is .Err(.Malformed)
+ assert parse_http("GET","/v1/assignments/$t",gg,rr,[1])is .Err(.Malformed)
+ assert parse_http("GET","/v1/challenge",gg,rr,[])is .Err(.Disabled)
+ assert parse_http("POST","/v1/connection-grants",gg,rr,std.bytes.of_str("{}"))is .Err(.Disabled)
+ let bad="{\"task\":\"$t\",\"peer\":\"$p\",\"payload\":\"$o\",\"workspace\":\"other\"}"
+ assert parse_http("POST","/v1/assignments",gg,rr,std.bytes.of_str(bad))is .Err(.Malformed)
+ let dup="{\"task\":\"$t\",\"task\":\"$p\",\"peer\":\"$p\",\"payload\":\"$o\"}"
+ assert parse_http("POST","/v1/assignments",gg,rr,std.bytes.of_str(dup))is .Err(.Malformed)
+ let .Some(j)=json("{\"grant\":\"$gg\",\"request\":\"$rr\",\"cursor\":0,\"page\":1,\"audience\":1}")else{assert false;return}
+ assert parse_mcp("secret.list_tasks",j)is .Err(.Malformed)&&parse_mcp("secret.challenge",j)is .Err(.Disabled)
+}
+priv fn header(uri:str,method:str,tail:str)->str{
+ let gg=g();let rr=r()
+ "$method $uri HTTP/1.1\r\nHost: 127.0.0.1:1234\r\nX-Secret-Grant: $gg\r\nX-Secret-Request: $rr\r\n$tail\r\n"
+}
+test "exact local HTTP header framing and body boundaries"{
+ let t=task()
+ let h=header("/v1/assignments/$t","GET","Connection: close\r\n")
+ let .Ok(a)=task_head(h,1234)else{assert false;return};assert http_length(a)==0&&http_call(a,[]).is_ok()&&http_call(a,[1])is .Err(.Malformed)
+ assert task_head(h,1235)is .Err(.Forbidden)
+ assert task_head(header("/v1/assignments/$t","GET","Host: 127.0.0.1:1234\r\n"),1234)is .Err(.Malformed)
+ assert task_head(header("/v1/assignments/$t","GET","Origin: http://evil.invalid:1234\r\n"),1234)is .Err(.Forbidden)
+ assert task_head(header("/v1/assignments/$t","GET","Transfer-Encoding: chunked\r\n"),1234)is .Err(.Forbidden)
+ assert task_head(header("/v1/assignments/$t","GET","Content-Length: \r\n"),1234)is .Err(.Malformed)
+ assert task_head(header("/v1/assignments/$t","GET","Cookie: foo\r\n"),1234)is .Err(.Forbidden)
+ let p=peer();let o=offer();let body="{\"task\":\"$t\",\"peer\":\"$p\",\"payload\":\"$o\"}"
+ let len=body.len()
+ let .Ok(b)=task_head(header("/v1/assignments","POST","Content-Type: application/json\r\nContent-Length: $len\r\n"),1234)else{assert false;return}
+ assert http_length(b)==len&&http_call(b,std.bytes.of_str(body)).is_ok()&&http_call(b,[])is .Err(.Malformed)
+ assert task_head(header("/v1/assignments","POST","Content-Type: application/json\r\nContent-Length: 99999\r\n"),1234)is .Err(.Bounds)
+}

@@ -1,0 +1,35 @@
+{
+  "actual_libsodium_signature_validation": true,
+  "actual_runtime_clock_validation": true,
+  "anchor_confirmed": false,
+  "assignment": "SECRET-IVY-004",
+  "authority_source_sha256": "ee5e08f67fe4d15de505a75b3701a52726495d21584be1755ecfd2e492cddd4a",
+  "check": true,
+  "durable_consumption_or_idempotency_implemented_here": false,
+  "host_vm_refusal": true,
+  "independent_kat_digests": 5,
+  "independent_random_synthetic_caller_keys": true,
+  "lint": 0,
+  "live_provider": false,
+  "main": "c912cdf5cba37bb68d40e61d6af612155df3f1f2",
+  "native_release": {
+    "passed": 7,
+    "total": 7
+  },
+  "privacy_refusals": 6,
+  "production_authenticated": false,
+  "proper_grant_truncations": 304,
+  "proper_request_truncations": 293,
+  "public_network": false,
+  "pure_vm": {
+    "passed": 1,
+    "total": 1
+  },
+  "registry_extension_sha256": "0023bd00a81a834547fa2f27bc9dfde7880fd3d9c7f0df9a4ad43e8bd00e3223",
+  "reviewed_pr3": "a72c243219fbddede6821f17906a72f6a857fb2d",
+  "router_integrated": false,
+  "signed_revoke_rotation_scope_controls": true,
+  "staged_source_sha256": "0e6c2ff81c715bb66ae93bfcee15aa792dac97c966fabd7865fa541b580b52fb",
+  "tests_sha256": "c52e2b62ba03b9bc3b2b79a3105a4ee86137a02f087e0fee80f77e056d80b71a",
+  "wallet_used": false
+}

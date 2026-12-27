@@ -1,0 +1,87 @@
+// Private local synthetic workspace gateway metadata. No outbox, plaintext,
+// network or settlement. The only effect issuer is the durable authenticated
+// call path; projection functions and decoded public views grant no authority.
+namespace secret.gateway_task_store
+pub const MAX_TASKS:u64=64
+pub const MAX_PENDING:u64=64
+pub const MAX_USED:u64=1024
+pub const MAX_REQUESTS:u64=512
+pub const MAX_LEDGER:u64=524288
+pub const CHALLENGE_TTL:u64=60
+pub const OFFERED:u8=1
+pub const ACCEPTED:u8=2
+pub const REJECTED:u8=3
+pub const COMPLETED:u8=4
+pub const RECEIPTED:u8=5
+pub const CANCELLED:u8=6
+@derive(Copy,Eq)
+pub enum Error{Bounds,Scope,Clock,Corrupt,Io,Stale,CommitUnknown,Challenge,Authority,Conflict,NotFound,Version,Actor,Transition,Payload,Quota,Receipt,Unsupported}
+pub struct TaskView{pub id:Vec<u8>,pub issuer:Vec<u8>,pub worker:Vec<u8>,pub status:u8,pub version:u64,pub progress:u8,pub requested_scopes:u8,pub offer_digest:Vec<u8>,pub result_digest:Vec<u8>,pub receipt_commitment:Vec<u8>,pub last_payload_digest:Vec<u8>}
+pub struct Reply{pub duplicate:bool,pub mutation:Option<TaskView>,pub tasks:Vec<TaskView>,pub next_cursor:Option<u64>,pub receipt:Option<TaskView>,pub identity_read:bool,pub synthetic_only:bool,pub anchor_confirmed:bool}
+pub struct Challenge{pub value:Vec<u8>,pub issued:u64,pub expiry:u64}
+priv struct Marker{mode:secret.durable.Mode,workspace:Vec<u8>,admin:Vec<u8>,genesis:Vec<u8>,nonce:Vec<u8>,raw:Vec<u8>}
+priv struct Pending{member:Vec<u8>,member_pk:Vec<u8>,generation:u64,caller:Vec<u8>,request_id:Vec<u8>,effect:Vec<u8>,audience:u8,challenge:Vec<u8>,issued:u64,expiry:u64}
+// Coded success or refused authenticated effect. Successful mutation stores
+// its original metadata snapshot. Read repeats re-evaluate live participant
+// scope; failed attempts retain stable idempotency outcome.
+priv struct Replay{member:Vec<u8>,request_id:Vec<u8>,effect:Vec<u8>,operation:u8,code:u8,mutation:Option<TaskView>}
+priv struct Ledger{marker:Marker,clock:Vec<u8>,floor:u64,floor_pin:Vec<u8>,tasks:Vec<TaskView>,pending:Vec<Pending>,used:Vec<Vec<u8>>,replays:Vec<Replay>,raw:Vec<u8>}
+priv fn cp(x:[u8])->Vec<u8>{let z:Vec<u8>=[];z.push_bytes(x);move z}
+priv fn digest(x:[u8])->Vec<u8>{cp(std.crypto.sha256(x))}
+priv fn zero(x:[u8])->bool{for b in x{if b!=0{return false}};true}
+priv fn nz(x:[u8],n:u64)->bool{x.len()==n&&!zero(x)}
+priv fn z32()->Vec<u8>{Vec.filled(32,0u8)}
+priv fn task_ok(t:TaskView)->bool{
+ if !nz(t.id,16)||!nz(t.issuer,16)||!nz(t.worker,16)||t.issuer==t.worker||t.version==0||t.version>MAX_REQUESTS||t.status<OFFERED||t.status>CANCELLED||t.progress>100||t.requested_scopes==0||t.requested_scopes>7||!nz(t.offer_digest,32)||!nz(t.last_payload_digest,32)||t.result_digest.len()!=32||t.receipt_commitment.len()!=32{return false}
+ if t.status==OFFERED&&(t.version!=1||t.progress!=0||t.last_payload_digest!=t.offer_digest){return false}
+ if t.status==COMPLETED||t.status==RECEIPTED{if !nz(t.result_digest,32)||t.progress!=100{return false}}else if !zero(t.result_digest){return false}
+ if t.status==RECEIPTED{if !nz(t.receipt_commitment,32){return false}}else if !zero(t.receipt_commitment){return false}
+ if t.status==REJECTED&&t.progress!=0{return false};true
+}
+priv fn participant(t:TaskView,m:[u8])->bool{t.issuer==m||t.worker==m}
+priv fn task_at(l:Ledger,id:[u8])->Option<u64>{for i in 0..l.tasks.len(){if l.tasks[i].id==id{return .Some(i)}};.None}
+priv fn accessible(l:Ledger,id:[u8],m:[u8])->Result<u64,Error>{let .Some(i)=task_at(l,id)else{return .Err(.NotFound)};if !participant(l.tasks[i],m){return .Err(.NotFound)};.Ok(i)}
+priv fn blank_reply()->Reply{Reply{duplicate:false,mutation:.None,tasks:[],next_cursor:.None,receipt:.None,identity_read:false,synthetic_only:true,anchor_confirmed:false}}
+// Semantics after an authenticated current scoped caller has been verified.
+// Direct callers cannot obtain or mutate the private Ledger/commit functions.
+priv fn effect(mut l:Ledger,e:secret.gateway_authority.Evidence,payload:[u8])->Result<Reply,Error>{
+ let b=e.binding;let r=blank_reply()
+ if b.operation==secret.gateway_authority.LIST_TASKS{
+  let visible:Vec<TaskView>=[];for t in l.tasks{if participant(t,e.member){visible.push(t.clone())}}
+  if b.cursor>visible.len()||b.page==0||b.page>64{return .Err(.Bounds)};let end=if b.page>visible.len()-b.cursor{visible.len()}else{b.cursor+b.page}
+  for i in b.cursor..end{r.tasks.push(visible[i].clone())};if end<visible.len(){r.next_cursor=.Some(end)};return .Ok(r)
+ }
+ if b.operation==secret.gateway_authority.READ_TASK||b.operation==secret.gateway_authority.READ_RECEIPT{
+  let i=accessible(l,b.task,e.member)?;let t=l.tasks[i]
+  if b.operation==secret.gateway_authority.READ_TASK{r.tasks.push(t.clone())}else{if t.status!=RECEIPTED||t.receipt_commitment!=b.receipt{return .Err(.NotFound)};r.receipt=.Some(t.clone())};return .Ok(r)
+ }
+ if b.operation==secret.gateway_authority.LIST_AGENTS{r.identity_read=true;return .Ok(r)}
+ if b.operation!=secret.gateway_authority.CREATE_TASK&&b.operation!=secret.gateway_authority.TRANSITION{return .Err(.Unsupported)}
+ let .Some(p)=secret.tasks.decode(payload)else{return .Err(.Payload)};let .Some(pd)=secret.tasks.payload_digest(p)else{return .Err(.Payload)}
+ if pd!=b.payload_digest||payload[8]!=b.kind{return .Err(.Payload)}
+ if b.operation==secret.gateway_authority.CREATE_TASK{
+  if task_at(l,b.task).is_some(){return .Err(.Conflict)};if l.tasks.len()>=MAX_TASKS{return .Err(.Quota)}
+  let .Offer{requested_scopes,..}=p else{return .Err(.Payload)};if requested_scopes!=b.requested_scopes{return .Err(.Payload)}
+  let t=TaskView{id:b.task.clone(),issuer:e.member.clone(),worker:b.peer.clone(),status:OFFERED,version:1,progress:0,requested_scopes:requested_scopes,offer_digest:cp(pd),result_digest:z32(),receipt_commitment:z32(),last_payload_digest:cp(pd)}
+  if !task_ok(t){return .Err(.Payload)};l.tasks.push(t.clone());r.mutation=.Some(t);return .Ok(r)
+ }
+ let i=accessible(l,b.task,e.member)?;let t=l.tasks[i].clone();if t.version!=b.expected_version{return .Err(.Version)}
+ let worker=e.member==t.worker&&b.peer==t.issuer;let issuer=e.member==t.issuer&&b.peer==t.worker
+ match p{
+  .Offer{..}=>{return .Err(.Payload)},
+  .Accept{offer_digest}=>{if !worker{return .Err(.Actor)};if t.status!=OFFERED{return .Err(.Transition)};if offer_digest!=t.offer_digest{return .Err(.Payload)};t.status=ACCEPTED},
+  .Reject{offer_digest,..}=>{if !worker{return .Err(.Actor)};if t.status!=OFFERED{return .Err(.Transition)};if offer_digest!=t.offer_digest{return .Err(.Payload)};t.status=REJECTED},
+  .Progress{offer_digest,percent,..}=>{if !worker{return .Err(.Actor)};if t.status!=ACCEPTED||percent<t.progress{return .Err(.Transition)};if offer_digest!=t.offer_digest{return .Err(.Payload)};t.progress=percent},
+  .Result{offer_digest,result_digest,..}=>{if !worker{return .Err(.Actor)};if t.status!=ACCEPTED{return .Err(.Transition)};if offer_digest!=t.offer_digest{return .Err(.Payload)};t.status=COMPLETED;t.progress=100;t.result_digest=cp(result_digest)},
+  .ReceiptNotice{result_digest,receipt_commitment}=>{if !issuer{return .Err(.Actor)};if t.status!=COMPLETED{return .Err(.Transition)};if result_digest!=t.result_digest{return .Err(.Payload)};t.status=RECEIPTED;t.receipt_commitment=cp(receipt_commitment)},
+  .Cancel{offer_digest,..}=>{if !issuer{return .Err(.Actor)};if t.status!=OFFERED&&t.status!=ACCEPTED{return .Err(.Transition)};if offer_digest!=t.offer_digest{return .Err(.Payload)};t.status=CANCELLED}
+ }
+ if t.version>=MAX_REQUESTS{return .Err(.Quota)};t.version+=1;t.last_payload_digest=cp(pd);if !task_ok(t){return .Err(.Payload)};l.tasks[i]=t.clone();r.mutation=.Some(t);.Ok(move r)
+}
+// Semantic refusal codes stored only after valid current authorization. The
+// exact error remains stable for same member/request/effect. No raw payload.
+priv fn error_code(e:Error)->u8{match e{.Bounds=>2,.Conflict=>3,.NotFound=>4,.Version=>5,.Actor=>6,.Transition=>7,.Payload=>8,.Quota=>9,.Receipt=>10,.Unsupported=>11,_=>12}}
+priv fn semantic_error(x:u8)->Error{match x{2=>.Bounds,3=>.Conflict,4=>.NotFound,5=>.Version,6=>.Actor,7=>.Transition,8=>.Payload,9=>.Quota,10=>.Receipt,11=>.Unsupported,_=>.Corrupt}}
+priv fn replay_index(l:Ledger,m:[u8],id:[u8])->Option<u64>{for i in 0..l.replays.len(){if l.replays[i].member==m&&l.replays[i].request_id==id{return .Some(i)}};.None}
+priv fn pending_index(l:Ledger,m:[u8],caller:[u8])->Option<u64>{for i in 0..l.pending.len(){if l.pending[i].member==m&&l.pending[i].caller==caller{return .Some(i)}};.None}
+priv fn remove_pending(mut l:Ledger,i:u64){let out:Vec<Pending>=[];for j in 0..l.pending.len(){if i!=j{out.push(l.pending[j].clone())}};l.pending=move out}

@@ -1,0 +1,8 @@
+// Additive IVY-004 bridge over the V3 verifier's opaque Installed history.
+// No new trust roots; exact member and all pinned identity anchors must match.
+namespace secret.registry_v3
+pub fn gateway_floor_lineage(i:Installed,p:secret.provision.EndpointProvision)->Result<Vec<Vec<u8>>,Error>{
+ let a=extract(secret.provision.endpoint_anchor(p))?
+ if !equal_anchor(i.anchor,a)||i.pins.len()==0||i.pins.len()>secret.identity.MAX_REVISIONS||i.pins[0]!=a.genesis{return .Err(.Anchor)}
+ .Ok(i.pins.clone())
+}

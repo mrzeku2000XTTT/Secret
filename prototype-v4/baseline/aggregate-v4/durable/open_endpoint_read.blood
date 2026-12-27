@@ -1,0 +1,10 @@
+namespace secret.durable
+// Second bounded read-only slot. Mode 4 is unavailable in the original V3
+// ABI: it must be linked with the tested V4-only two-slot dispatcher.
+pub fn open_endpoint_read(root:str)->Result<Session,Error> needs{Posix}{do_open(root,4)}
+// Dedicated recovery operation: caller first verifies a conventional gateway
+// task-ledger image in Blood; native code CAS-compares its entire preimage.
+pub fn discard_verified_candidate(s:Session,pending:[u8])->Result<(),Error> needs{Posix}{
+ let k=Posix.replace_file(s.token,b"@pending-ledger",pending,[],1)
+ if k!=0{return .Err(err(k))};.Ok(())
+}

@@ -1,0 +1,56 @@
+namespace secret.gateway_task_store
+priv fn put(mut b:Vec<u8>,n:u64,k:u64){for i in 0..k{b.push(((n>>(i*8))&255).to_u8())}}
+priv fn num(b:[u8],p:u64,k:u64)->u64{let n:u64=0;for i in 0..k{n|=b[p+i].to_u64()<<(i*8)};n}
+priv fn mode_byte(m:secret.durable.Mode)->u8{if m is .Lab{1}else{2}}
+priv fn mode_from(b:u8)->Option<secret.durable.Mode>{if b==1{return .Some(.Lab)};if b==2{return .Some(.Runtime)};.None}
+priv fn marker_bytes(mode:secret.durable.Mode,w:[u8],admin:[u8],genesis:[u8],nonce:[u8])->Option<Vec<u8>>{
+ if !nz(w,16)||!nz(admin,32)||!nz(genesis,32)||!nz(nonce,32){return .None};let b=cp(b"SECGMA04");b.push(mode_byte(mode));b.push_bytes([0u8;3]);b.push_bytes(w);b.push_bytes(admin);b.push_bytes(genesis);b.push_bytes(nonce);b.push_bytes(digest(b));.Some(move b)
+}
+priv fn marker_parse(raw:[u8])->Result<Marker,Error>{
+ if raw.len()!=156||raw[0..8]!=b"SECGMA04"||!zero(raw[9..12])||digest(raw[0..124])!=raw[124..156]{return .Err(.Corrupt)};let .Some(m)=mode_from(raw[8])else{return .Err(.Corrupt)}
+ let r=Marker{mode:m,workspace:cp(raw[12..28]),admin:cp(raw[28..60]),genesis:cp(raw[60..92]),nonce:cp(raw[92..124]),raw:cp(raw)}
+ if marker_bytes(m,r.workspace,r.admin,r.genesis,r.nonce)!=.Some(cp(raw)){return .Err(.Corrupt)};.Ok(move r)
+}
+priv fn anchor_ok(mode:secret.durable.Mode,b:[u8])->bool{if mode is .Lab{secret.clock.parse_lab_anchor(b).is_ok()}else{secret.clock.parse_runtime_anchor(b).is_ok()}}
+priv fn encode_task(mut b:Vec<u8>,t:TaskView){b.push_bytes(t.id);b.push_bytes(t.issuer);b.push_bytes(t.worker);b.push(t.status);b.push(t.progress);b.push(t.requested_scopes);b.push(0);put(mut b,t.version,8);b.push_bytes(t.offer_digest);b.push_bytes(t.result_digest);b.push_bytes(t.receipt_commitment);b.push_bytes(t.last_payload_digest)}
+priv fn decode_task(b:[u8])->Result<TaskView,Error>{
+ if b.len()!=188||b[51]!=0{return .Err(.Corrupt)};let t=TaskView{id:cp(b[0..16]),issuer:cp(b[16..32]),worker:cp(b[32..48]),status:b[48],progress:b[49],requested_scopes:b[50],version:num(b,52,8),offer_digest:cp(b[60..92]),result_digest:cp(b[92..124]),receipt_commitment:cp(b[124..156]),last_payload_digest:cp(b[156..188])};if !task_ok(t){return .Err(.Corrupt)};.Ok(t)
+}
+priv fn pending_ok(p:Pending)->bool{nz(p.member,16)&&nz(p.member_pk,32)&&p.generation>0&&p.generation<=64&&nz(p.caller,32)&&p.caller!=p.member_pk&&nz(p.request_id,16)&&nz(p.effect,32)&&(p.audience==1||p.audience==2)&&nz(p.challenge,32)&&p.issued>0&&p.expiry>p.issued&&p.expiry-p.issued==CHALLENGE_TTL&&p.expiry<secret.clock.MAX_SECONDS}
+priv fn encode_pending(mut b:Vec<u8>,p:Pending){b.push_bytes(p.member);b.push_bytes(p.member_pk);put(mut b,p.generation,8);b.push_bytes(p.caller);b.push_bytes(p.request_id);b.push_bytes(p.effect);b.push(p.audience);b.push_bytes(p.challenge);put(mut b,p.issued,8);put(mut b,p.expiry,8)}
+priv fn decode_pending(b:[u8])->Result<Pending,Error>{
+ if b.len()!=185{return .Err(.Corrupt)};let p=Pending{member:cp(b[0..16]),member_pk:cp(b[16..48]),generation:num(b,48,8),caller:cp(b[56..88]),request_id:cp(b[88..104]),effect:cp(b[104..136]),audience:b[136],challenge:cp(b[137..169]),issued:num(b,169,8),expiry:num(b,177,8)};if !pending_ok(p){return .Err(.Corrupt)};.Ok(p)
+}
+priv fn replay_ok(l:Ledger,r:Replay)->bool{
+ if r.delivery.len()!=0&&(r.delivery.len()!=440||r.code!=1||!nz(r.delivery[0..32],32)||r.delivery[32..40]!=b"SECFRE03"||!nz(r.delivery[256..272],16)||r.delivery[272..280]!=b"SECRCP01"){return false}
+ if !nz(r.member,16)||!nz(r.request_id,16)||!nz(r.effect,32)||r.operation==0||r.operation>6||r.code>12{return false}
+ if r.code==1{let .Some(t)=r.mutation else{return false};if (r.operation!=secret.gateway_authority.CREATE_TASK&&r.operation!=secret.gateway_authority.TRANSITION)||!task_ok(t)||!participant(t,r.member){return false};let .Some(i)=task_at(l,t.id)else{return false};let u=l.tasks[i];if t.version>u.version||t.issuer!=u.issuer||t.worker!=u.worker||t.offer_digest!=u.offer_digest{return false}}
+ else if r.mutation.is_some()||(r.code==0&&(r.operation==secret.gateway_authority.CREATE_TASK||r.operation==secret.gateway_authority.TRANSITION)){return false};true
+}
+priv fn ledger_bytes(l:Ledger)->Result<Vec<u8>,Error>{
+ if !anchor_ok(l.marker.mode,l.clock)||l.clock.len()>512||l.floor>64||l.floor_pin.len()!=32||(l.floor==0)!=zero(l.floor_pin)||l.tasks.len()>MAX_TASKS||l.pending.len()>MAX_PENDING||l.used.len()>MAX_USED||l.replays.len()>MAX_REQUESTS{return .Err(.Corrupt)}
+ let b=cp(b"SECGWL04");b.push(mode_byte(l.marker.mode));b.push_bytes([0u8;3]);b.push_bytes(digest(l.marker.raw));put(mut b,l.clock.len(),2);put(mut b,l.tasks.len(),2);put(mut b,l.pending.len(),2);put(mut b,l.used.len(),2);put(mut b,l.replays.len(),2);put(mut b,l.floor,8);b.push_bytes(l.floor_pin);b.push_bytes(l.clock)
+ for i in 0..l.tasks.len(){let t=l.tasks[i];if !task_ok(t){return .Err(.Corrupt)};for j in 0..i{if l.tasks[j].id==t.id{return .Err(.Corrupt)}};encode_task(mut b,t)}
+ for i in 0..l.pending.len(){let p=l.pending[i];if !pending_ok(p)||l.used.contains(p.challenge){return .Err(.Corrupt)};for j in 0..i{let q=l.pending[j];if (p.member==q.member&&p.caller==q.caller)||p.challenge==q.challenge{return .Err(.Corrupt)}};encode_pending(mut b,p)}
+ for i in 0..l.used.len(){let x=l.used[i];if !nz(x,32){return .Err(.Corrupt)};for j in 0..i{if x==l.used[j]{return .Err(.Corrupt)}};b.push_bytes(x)}
+ for i in 0..l.replays.len(){let r=l.replays[i];if !replay_ok(l,r){return .Err(.Corrupt)};for j in 0..i{let q=l.replays[j];if r.member==q.member&&r.request_id==q.request_id{return .Err(.Corrupt)}};b.push_bytes(r.member);b.push_bytes(r.request_id);b.push_bytes(r.effect);b.push(r.operation);b.push(r.code);b.push(if r.delivery.len()!=0{2u8}else if r.mutation.is_some(){1u8}else{0u8});if r.mutation is .Some(t){encode_task(mut b,t)};b.push_bytes(r.delivery)}
+ if b.len()>MAX_LEDGER-32{return .Err(.Quota)};b.push_bytes(digest(b));.Ok(move b)
+}
+priv fn ledger_parse(marker:Marker,raw:[u8])->Result<Ledger,Error>{
+ // magic8 mode/reserved4 marker32 lengths10 floor8 pin32 => header94
+ if raw.len()<126||raw.len()>MAX_LEDGER||raw[0..8]!=b"SECGWL04"||raw[8]!=mode_byte(marker.mode)||!zero(raw[9..12])||raw[12..44]!=digest(marker.raw)||digest(raw[0..raw.len()-32])!=raw[raw.len()-32..raw.len()]{return .Err(.Corrupt)}
+ let cn=num(raw,44,2);let tn=num(raw,46,2);let pn=num(raw,48,2);let un=num(raw,50,2);let rn=num(raw,52,2);let end=raw.len()-32
+ if cn==0||cn>512||tn>MAX_TASKS||pn>MAX_PENDING||un>MAX_USED||rn>MAX_REQUESTS||cn>end-94{return .Err(.Corrupt)}
+ let clock=cp(raw[94..94+cn]);let pos:u64=94+cn;let tasks:Vec<TaskView>=[];let pending:Vec<Pending>=[];let used:Vec<Vec<u8>>=[];let replays:Vec<Replay>=[]
+ for _ in 0..tn{if pos>end||end-pos<188{return .Err(.Corrupt)};tasks.push(decode_task(raw[pos..pos+188])?);pos+=188}
+ for _ in 0..pn{if pos>end||end-pos<185{return .Err(.Corrupt)};pending.push(decode_pending(raw[pos..pos+185])?);pos+=185}
+ for _ in 0..un{if pos>end||end-pos<32{return .Err(.Corrupt)};used.push(cp(raw[pos..pos+32]));pos+=32}
+ for _ in 0..rn{
+  if pos>end||end-pos<67||raw[pos+66]>2{return .Err(.Corrupt)};let member=cp(raw[pos..pos+16]);let request=cp(raw[pos+16..pos+32]);let effect=cp(raw[pos+32..pos+64]);let op=raw[pos+64];let code=raw[pos+65];let flag=raw[pos+66];let has=flag>0;pos+=67
+  let t:Option<TaskView>=.None;if has{if pos>end||end-pos<188{return .Err(.Corrupt)};t=.Some(decode_task(raw[pos..pos+188])?);pos+=188}
+  let extra:Vec<u8>=[];if flag==2{if pos>end||end-pos<440{return .Err(.Corrupt)};extra=cp(raw[pos..pos+440]);pos+=440}
+  replays.push(Replay{delivery:move extra,member:move member,request_id:move request,effect:move effect,operation:op,code:code,mutation:move t})
+ }
+ if pos!=end{return .Err(.Corrupt)};let l=Ledger{marker:marker.clone(),clock:move clock,floor:num(raw,54,8),floor_pin:cp(raw[62..94]),tasks:move tasks,pending:move pending,used:move used,replays:move replays,raw:cp(raw)}
+ if ledger_bytes(l)?!=raw{return .Err(.Corrupt)};.Ok(move l)
+}

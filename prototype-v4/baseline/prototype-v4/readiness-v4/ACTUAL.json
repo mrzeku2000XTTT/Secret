@@ -1,0 +1,55 @@
+{
+  "binaries": {
+    "gateway-http-final": "c5a52ddcdfa07980a61f66aecf68ca9d3a9b6fd508607220ece5e8b356f2cb09",
+    "gateway-mcp-final": "6e8f3976844ec58641d65391a9ca708f973bcd0311d3ab074e6d02ada1df0f65"
+  },
+  "checks": [
+    "http-still-exact-status",
+    "http-readiness-disabled-task-route-1",
+    "http-readiness-disabled-task-route-2",
+    "http-readiness-disabled-task-route-3",
+    "http-readiness-disabled-task-route-4",
+    "http-readiness-disabled-task-route-5",
+    "http-readiness-disabled-task-route-6",
+    "http-post-refusal-status-unmodified",
+    "http-no-inert-or-ui-mutation",
+    "mcp-default-legacy-init",
+    "mcp-legacy-only-public-status",
+    "mcp-legacy-disabled-task-create_task",
+    "mcp-legacy-disabled-task-transition_task",
+    "mcp-legacy-disabled-task-list_tasks",
+    "mcp-legacy-disabled-task-list_agents",
+    "mcp-legacy-disabled-task-read_receipt",
+    "mcp-legacy-disabled-task-challenge",
+    "mcp-legacy-status-unchanged",
+    "mcp-modern-only-public-status",
+    "mcp-modern-disabled-task-create_task",
+    "mcp-modern-disabled-task-transition_task",
+    "mcp-modern-disabled-task-list_tasks",
+    "mcp-modern-disabled-task-list_agents",
+    "mcp-modern-disabled-task-read_receipt",
+    "mcp-modern-disabled-task-challenge",
+    "mcp-modern-status-unchanged",
+    "mcp-default-exit-clean",
+    "mcp-no-inert-or-ui-mutation"
+  ],
+  "inertFixtureUnchanged": true,
+  "isolatedNetwork": "loopback-only new Linux namespace, no external interfaces/default routes",
+  "main": "c912cdf5cba37bb68d40e61d6af612155df3f1f2",
+  "mainUiUnchanged": true,
+  "originalChecks": 50,
+  "originalReceipts": [
+    "PASS 19 actual localhost HTTP checks (native Blood, no private service)",
+    "PASS 31 actual subprocess protocol checks (dual-era MCP; status only)"
+  ],
+  "scope": "unmodified upstream original readiness tests against final actual native binaries; supplemental readiness disabled routes and inert cwd + original UI physically unchanged; not gateway task-effect tests",
+  "supplementalChecks": 28,
+  "upstreamBlobs": {
+    "http/verify_http.py": "3d42b28b45349614089e98f74662e8242269b0da",
+    "mcp/verify_stdio.py": "5a7e8f614989fc86e0280efc795641303e541775",
+    "ui/app.js": "9b507e17901375e5c485ae1229e56d196f584400",
+    "ui/assets/secret-logo.png": "4d5954b35907396c2337d0226c504acee48a0296",
+    "ui/index.html": "23f3e56258963be7f3dbc27403db4483bbc4d796",
+    "ui/styles.css": "48c843041cf2b3eb58454fcd82b99e44302e74ea"
+  }
+}

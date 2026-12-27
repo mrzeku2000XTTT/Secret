@@ -1,0 +1,16 @@
+{
+  "scope": "synthetic, real loopback HTTP; post-commit byte-identical replay across cold service restart",
+  "exactBinaries": {
+    "http": "09258ee205086c4a9ae021963eb557eefac65d55f01873c84d5c08a462f02d10",
+    "mcp": "06d42c5763f7874cf4ff282be732b70fcd97aa75027db74efd70631a0863e6c8",
+    "control": "41dff5f5d4c95b7ef590d333bdedca96ae67741878f1de338a34523f6bb75002",
+    "sealer": "6d6e205794a4f26ab76126ff8b012251ebf46f5c1c4632a5e0e6aa9146c90bdb"
+  },
+  "checks": {
+    "revocation_identical_cold_http_retry_returned_same_signed_receipt_without_ledger_change": true,
+    "revocation_same_request_denied_no_files_changed": true,
+    "expiry_identical_cold_http_retry_returned_same_signed_receipt_without_ledger_change": true,
+    "expiry_same_request_denied_no_files_changed": true
+  },
+  "settlement": false
+}

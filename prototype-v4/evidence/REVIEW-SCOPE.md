@@ -1,0 +1,10 @@
+# SECRET-IVY-004: delivery evidence review
+
+The new native gateway retains existing V3 endpoint identity, signed membership and libsodium operations. A verified caller's scoped task and its original accepted-delivery acknowledgement are committed together. The acknowledgement identifies this local gateway transition; it is not confirmation that an independent recipient executed a downstream task, delivered a remote message, or settled a Kaspa transaction.
+
+* Two native Blood receipt tests verified the V3 signed message order, public-key verification, request/participant/task/ciphertext binding and required size.
+* Two independently provisioned synthetic roots exercised a completely fresh loopback HTTP process. The same signed request and encrypted body retrieved the same commitment, signature and mutation without changing the durable ledger. The same bytes were later refused after expiry and, separately, administrator-signed revocation, without changing any workspace or endpoint file. See `retry-scope-actual.json`.
+* An independent rerun of the separate pre-ack verifier reproduced its result JSON. The fault was process termination after committed native state and before any response bytes escaped; it was not simulated disk or host power loss. Exactly one accepted task and one signed receipt survived. The subsequent fresh cross-transport request was independently authorized; an HTTP authorization is not accepted as an MCP credential.
+* This release is limited to offline synthetic identities and isolated loopback HTTP/MCP. It does not establish live providers, production security, hostile disk rollback resistance or chain authority. Cached acknowledgement retrieval is not unlimited: authorization must still be fresh and current. Only an exact match with the saved delivery can take the read-only replay path.
+
+The older V4 beta is retained as historical evidence only: its plain local task codec, consumed exact-challenge refusal and incomplete ACK timing do not establish this result.

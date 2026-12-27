@@ -1,0 +1,51 @@
+{
+  "main": "c912cdf5cba37bb68d40e61d6af612155df3f1f2",
+  "original": {
+    "http-package.blood.reference": {
+      "blob": "6220162b1cb5085a94ce8cc8d62d215ed998fbb0",
+      "sha256": "ed6c4397147ad904f16861e5a629b314f04b3622d81a132f4ad5bb31fdb5bd50"
+    },
+    "http-tests.blood.reference": {
+      "blob": "1b9b021d86d8706f755abe35c2961acb51a304fd",
+      "sha256": "6573fba8c1ae54884bc0026c15fba2e2acead032f0ad7eb14ff9bbd95620c1e8"
+    },
+    "http.blood.reference": {
+      "blob": "2f3c77825963a9d70c2d86faa6f1797af9ee3d3e",
+      "sha256": "6ce282a048f85bef2b4ef3a56ba39684cc992d961b286de8f02dae80497c41f8"
+    },
+    "mcp-package.blood.reference": {
+      "blob": "b68c44967c01a6f6c7771de56a44e2d42b96d28c",
+      "sha256": "2dd75513297be67217b0e03d5fad17e806b79a53c43723be2ab199ae5e2bfa42"
+    },
+    "mcp-tests.blood.reference": {
+      "blob": "a7a640b774d35f9bbe603b1624e7f78aadefcce7",
+      "sha256": "0db7e6f3c5ffc79d93acb01df715e4b062a8c965bfd48adecd78020fef81e172"
+    },
+    "mcp.blood.reference": {
+      "blob": "82585514735f146d1e35f7ec0a008ac78ee25740",
+      "sha256": "39e43613844bb44d719b50ace92af96f22dd41187e829e94519d1f499403343d"
+    },
+    "verify_http.py.reference": {
+      "blob": "3d42b28b45349614089e98f74662e8242269b0da",
+      "sha256": "ea26de06cf6fbde57cc5b1552ccb5bdf446328eb88931dd5430287332a6c5b22"
+    },
+    "verify_stdio.py.reference": {
+      "blob": "5a7e8f614989fc86e0280efc795641303e541775",
+      "sha256": "7a24af49908e01d3ebaaf3a43aab83420db38804c0813c78147830a18965849f"
+    }
+  },
+  "reviewedPr3": "a72c243219fbddede6821f17906a72f6a857fb2d",
+  "scope": "source-only staged existing transport router extension; no backend invoked, no caller authorization inferred from parse",
+  "transformed": {
+    "http/gateway_tests.blood": "a9ad29af9e1f30bce2b194767b5df129fa743e3b4a860cc73874ce12666b34b3",
+    "http/http.blood": "6d179af3d0bb6a2041372ce8af05b2f96947a371264fe67247a0d7d01cd1be48",
+    "http/package.blood": "97b8e0ac111093a555e76f888ca9fc12f6194194ae956494613ac04ecdab3b08",
+    "http/tests.blood": "6573fba8c1ae54884bc0026c15fba2e2acead032f0ad7eb14ff9bbd95620c1e8",
+    "http/verify_http.py": "ea26de06cf6fbde57cc5b1552ccb5bdf446328eb88931dd5430287332a6c5b22",
+    "mcp/gateway_tests.blood": "0dbe37c733cd596ead455eec1f6b1ed02d2f96db742e85df68550cb38281c920",
+    "mcp/mcp.blood": "f9dbb8b21d8129e312b4102b8567d8b9ee8d5f320af9b0eadd1a530ecc14f331",
+    "mcp/package.blood": "03d9c3acfd26f4a19d99b80c5ffea1fca8e11139bdf1dd4f56dd98ff5d0f97fa",
+    "mcp/tests.blood": "0db7e6f3c5ffc79d93acb01df715e4b062a8c965bfd48adecd78020fef81e172",
+    "mcp/verify_stdio.py": "7a24af49908e01d3ebaaf3a43aab83420db38804c0813c78147830a18965849f"
+  }
+}

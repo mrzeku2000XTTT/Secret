@@ -1,0 +1,15 @@
+namespace secret.gateway_backend
+priv fn test_rows()->Vec<u8>{let raw=copy_b(b"SGWMAP01");raw.push_bytes(Vec.filled(80,1u8));let paths:Vec<str>=["/tmp/secret-ivy004-a","/tmp/secret-ivy004-b","/tmp/secret-ivy004-c"];let n:u8=1;for p in paths{raw.push_bytes(Vec.filled(16,n));raw.push(p.len().to_u8());raw.push_bytes(std.bytes.of_str(p));n+=1};move raw}
+test "owner route manifest is exact, distinct and contains public values only"{
+ let root="/tmp/secret-ivy004-w";let raw=test_rows();let .Ok(m)=unpack(raw,root)else{assert false;return};assert m.rows.len()==3&&m.rows[2].path=="/tmp/secret-ivy004-c"
+ assert unpack(raw,"/tmp/secret-ivy004-b").is_err()
+ for j in 0..raw.len(){assert unpack(raw[0..j],root).is_err()}
+ raw.push(0);assert unpack(raw,root).is_err()
+}
+test "workspace path boundary and allowed ASCII serialization"{
+ assert valid_root("/tmp/secret-ivy004-A_0-test")&&!valid_root("/tmp/secret-ivy003-A_0-test")&&!valid_root("/tmp/secret-ivy004-")&&!valid_root("/tmp/secret-ivy004-a/../b")&&!valid_root("/tmp/secret-ivy004-/foo")&&!valid_root("/tmp/secret-ivy004-a.b")
+ assert hx([0u8,127u8,255u8])=="007fff"&&page_num(.None)=="null"&&page_num(.Some(3))=="3"
+}
+test "map cannot substitute a second location for an existing member"{
+ let raw=test_rows();let offset:u64=88+17+"/tmp/secret-ivy004-a".len();for j in 0..16{raw[offset+j]=1};assert unpack(raw,"/tmp/secret-ivy004-w").is_err()
+}

@@ -1,0 +1,14 @@
+{
+  "audienceExcludedFromLogicalEffect": true,
+  "audienceIncludedInSignedRequest": true,
+  "effectDigest": "0bc04ad26d0efeb206f5ada9fecb73b9730c4dcebbb130eac2a1124f61d9c6cf",
+  "fixtureKeysExported": false,
+  "grantBytes": 304,
+  "independentNegativeSignatures": 5,
+  "katSHA256": "8065a51bf5b61bab76be6e3f708a1f39677a412910d5cc900158496d6c2bba64",
+  "payloadDigest": "12bb68815d334c3c3f9364e8988e27aedd86d5de4ceb85f7a8b1b68cae858f35",
+  "productionAuthenticated": false,
+  "requestBytes": 293,
+  "result": "PASS",
+  "scope": "Independent source canonical KAT and Python synthetic signature reference only; no actual combined native gateway tested"
+}

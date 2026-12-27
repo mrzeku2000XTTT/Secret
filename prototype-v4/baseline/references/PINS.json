@@ -1,0 +1,21 @@
+{
+  "aggregate_manifest_sha256": "d6d1023ea81a0b458d48c9bfbe5a20edee7cd285b72f255102867408b5187943",
+  "exact_source_files": 77,
+  "main": "c912cdf5cba37bb68d40e61d6af612155df3f1f2",
+  "prior_fixture_v3_posix_sha256": "4b95f78cb7f6bc74665accf91cd7f9e4a1fd6f5c3b35717e00dd07ce1349c6ba",
+  "recorded_executable_sha256": {
+    "endpoint-v4-fixture-native": "86e24ca2dcb55485bb5f3480cee07b7d42992e91d7260d1a22abdb942fa02eae",
+    "gateway-control-final": "76f86a7c3840b98a203462f01bc45aa0f938c00f418b472b235b5173d88a5e8a",
+    "gateway-http-final": "c5a52ddcdfa07980a61f66aecf68ca9d3a9b6fd508607220ece5e8b356f2cb09",
+    "gateway-mcp-final": "6e8f3976844ec58641d65391a9ca708f973bcd0311d3ab074e6d02ada1df0f65"
+  },
+  "reviewed_pr3": "a72c243219fbddede6821f17906a72f6a857fb2d",
+  "runtime_assets": {
+    "ui/app.js": "b9f7f2411b3a756b49b6ebf240cf3328e52ff0403d12ba72de5a101af4d4cdff",
+    "ui/assets/secret-logo.png": "b17dd905477f08c9fadc8c70828ea24c7da580fc9ec6c9c92cb847f1c3708140",
+    "ui/index.html": "6bfb205fe37cf999996e83e234eeac716f2835e7ab4350e7667833e597bbafb6",
+    "ui/styles.css": "d01a7946559476ed28d59f4a9ec2145497e9bf7aea56a53f84cd5dfb452f0876"
+  },
+  "scope": "source-only synthetic local reviewer package; no providers, keys, binaries, state roots or static UI included",
+  "scoped_fixture_v3_posix_sha256": "87300b5dd933d475669e4b9d4c61cb72460d06f69f7424b8143b11344835bcda"
+}

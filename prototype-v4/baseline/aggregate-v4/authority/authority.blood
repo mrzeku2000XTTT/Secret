@@ -1,0 +1,188 @@
+// SECRET-IVY-004: scoped local caller authorization. The only signing authority
+// is the separately provisioned owner/admin and independently enrolled caller
+// key. Neither grant nor signed request gives network/payment/admin authority.
+namespace secret.gateway_authority
+pub const HTTP:u8=1
+pub const MCP:u8=2
+pub const TASKS_READ:u8=1
+pub const TASKS_CREATE:u8=2
+pub const TASKS_TRANSITION:u8=4
+pub const IDENTITY_READ:u8=8
+pub const RECEIPTS_READ:u8=16
+pub const LIST_TASKS:u8=1
+pub const READ_TASK:u8=2
+pub const CREATE_TASK:u8=3
+pub const TRANSITION:u8=4
+pub const LIST_AGENTS:u8=5
+pub const READ_RECEIPT:u8=6
+pub const MAX_GRANT_TTL:u64=3600
+pub const MAX_REQUEST_TTL:u64=60
+@derive(Copy,Eq)
+pub enum Error{Bounds,Encoding,Anchor,Registry,GrantSignature,CallerSignature,Permission,Scope,Resource,Payload,Binding,Challenge,Clock,Peer,Replay}
+pub struct Grant {
+ pub workspace:Vec<u8>,pub member:Vec<u8>,pub member_pk:Vec<u8>,pub member_gen:u64,
+ pub genesis:Vec<u8>,pub registry_pin:Vec<u8>,pub revision:u64,pub caller_pk:Vec<u8>,pub grant_id:Vec<u8>,
+ pub permissions:u8,pub audiences:u8,pub event_mask:u8,pub offer_scope:u8,pub workspace_wide:bool,pub task:Vec<u8>,
+ pub issued:u64,pub expiry:u64
+}
+// This value is formed from the parsed route/tool and canonical payload.
+pub struct Binding{
+ pub audience:u8,pub operation:u8,pub task:Vec<u8>,pub peer:Vec<u8>,pub receipt:Vec<u8>,
+ pub cursor:u64,pub page:u64,pub expected_version:u64,pub kind:u8,pub requested_scopes:u8,pub payload_digest:Vec<u8>
+}
+pub struct BoundCall{priv b:Binding}
+pub fn binding_fields(c:BoundCall)->Binding{c.b.clone()}
+pub struct Request{
+ pub grant_pin:Vec<u8>,pub request_id:Vec<u8>,pub binding:Binding,pub challenge:Vec<u8>,
+ pub issued:u64,pub expiry:u64
+}
+pub struct Evidence{
+ pub workspace:Vec<u8>,pub member:Vec<u8>,pub member_pk:Vec<u8>,pub generation:u64,pub caller_pk:Vec<u8>,pub grant_id:Vec<u8>,
+ pub registry_revision:u64,pub registry_pin:Vec<u8>,pub freshness_pin:Vec<u8>,pub grant_pin:Vec<u8>,pub request_pin:Vec<u8>,
+ pub request_id:Vec<u8>,pub effect_digest:Vec<u8>,pub challenge:Vec<u8>,
+ pub binding:Binding,pub at:u64,pub expiry:u64,pub runtime:bool
+}
+pub struct CallerAuthorization{priv e:Evidence}
+priv fn cp(x:[u8])->Vec<u8>{let v:Vec<u8>=[];v.push_bytes(x);move v}
+priv fn digest(x:[u8])->Vec<u8>{cp(std.crypto.sha256(x))}
+priv fn zero(x:[u8])->bool{for b in x{if b!=0{return false}};true}
+priv fn nz(x:[u8],n:u64)->bool{x.len()==n&&!zero(x)}
+priv fn blank(x:[u8],n:u64)->bool{x.len()==n&&zero(x)}
+priv fn put(mut b:Vec<u8>,n:u64){for j in 0..8{b.push(((n>>(j*8))&255).to_u8())}}
+priv fn get(x:[u8],i:u64)->u64{let n:u64=0;for j in 0..8{n|=x[i+j].to_u64()<<(j*8)};n}
+priv fn commit(tag:[u8],body:[u8])->Vec<u8>{let b=cp(tag);put(mut b,body.len());b.push_bytes(body);digest(b)}
+priv fn ttl(issued:u64,expiry:u64,cap:u64)->bool{issued>0&&expiry>issued&&expiry-issued<=cap}
+priv fn grant_body(g:Grant)->Result<Vec<u8>,Error>{
+ if !nz(g.workspace,16)||!nz(g.member,16)||!nz(g.member_pk,32)||g.member_gen==0||g.member_gen>64||
+    !nz(g.genesis,32)||!nz(g.registry_pin,32)||g.revision==0||g.revision>64||
+    !nz(g.caller_pk,32)||g.caller_pk==g.member_pk||!nz(g.grant_id,16)||
+    g.permissions==0||(g.permissions&31)!=g.permissions||g.audiences==0||(g.audiences&3)!=g.audiences||
+    (g.event_mask&126)!=g.event_mask||g.offer_scope>7||!ttl(g.issued,g.expiry,MAX_GRANT_TTL){return .Err(.Bounds)}
+ if ((g.permissions&TASKS_CREATE)!=0)!=(g.offer_scope!=0)||((g.permissions&TASKS_TRANSITION)!=0)!=(g.event_mask!=0){return .Err(.Permission)}
+ if g.workspace_wide{if !blank(g.task,16){return .Err(.Scope)}}else{if !nz(g.task,16)||(g.permissions&IDENTITY_READ)!=0{return .Err(.Scope)}}
+ let b=cp(b"SECGRV04");b.push_bytes(g.workspace);b.push_bytes(g.member);b.push_bytes(g.member_pk);put(mut b,g.member_gen)
+ b.push_bytes(g.genesis);b.push_bytes(g.registry_pin);put(mut b,g.revision);b.push_bytes(g.caller_pk);b.push_bytes(g.grant_id)
+ b.push(g.permissions);b.push(g.audiences);b.push(g.event_mask);b.push(g.offer_scope);b.push(if g.workspace_wide{1u8}else{0u8});b.push_bytes([0u8;3]);b.push_bytes(g.task);put(mut b,g.issued);put(mut b,g.expiry)
+ .Ok(move b)
+}
+pub fn grant_commitment(g:Grant)->Result<Vec<u8>,Error>{let b=grant_body(g)?;.Ok(commit(b"SECRET-IVY004-CALLER-GRANT-V1",b))}
+pub fn encode_grant(g:Grant,sig:[u8])->Result<Vec<u8>,Error>{
+ if sig.len()!=64{return .Err(.Bounds)};let b=grant_body(g)?;b.push_bytes(sig);.Ok(move b)
+}
+pub fn decode_grant(raw:[u8])->Result<(Grant,Vec<u8>),Error>{
+ if raw.len()!=304||raw[0..8]!=b"SECGRV04"||raw[204]>1||!blank(raw[205..208],3){return .Err(.Encoding)}
+ let g=Grant{workspace:cp(raw[8..24]),member:cp(raw[24..40]),member_pk:cp(raw[40..72]),member_gen:get(raw,72),genesis:cp(raw[80..112]),registry_pin:cp(raw[112..144]),revision:get(raw,144),
+ caller_pk:cp(raw[152..184]),grant_id:cp(raw[184..200]),permissions:raw[200],audiences:raw[201],event_mask:raw[202],offer_scope:raw[203],workspace_wide:raw[204]==1,task:cp(raw[208..224]),issued:get(raw,224),expiry:get(raw,232)}
+ let sig=cp(raw[240..304]);let b=encode_grant(g,sig)?;if b!=raw{return .Err(.Encoding)};.Ok((move g,move sig))
+}
+priv fn validate_binding(b:Binding)->Result<(),Error>{
+ if (b.audience!=HTTP&&b.audience!=MCP)||b.task.len()!=16||b.peer.len()!=16||b.receipt.len()!=32||b.payload_digest.len()!=32||b.requested_scopes>7{return .Err(.Bounds)}
+ if b.operation==LIST_TASKS||b.operation==LIST_AGENTS{
+  if !blank(b.task,16)||!blank(b.peer,16)||!blank(b.receipt,32)||b.page==0||b.page>64||b.expected_version!=0||b.kind!=0||b.requested_scopes!=0||!blank(b.payload_digest,32){return .Err(.Resource)}
+ }else if b.operation==READ_TASK||b.operation==READ_RECEIPT{
+  if !nz(b.task,16)||!blank(b.peer,16)||b.cursor!=0||b.page!=0||b.expected_version!=0||b.kind!=0||b.requested_scopes!=0||!blank(b.payload_digest,32){return .Err(.Resource)}
+  if b.operation==READ_TASK&&!blank(b.receipt,32)||b.operation==READ_RECEIPT&&!nz(b.receipt,32){return .Err(.Resource)}
+ }else if b.operation==CREATE_TASK||b.operation==TRANSITION{
+  if !nz(b.task,16)||!nz(b.peer,16)||!blank(b.receipt,32)||b.page!=0||b.cursor!=0||!nz(b.payload_digest,32){return .Err(.Resource)}
+  if b.operation==CREATE_TASK{if b.kind!=1||b.requested_scopes==0||b.expected_version!=0{return .Err(.Payload)}}
+  else{if b.kind<2||b.kind>7||b.requested_scopes!=0||b.expected_version==0{return .Err(.Payload)}}
+ }else{return .Err(.Resource)}
+ .Ok(())
+}
+// Both transports call this same canonical binding from parsed request data.
+// Typed payload decoding/encoding is the existing service/tasks implementation.
+pub fn bind_call(audience:u8,operation:u8,task:[u8],peer:[u8],receipt:[u8],cursor:u64,page:u64,expected_version:u64,payload:[u8])->Result<BoundCall,Error>{
+ let kind:u8=0;let requested:u8=0;let pd:Vec<u8>=Vec.filled(32,0u8)
+ if operation==CREATE_TASK||operation==TRANSITION{
+  let .Some(p)=secret.tasks.decode(payload)else{return .Err(.Payload)}
+  let .Some(h)=secret.tasks.payload_digest(p)else{return .Err(.Payload)}
+  kind=payload[8];pd=cp(h)
+  if p is .Offer{requested_scopes,..}{requested=requested_scopes}
+ }else if payload.len()!=0{return .Err(.Payload)}
+ let b=Binding{audience:audience,operation:operation,task:cp(task),peer:cp(peer),receipt:cp(receipt),cursor:cursor,page:page,expected_version:expected_version,kind:kind,requested_scopes:requested,payload_digest:move pd}
+ validate_binding(b)?;.Ok(BoundCall{b:move b})
+}
+priv fn binding_body(b:Binding,include_audience:bool)->Result<Vec<u8>,Error>{
+ validate_binding(b)?;let out:Vec<u8>=[]
+ if include_audience{out.push(b.audience)}
+ out.push(b.operation);out.push(b.kind);out.push(b.requested_scopes);out.push(0);out.push_bytes(b.task);out.push_bytes(b.peer);out.push_bytes(b.receipt)
+ put(mut out,b.cursor);put(mut out,b.page);put(mut out,b.expected_version);out.push_bytes(b.payload_digest);.Ok(move out)
+}
+pub fn effect_digest(b:Binding)->Result<Vec<u8>,Error>{let raw=binding_body(b,false)?;.Ok(commit(b"SECRET-IVY004-LOGICAL-EFFECT-V1",raw))}
+priv fn request_body(r:Request)->Result<Vec<u8>,Error>{
+ if !nz(r.grant_pin,32)||!nz(r.request_id,16)||!nz(r.challenge,32)||!ttl(r.issued,r.expiry,MAX_REQUEST_TTL){return .Err(.Bounds)}
+ let raw=binding_body(r.binding,true)?;let out=cp(b"SECRQV04");out.push_bytes(r.grant_pin);out.push_bytes(r.request_id);out.push_bytes(raw);out.push_bytes(r.challenge);put(mut out,r.issued);put(mut out,r.expiry);.Ok(move out)
+}
+pub fn request_commitment(r:Request)->Result<Vec<u8>,Error>{let raw=request_body(r)?;.Ok(commit(b"SECRET-IVY004-CALLER-REQUEST-V1",raw))}
+pub fn encode_request(r:Request,sig:[u8])->Result<Vec<u8>,Error>{if sig.len()!=64{return .Err(.Bounds)};let b=request_body(r)?;b.push_bytes(sig);.Ok(move b)}
+pub fn decode_request(raw:[u8])->Result<(Request,Vec<u8>),Error>{
+ if raw.len()!=293||raw[0..8]!=b"SECRQV04"||raw[60]!=0{return .Err(.Encoding)}
+ let b=Binding{audience:raw[56],operation:raw[57],kind:raw[58],requested_scopes:raw[59],task:cp(raw[61..77]),peer:cp(raw[77..93]),receipt:cp(raw[93..125]),cursor:get(raw,125),page:get(raw,133),expected_version:get(raw,141),payload_digest:cp(raw[149..181])}
+ let r=Request{grant_pin:cp(raw[8..40]),request_id:cp(raw[40..56]),binding:move b,challenge:cp(raw[181..213]),issued:get(raw,213),expiry:get(raw,221)}
+ let sig=cp(raw[229..293]);let expected=encode_request(r,sig)?;if expected!=raw{return .Err(.Encoding)};.Ok((move r,move sig))
+}
+priv fn permission(b:Binding)->u8{if b.operation==LIST_TASKS||b.operation==READ_TASK{TASKS_READ}else if b.operation==CREATE_TASK{TASKS_CREATE}else if b.operation==TRANSITION{TASKS_TRANSITION}else if b.operation==LIST_AGENTS{IDENTITY_READ}else if b.operation==READ_RECEIPT{RECEIPTS_READ}else{0}}
+priv fn role_for(kind:u8)->u8{if kind==1||kind==6||kind==7{secret.identity.OFFER}else if kind>=2&&kind<=5{secret.identity.WORK}else{0}}
+priv fn allows(i:secret.registry_v3.Installed,p:secret.provision.EndpointProvision,v:secret.registry_v3.GatewayCurrentView,g:Grant,b:Binding)->Result<(),Error>{
+ let needed=permission(b);if needed==0||(g.permissions&needed)!=needed||(g.audiences&b.audience)!=b.audience{return .Err(.Permission)}
+ if !g.workspace_wide&&(b.task!=g.task||b.operation==LIST_TASKS||b.operation==LIST_AGENTS){return .Err(.Scope)}
+ if b.operation==CREATE_TASK||b.operation==TRANSITION{
+  let role=role_for(b.kind);if role==0||(v.member_scopes&role)!=role{return .Err(.Permission)}
+  if b.operation==CREATE_TASK{if (b.requested_scopes&g.offer_scope)!=b.requested_scopes{return .Err(.Scope)}}
+  else{let bit:u8=(1u8<<(b.kind-1));if (g.event_mask&bit)!=bit{return .Err(.Scope)}}
+  if b.peer==v.member{return .Err(.Peer)}
+  let .Some(remote)=secret.registry_v3.member(i,b.peer)else{return .Err(.Peer)}
+  let remote_role=if role==secret.identity.OFFER{secret.identity.WORK}else{secret.identity.OFFER}
+  if remote.revoked||(remote.scopes&remote_role)!=remote_role{return .Err(.Peer)}
+  let .Some(pair)=secret.registry_v3.pair(i,v.member,b.peer)else{return .Err(.Peer)}
+  if !secret.provision.pair_matches_keys(p,v.workspace,v.member,b.peer,v.member_pk,remote.public_key,pair.sender_generation,pair.recipient_generation,pair.key_digest){return .Err(.Peer)}
+ }
+ .Ok(())
+}
+// Only the typed public entrypoints below obtain GatewayCurrentView from the
+// validated installed V3 Current and checked time. Private helper accepts
+// its public inspection struct but callers cannot reach or manufacture auth.
+priv fn verify(i:secret.registry_v3.Installed,p:secret.provision.EndpointProvision,v:secret.registry_v3.GatewayCurrentView,grant_wire:[u8],request_wire:[u8],actual:BoundCall,pending:[u8])->Result<CallerAuthorization,Error> needs{secret.crypto.Sodium}{
+ let (g,gs)=decode_grant(grant_wire)?;let gp=grant_commitment(g)?
+ if g.workspace!=v.workspace||g.member!=v.member||g.member_pk!=v.member_pk||g.member_gen!=v.member_generation||
+    g.genesis!=v.genesis||g.registry_pin!=v.pin||g.revision!=v.revision{return .Err(.Anchor)}
+ if g.caller_pk==v.admin{return .Err(.Permission)}
+ let all=secret.identity.latest(secret.registry_v3.registry(i))
+ for member in all.members{if member.public_key==g.caller_pk{return .Err(.Permission)}}
+ if g.issued>v.at||g.expiry<=v.at{return .Err(.Clock)}
+ if !secret.crypto.verify_receipt(v.admin,gp,gs){return .Err(.GrantSignature)}
+ let (r,rs)=decode_request(request_wire)?;let rp=request_commitment(r)?
+ if r.grant_pin!=gp{return .Err(.Binding)}
+ if !nz(pending,32)||v.challenge!=pending||r.challenge!=pending{return .Err(.Challenge)}
+ if r.issued<v.issued||r.issued<g.issued||r.issued>v.at||r.expiry<=v.at||r.expiry>g.expiry||r.expiry>v.expiry{return .Err(.Clock)}
+ let expected=binding_body(actual.b,true)?;let signed=binding_body(r.binding,true)?
+ if expected!=signed{return .Err(.Binding)}
+ if !secret.crypto.verify_receipt(g.caller_pk,rp,rs){return .Err(.CallerSignature)}
+ allows(i,p,v,g,actual.b)?
+ let ed=effect_digest(actual.b)?
+ .Ok(CallerAuthorization{e:Evidence{workspace:v.workspace.clone(),member:v.member.clone(),member_pk:v.member_pk.clone(),generation:v.member_generation,caller_pk:g.caller_pk.clone(),grant_id:g.grant_id.clone(),
+ registry_revision:v.revision,registry_pin:v.pin.clone(),freshness_pin:v.freshness_pin.clone(),grant_pin:move gp,request_pin:move rp,request_id:r.request_id.clone(),effect_digest:move ed,challenge:r.challenge.clone(),binding:actual.b.clone(),at:v.at,expiry:r.expiry,runtime:v.runtime}})
+}
+pub fn authorization_lab(i:secret.registry_v3.Installed,c:secret.registry_v3.Current,p:secret.provision.EndpointProvision,grant_wire:[u8],request_wire:[u8],actual:BoundCall,pending:[u8],tick:secret.clock.LabTick)->Result<CallerAuthorization,Error> needs{secret.crypto.Sodium}{
+ let .Ok(v)=secret.registry_v3.gateway_current_lab(i,c,p,tick)else{return .Err(.Registry)}
+ verify(i,p,v,grant_wire,request_wire,actual,pending)
+}
+pub fn authorization_runtime(i:secret.registry_v3.Installed,c:secret.registry_v3.Current,p:secret.provision.EndpointProvision,grant_wire:[u8],request_wire:[u8],actual:BoundCall,pending:[u8],tick:secret.clock.RuntimeTick)->Result<CallerAuthorization,Error> needs{secret.crypto.Sodium}{
+ let .Ok(v)=secret.registry_v3.gateway_current_runtime(i,c,p,tick)else{return .Err(.Registry)}
+ verify(i,p,v,grant_wire,request_wire,actual,pending)
+}
+pub fn evidence(a:CallerAuthorization)->Evidence{a.e.clone()}
+// Exact equality rechecked by durable gateway before use, not a public
+// "authorization=true" input. Root lock and durable challenge consumption
+// remain mandatory; reuse against a fresh challenge fails.
+priv fn matches(a:CallerAuthorization,v:secret.registry_v3.GatewayCurrentView,b:BoundCall,pending:[u8])->bool{
+ let e=a.e;let .Ok(x)=binding_body(b.b,true)else{return false};let .Ok(y)=binding_body(e.binding,true)else{return false}
+ e.workspace==v.workspace&&e.member==v.member&&e.member_pk==v.member_pk&&e.generation==v.member_generation&&
+ e.registry_revision==v.revision&&e.registry_pin==v.pin&&e.freshness_pin==v.freshness_pin&&e.challenge==v.challenge&&e.challenge==pending&&e.at==v.at&&e.expiry>v.at&&e.runtime==v.runtime&&x==y
+}
+pub fn match_lab(i:secret.registry_v3.Installed,c:secret.registry_v3.Current,p:secret.provision.EndpointProvision,a:CallerAuthorization,b:BoundCall,pending:[u8],tick:secret.clock.LabTick)->bool{
+ let .Ok(v)=secret.registry_v3.gateway_current_lab(i,c,p,tick)else{return false};matches(a,v,b,pending)
+}
+pub fn match_runtime(i:secret.registry_v3.Installed,c:secret.registry_v3.Current,p:secret.provision.EndpointProvision,a:CallerAuthorization,b:BoundCall,pending:[u8],tick:secret.clock.RuntimeTick)->bool{
+ let .Ok(v)=secret.registry_v3.gateway_current_runtime(i,c,p,tick)else{return false};matches(a,v,b,pending)
+}

@@ -1,0 +1,213 @@
+namespace secret.gateway_authority
+priv fn rid(n:u8)->Vec<u8>{Vec.filled(16,n)}
+priv fn v32(n:u8)->Vec<u8>{Vec.filled(32,n)}
+priv fn hx(x:[u8])->Vec<u8>{let v:Vec<u8>=[];for i in 0..x.len()/2{let a=x[i*2];let b=x[i*2+1];v.push((if a>=97{a-87}else{a-48})*16+(if b>=97{b-87}else{b-48}))};move v}
+priv struct Fixture{admin:secret.provision.AdminProvision,s:secret.provision.EndpointProvision,r:secret.provision.EndpointProvision,first:secret.registry_v3.SignedSnapshot,raw:Vec<u8>,pin:Vec<u8>,client:secret.crypto.Identity}
+priv fn mgrant(id:[u8],pk:[u8],g:u64,scope:u8)->secret.identity.MemberGrant{secret.identity.MemberGrant{id:cp(id),public_key:cp(pk),generation:g,scopes:scope,revoked:false}}
+priv fn pgrant(q:secret.provision.PairSecret)->secret.identity.PairGrant{let b=secret.provision.pair_binding(q);secret.identity.PairGrant{sender:b.sender.clone(),recipient:b.recipient.clone(),sender_generation:b.sender_generation,recipient_generation:b.recipient_generation,key_digest:b.key_digest.clone()}}
+priv fn sigsnap(a:secret.provision.AdminProvision,d:secret.identity.Draft)->Option<secret.registry_v3.SignedSnapshot> needs{secret.crypto.Sodium}{
+ let .Ok(c)=secret.identity.commitment(d)else{return .None};let .Ok(s)=secret.provision.sign_admin(a,d.workspace,c)else{return .None}
+ .Some(secret.registry_v3.SignedSnapshot{draft:d.clone(),signature:move s})
+}
+priv fn random_client()->Option<secret.crypto.Identity> needs{secret.crypto.Sodium}{
+ let .Ok(seed)=secret.crypto.random_bytes32()else{return .None};let .Ok(i)=secret.crypto.fixture_identity(seed)else{return .None};.Some(move i)
+}
+priv fn setup(w:[u8])->Option<Fixture> needs{secret.crypto.Sodium}{
+ let .Ok(admin)=secret.provision.generate_admin(w)else{return .None}
+ let .Ok(e1)=secret.provision.generate_endpoint(w,rid(1),1)else{return .None};let .Ok(e2)=secret.provision.generate_endpoint(w,rid(2),1)else{return .None}
+ let pk1=secret.provision.enrollment_public_key(e1);let pk2=secret.provision.enrollment_public_key(e2)
+ let .Ok(p12)=secret.provision.generate_pair(w,rid(1),rid(2),1,1,pk1,pk2)else{return .None};let .Ok(p21)=secret.provision.generate_pair(w,rid(2),rid(1),1,1,pk2,pk1)else{return .None}
+ let d=secret.identity.Draft{workspace:cp(w),revision:1,previous:v32(0),members:[mgrant(rid(1),pk1,1,secret.identity.OFFER),mgrant(rid(2),pk2,1,secret.identity.WORK)],pairs:[pgrant(p12),pgrant(p21)]}
+ let .Some(first)=sigsnap(admin,d)else{return .None};let .Ok(pin)=secret.identity.commitment(d)else{return .None};let apk=secret.provision.admin_public(admin)
+ let .Ok(a)=secret.provision.bind_endpoint(e1,apk,pin)else{return .None};let .Ok(b)=secret.provision.bind_endpoint(e2,apk,pin)else{return .None}
+ let .Ok(a1)=secret.provision.install_pair(a,p12)else{return .None};let .Ok(b1)=secret.provision.install_pair(b,p12)else{return .None}
+ let .Ok(a2)=secret.provision.install_pair(a1,p21)else{return .None};let .Ok(b2)=secret.provision.install_pair(b1,p21)else{return .None}
+ let .Ok(raw)=secret.registry_v3.encode_history([first.clone()])else{return .None};let client=random_client()?
+ .Some(Fixture{admin:move admin,s:move a2,r:move b2,first:move first,raw:move raw,pin:move pin,client:move client})
+}
+priv fn lab(n:u64)->Option<secret.clock.LabTick>{let .Ok(a)=secret.clock.lab_now(n)else{return .None};let .Ok(t)=secret.clock.advance_lab(a,secret.clock.start_lab(a))else{return .None};.Some(t)}
+priv fn install(p:secret.provision.EndpointProvision,f:Fixture)->Option<secret.registry_v3.Installed> needs{secret.crypto.Sodium}{
+ let .Ok(i)=secret.registry_v3.install(secret.provision.endpoint_anchor(p),f.raw,.None)else{return .None};.Some(i)
+}
+priv fn fresh(a:secret.provision.AdminProvision,p:secret.provision.EndpointProvision,i:secret.registry_v3.Installed,ch:[u8],issued:u64,expiry:u64)->Option<Vec<u8>> needs{secret.crypto.Sodium}{
+ let anchor=secret.provision.endpoint_anchor(p)
+ let f=secret.registry_v3.Freshness{workspace:secret.provision.workspace(p),member:secret.provision.member_id(p),genesis:secret.provision.anchor_genesis(anchor),revision:secret.registry_v3.revision(i),pin:secret.registry_v3.pin(i),challenge:cp(ch),issued:issued,expiry:expiry}
+ let .Ok(c)=secret.registry_v3.freshness_commitment(f)else{return .None};let .Ok(s)=secret.provision.sign_admin(a,f.workspace,c)else{return .None}
+ let .Ok(w)=secret.registry_v3.encode_freshness(f,s)else{return .None};.Some(move w)
+}
+priv fn current(f:Fixture,p:secret.provision.EndpointProvision,i:secret.registry_v3.Installed,ch:[u8],t:secret.clock.LabTick)->Option<secret.registry_v3.Current> needs{secret.crypto.Sodium}{
+ let w=fresh(f.admin,p,i,ch,100,160)?
+ let .Ok(c)=secret.registry_v3.qualify_lab(i,p,w,ch,t)else{return .None};.Some(c)
+}
+priv fn grant(f:Fixture,p:secret.provision.EndpointProvision,i:secret.registry_v3.Installed,perms:u8,events:u8,offer:u8)->Grant{
+ let a=secret.provision.endpoint_anchor(p)
+ Grant{workspace:secret.provision.workspace(p),member:secret.provision.member_id(p),member_pk:secret.provision.public_key(p),member_gen:secret.provision.generation(p),genesis:secret.provision.anchor_genesis(a),registry_pin:secret.registry_v3.pin(i),revision:secret.registry_v3.revision(i),caller_pk:secret.crypto.public_key(f.client),grant_id:rid(11),
+ permissions:perms,audiences:3,event_mask:events,offer_scope:offer,workspace_wide:true,task:rid(0),issued:100,expiry:200}
+}
+priv fn signed_g(f:Fixture,g:Grant)->Option<Vec<u8>> needs{secret.crypto.Sodium}{
+ let .Ok(c)=grant_commitment(g)else{return .None};let .Ok(sig)=secret.provision.sign_admin(f.admin,g.workspace,c)else{return .None};let .Ok(w)=encode_grant(g,sig)else{return .None};.Some(move w)
+}
+priv fn request(g:Grant,b:BoundCall,ch:[u8],id:u8)->Option<Request>{
+ let .Ok(pin)=grant_commitment(g)else{return .None};.Some(Request{grant_pin:pin,request_id:rid(id),binding:binding_fields(b),challenge:cp(ch),issued:100,expiry:150})
+}
+priv fn signed_r(c:secret.crypto.Identity,r:Request)->Option<Vec<u8>> needs{secret.crypto.Sodium}{
+ let .Ok(p)=request_commitment(r)else{return .None};let .Ok(sig)=secret.crypto.sign_receipt(secret.crypto.synthetic_secret_key(c),p)else{return .None};let .Ok(w)=encode_request(r,sig)else{return .None};.Some(move w)
+}
+priv fn read_task(a:u8,n:u8)->Option<BoundCall>{
+ let .Ok(b)=bind_call(a,READ_TASK,rid(n),rid(0),v32(0),0,0,0,[])else{return .None};.Some(b)
+}
+priv fn list_tasks(a:u8)->Option<BoundCall>{
+ let .Ok(b)=bind_call(a,LIST_TASKS,rid(0),rid(0),v32(0),2,20,0,[])else{return .None};.Some(b)
+}
+priv fn offer(a:u8,sc:u8)->Option<BoundCall>{
+ let .Some(p)=secret.tasks.encode(.Offer{title:"synthetic task",brief:"local only",requested_scopes:sc})else{return .None}
+ let .Ok(b)=bind_call(a,CREATE_TASK,rid(99),rid(2),v32(0),0,0,0,p)else{return .None};.Some(b)
+}
+priv fn accept(a:u8,peer:u8,task:u8,ver:u64)->Option<BoundCall>{
+ let .Some(p)=secret.tasks.encode(.Accept{offer_digest:[5u8;32]})else{return .None}
+ let .Ok(b)=bind_call(a,TRANSITION,rid(task),rid(peer),v32(0),0,0,ver,p)else{return .None};.Some(b)
+}
+test "canonical source-independent wire bounds and domain hashes"{
+ let g=Grant{workspace:rid(9),member:rid(1),member_pk:v32(2),member_gen:1,genesis:v32(3),registry_pin:v32(4),revision:2,caller_pk:v32(5),grant_id:rid(6),permissions:7,audiences:3,event_mask:126,offer_scope:3,workspace_wide:true,task:rid(0),issued:100,expiry:200}
+ let .Ok(gp)=grant_commitment(g)else{assert false;return};assert gp==hx(b"00bc5ab5db0cd6757a71fb5cdbad76aa9e4c028e4206b54f8cd1d5bef9f5f2cc")
+ let .Ok(gw)=encode_grant(g,Vec.filled(64,7u8))else{assert false;return};assert gw.len()==304&&digest(gw)==hx(b"c91c06c065c26094c1e0b68b4c37d2d9a72edb29c7d28931edd3797ced266007")
+ let .Ok((gg,gs))=decode_grant(gw)else{assert false;return};assert encode_grant(gg,gs)==.Ok(gw.clone())
+ let .Some(b)=offer(HTTP,3)else{assert false;return};let .Some(r)=request(g,b,v32(8),10)else{assert false;return}
+ let .Ok(rp)=request_commitment(r)else{assert false;return};assert rp==hx(b"3e14f3bac55f1146c2f5fbc187ccc8b691343596e610f81cfa6e7232f2a735ad")
+ let .Ok(w)=encode_request(r,Vec.filled(64,9u8))else{assert false;return};assert w.len()==293&&digest(w)==hx(b"a6d14129ed0aaf3c684a74d9064047f53740e41118751b3cd8cdb5d271da0c04")
+ let .Ok((rr,rs))=decode_request(w)else{assert false;return};assert encode_request(rr,rs)==.Ok(w.clone())
+ for j in 0..gw.len(){assert decode_grant(gw[0..j]).is_err()}
+ for j in 0..w.len(){assert decode_request(w[0..j]).is_err()}
+ let bad=gw.clone();bad.push(0);assert decode_grant(bad).is_err();bad[0]=0;assert decode_grant(bad).is_err()
+ let rb=w.clone();rb[60]=1;assert decode_request(rb).is_err()
+ let g2=g.clone();g2.expiry=3701;assert grant_commitment(g2).is_err()
+ let .Some(b2)=offer(MCP,3)else{assert false;return};assert effect_digest(binding_fields(b))==effect_digest(binding_fields(b2))
+ let .Some(diff)=offer(HTTP,1)else{assert false;return};assert effect_digest(binding_fields(b))!=effect_digest(binding_fields(diff))
+ assert bind_call(HTTP,READ_TASK,rid(99),rid(0),v32(0),0,0,0,[1u8]).is_err()
+ assert bind_call(HTTP,LIST_TASKS,rid(0),rid(0),v32(0),0,65,0,[]).is_err()
+}
+test "actual owner-signed grant and independent caller proof exact operation and fresh challenge"{
+ provide{secret.crypto.Sodium}{
+ let .Some(f)=setup(rid(80))else{assert false;return};let .Some(i)=install(f.s,f)else{assert false;return};let .Some(t)=lab(110)else{assert false;return}
+ let ch=v32(11);let .Some(c)=current(f,f.s,i,ch,t)else{assert false;return}
+ let g=grant(f,f.s,i,7,126,3);let .Some(gw)=signed_g(f,g)else{assert false;return};let .Some(b)=offer(HTTP,3)else{assert false;return}
+ let .Some(r)=request(g,b,ch,12)else{assert false;return};let .Some(rw)=signed_r(f.client,r)else{assert false;return}
+ let .Ok(a)=authorization_lab(i,c,f.s,gw,rw,b,ch,t)else{assert false;return}
+ let e=evidence(a);assert e.workspace==rid(80)&&e.member==rid(1)&&e.caller_pk==secret.crypto.public_key(f.client)&&e.registry_revision==1&&e.request_id==rid(12)&&!e.runtime
+ assert e.binding.operation==CREATE_TASK&&e.binding.kind==1&&e.binding.requested_scopes==3&&e.effect_digest==effect_digest(e.binding).unwrap_or([])
+ assert match_lab(i,c,f.s,a,b,ch,t)
+ // Same exact input can be rechecked by this pure module; durable gateway
+ // must consume challenge. Fresh pending challenge makes reuse fail.
+ assert !match_lab(i,c,f.s,a,b,v32(12),t)
+ assert authorization_lab(i,c,f.s,gw,rw,b,[],t) is .Err(.Challenge)
+ let .Some(alt)=offer(MCP,3)else{assert false;return}
+ assert authorization_lab(i,c,f.s,gw,rw,alt,ch,t) is .Err(.Binding)
+ let .Some(alt_scope)=offer(HTTP,1)else{assert false;return};assert authorization_lab(i,c,f.s,gw,rw,alt_scope,ch,t) is .Err(.Binding)
+ let .Some(alt_op)=read_task(HTTP,99)else{assert false;return};assert authorization_lab(i,c,f.s,gw,rw,alt_op,ch,t) is .Err(.Binding)
+ let .Some(cnew)=current(f,f.s,i,v32(12),t)else{assert false;return}
+ assert authorization_lab(i,cnew,f.s,gw,rw,b,v32(12),t) is .Err(.Challenge)
+ assert !match_lab(i,cnew,f.s,a,b,v32(12),t)
+ // New proof under new challenge has same logical idempotency digest.
+ let .Some(r2)=request(g,alt,v32(12),12)else{assert false;return};let .Some(w2)=signed_r(f.client,r2)else{assert false;return}
+ let .Ok(a2)=authorization_lab(i,cnew,f.s,gw,w2,alt,v32(12),t)else{assert false;return};let e2=evidence(a2)
+ assert e2.request_id==e.request_id&&e2.effect_digest==e.effect_digest&&e2.request_pin!=e.request_pin
+ }
+}
+test "cross workspace wrong endpoint tampered signatures and self grants fail closed"{
+ provide{secret.crypto.Sodium}{
+ let .Some(f)=setup(rid(80))else{assert false;return};let .Some(i)=install(f.s,f)else{assert false;return};let .Some(t)=lab(110)else{assert false;return};let ch=v32(11);let .Some(c)=current(f,f.s,i,ch,t)else{assert false;return}
+ let g=grant(f,f.s,i,TASKS_READ,0,0);let .Some(gw)=signed_g(f,g)else{assert false;return};let .Some(b)=read_task(HTTP,99)else{assert false;return};let .Some(r)=request(g,b,ch,12)else{assert false;return};let .Some(rw)=signed_r(f.client,r)else{assert false;return}
+ assert authorization_lab(i,c,f.s,gw,rw,b,ch,t).is_ok()
+ let tamper=gw.clone();tamper[tamper.len()-1]^=1;assert authorization_lab(i,c,f.s,tamper,rw,b,ch,t) is .Err(.GrantSignature)
+ let tr=rw.clone();tr[tr.len()-1]^=1;assert authorization_lab(i,c,f.s,gw,tr,b,ch,t) is .Err(.CallerSignature)
+ let .Some(fake)=random_client()else{assert false;return};let .Some(faker)=signed_r(fake,r)else{assert false;return};assert authorization_lab(i,c,f.s,gw,faker,b,ch,t) is .Err(.CallerSignature)
+ let .Ok(gp)=grant_commitment(g)else{assert false;return};let .Ok(s)=secret.crypto.sign_receipt(secret.crypto.synthetic_secret_key(f.client),gp)else{assert false;return};let .Ok(self_grant)=encode_grant(g,s)else{assert false;return}
+ assert authorization_lab(i,c,f.s,self_grant,rw,b,ch,t) is .Err(.GrantSignature)
+ let .Some(other)=setup(rid(81))else{assert false;return};let .Some(oi)=install(other.s,other)else{assert false;return};let .Some(oc)=current(other,other.s,oi,ch,t)else{assert false;return}
+ assert authorization_lab(oi,oc,other.s,gw,rw,b,ch,t) is .Err(.Anchor)
+ let .Some(ir)=install(f.r,f)else{assert false;return};let .Some(cr)=current(f,f.r,ir,ch,t)else{assert false;return}
+ assert authorization_lab(ir,cr,f.r,gw,rw,b,ch,t) is .Err(.Anchor)
+ assert authorization_lab(i,c,f.r,gw,rw,b,ch,t) is .Err(.Registry)
+ let g2=g.clone();g2.caller_pk=secret.provision.admin_public(f.admin);let .Some(gw2)=signed_g(f,g2)else{assert false;return};assert authorization_lab(i,c,f.s,gw2,rw,b,ch,t) is .Err(.Permission)
+ let g3=g.clone();g3.caller_pk=secret.provision.public_key(f.r);let .Some(gw3)=signed_g(f,g3)else{assert false;return};assert authorization_lab(i,c,f.s,gw3,rw,b,ch,t) is .Err(.Permission)
+ }
+}
+test "signed least privilege task scope requested scopes role event and peer constraints"{
+ provide{secret.crypto.Sodium}{
+ let .Some(f)=setup(rid(80))else{assert false;return};let .Some(i)=install(f.s,f)else{assert false;return};let .Some(t)=lab(110)else{assert false;return};let ch=v32(11);let .Some(c)=current(f,f.s,i,ch,t)else{assert false;return}
+ let g=grant(f,f.s,i,TASKS_READ,0,0);let .Some(gw)=signed_g(f,g)else{assert false;return};let .Some(o)=offer(HTTP,1)else{assert false;return};let .Some(ro)=request(g,o,ch,12)else{assert false;return};let .Some(w)=signed_r(f.client,ro)else{assert false;return}
+ assert authorization_lab(i,c,f.s,gw,w,o,ch,t) is .Err(.Permission)
+ let single=g.clone();single.workspace_wide=false;single.task=rid(99);let .Some(sg)=signed_g(f,single)else{assert false;return};let .Some(b)=read_task(HTTP,99)else{assert false;return};let .Some(r1)=request(single,b,ch,12)else{assert false;return};let .Some(w1)=signed_r(f.client,r1)else{assert false;return};assert authorization_lab(i,c,f.s,sg,w1,b,ch,t).is_ok()
+ let .Some(foreign)=read_task(HTTP,98)else{assert false;return};let .Some(r2)=request(single,foreign,ch,12)else{assert false;return};let .Some(w2)=signed_r(f.client,r2)else{assert false;return};assert authorization_lab(i,c,f.s,sg,w2,foreign,ch,t) is .Err(.Scope)
+ let .Some(list)=list_tasks(HTTP)else{assert false;return};let .Some(r3)=request(single,list,ch,12)else{assert false;return};let .Some(w3)=signed_r(f.client,r3)else{assert false;return};assert authorization_lab(i,c,f.s,sg,w3,list,ch,t) is .Err(.Scope)
+ let limited=grant(f,f.s,i,TASKS_CREATE,0,1);let .Some(lg)=signed_g(f,limited)else{assert false;return};let .Some(big)=offer(HTTP,3)else{assert false;return};let .Some(r4)=request(limited,big,ch,12)else{assert false;return};let .Some(w4)=signed_r(f.client,r4)else{assert false;return};assert authorization_lab(i,c,f.s,lg,w4,big,ch,t) is .Err(.Scope)
+ let wrong_role=grant(f,f.s,i,TASKS_TRANSITION,2,0);let .Some(wg)=signed_g(f,wrong_role)else{assert false;return};let .Some(b5)=accept(HTTP,2,99,1)else{assert false;return};let .Some(r5)=request(wrong_role,b5,ch,12)else{assert false;return};let .Some(w5)=signed_r(f.client,r5)else{assert false;return};assert authorization_lab(i,c,f.s,wg,w5,b5,ch,t) is .Err(.Permission)
+ let .Some(ir)=install(f.r,f)else{assert false;return};let .Some(cr)=current(f,f.r,ir,ch,t)else{assert false;return}
+ let good=grant(f,f.r,ir,TASKS_TRANSITION,2,0);let .Some(gg)=signed_g(f,good)else{assert false;return};let .Some(b6)=accept(MCP,1,99,1)else{assert false;return};let .Some(r6)=request(good,b6,ch,12)else{assert false;return};let .Some(w6)=signed_r(f.client,r6)else{assert false;return};assert authorization_lab(ir,cr,f.r,gg,w6,b6,ch,t).is_ok()
+ let .Some(b7)=accept(MCP,9,99,1)else{assert false;return};let .Some(r7)=request(good,b7,ch,12)else{assert false;return};let .Some(w7)=signed_r(f.client,r7)else{assert false;return};assert authorization_lab(ir,cr,f.r,gg,w7,b7,ch,t) is .Err(.Peer)
+ let .Some(b8)=accept(MCP,1,99,2)else{assert false;return};assert authorization_lab(ir,cr,f.r,gg,w6,b8,ch,t) is .Err(.Binding)
+ let narrow=good.clone();narrow.event_mask=16;let .Some(ng)=signed_g(f,narrow)else{assert false;return};let .Some(r9)=request(narrow,b6,ch,12)else{assert false;return};let .Some(w9)=signed_r(f.client,r9)else{assert false;return};assert authorization_lab(ir,cr,f.r,ng,w9,b6,ch,t) is .Err(.Scope)
+ let only_http=good.clone();only_http.audiences=1;let .Some(hg)=signed_g(f,only_http)else{assert false;return};let .Some(r10)=request(only_http,b6,ch,12)else{assert false;return};let .Some(w10)=signed_r(f.client,r10)else{assert false;return};assert authorization_lab(ir,cr,f.r,hg,w10,b6,ch,t) is .Err(.Permission)
+ }
+}
+test "known revocation newer registry and expired or future credentials deny new calls"{
+ provide{secret.crypto.Sodium}{
+ let .Some(f)=setup(rid(80))else{assert false;return};let .Some(i)=install(f.s,f)else{assert false;return};let .Some(t)=lab(110)else{assert false;return};let ch=v32(11);let .Some(c)=current(f,f.s,i,ch,t)else{assert false;return}
+ let g=grant(f,f.s,i,TASKS_READ,0,0);let .Some(gw)=signed_g(f,g)else{assert false;return};let .Some(b)=read_task(HTTP,99)else{assert false;return};let .Some(r)=request(g,b,ch,12)else{assert false;return};let .Some(rw)=signed_r(f.client,r)else{assert false;return};let .Ok(a)=authorization_lab(i,c,f.s,gw,rw,b,ch,t)else{assert false;return}
+ let expired=r.clone();expired.expiry=110;let .Some(ew)=signed_r(f.client,expired)else{assert false;return};assert authorization_lab(i,c,f.s,gw,ew,b,ch,t) is .Err(.Clock)
+ let future=r.clone();future.issued=111;let .Some(fw)=signed_r(f.client,future)else{assert false;return};assert authorization_lab(i,c,f.s,gw,fw,b,ch,t) is .Err(.Clock)
+ let too_long=r.clone();too_long.issued=101;too_long.expiry=161;let .Some(tw)=signed_r(f.client,too_long)else{assert false;return};assert authorization_lab(i,c,f.s,gw,tw,b,ch,t) is .Err(.Clock)
+ let later=g.clone();later.issued=105;let .Some(lg)=signed_g(f,later)else{assert false;return};let .Some(early)=request(later,b,ch,12)else{assert false;return};let .Some(earlywire)=signed_r(f.client,early)else{assert false;return};assert authorization_lab(i,c,f.s,lg,earlywire,b,ch,t) is .Err(.Clock)
+ let expired_g=g.clone();expired_g.expiry=110;let .Some(eg)=signed_g(f,expired_g)else{assert false;return};assert authorization_lab(i,c,f.s,eg,rw,b,ch,t) is .Err(.Clock)
+ // Valid new admin-signed revocation invalidates all old scoped API grants.
+ let d=f.first.draft.clone();d.revision=2;d.previous=f.pin.clone();d.members[1].generation=2;d.members[1].revoked=true;d.members[1].scopes=0;d.pairs=[]
+ let .Some(snap)=sigsnap(f.admin,d)else{assert false;return};let .Ok(history)=secret.registry_v3.encode_history([f.first.clone(),snap])else{assert false;return}
+ let .Ok(next)=secret.registry_v3.install(secret.provision.endpoint_anchor(f.s),history,.Some(i.clone()))else{assert false;return}
+ assert authorization_lab(next,c,f.s,gw,rw,b,ch,t) is .Err(.Registry)
+ assert !match_lab(next,c,f.s,a,b,ch,t)
+ let .Some(nc)=current(f,f.s,next,ch,t)else{assert false;return}
+ assert authorization_lab(next,nc,f.s,gw,rw,b,ch,t) is .Err(.Anchor)
+ let newg=grant(f,f.s,next,TASKS_CREATE,0,1);let .Some(ng)=signed_g(f,newg)else{assert false;return};let .Some(o)=offer(HTTP,1)else{assert false;return};let .Some(nr)=request(newg,o,ch,12)else{assert false;return};let .Some(nw)=signed_r(f.client,nr)else{assert false;return}
+ assert authorization_lab(next,nc,f.s,ng,nw,o,ch,t) is .Err(.Peer)
+ let .Ok(revoked)=secret.registry_v3.install(secret.provision.endpoint_anchor(f.r),history,.None)else{assert false;return}
+ let .Some(raw)=fresh(f.admin,f.r,revoked,ch,100,160)else{assert false;return}
+ assert secret.registry_v3.qualify_lab(revoked,f.r,raw,ch,t) is .Err(.Revoked)
+ }
+}
+test "real host clock runtime token distinct from synthetic lab mode"{
+ provide{secret.crypto.Sodium,secret.clock.ClockSource}{
+ let .Some(f)=setup(rid(80))else{assert false;return};let .Some(i)=install(f.s,f)else{assert false;return}
+ let .Ok(n)=secret.clock.read_runtime()else{assert false;return};let a=secret.clock.start_runtime(n);let .Ok(n1)=secret.clock.read_runtime()else{assert false;return};let .Ok(t)=secret.clock.advance_runtime(n1,a)else{assert false;return}
+ let at=secret.clock.runtime_tick_seconds(t);let ch=v32(11);let .Some(w)=fresh(f.admin,f.s,i,ch,at,at+60)else{assert false;return};let .Ok(c)=secret.registry_v3.qualify_runtime(i,f.s,w,ch,t)else{assert false;return}
+ let g=grant(f,f.s,i,TASKS_READ,0,0);g.issued=at;g.expiry=at+100;let .Some(gw)=signed_g(f,g)else{assert false;return};let .Some(b)=read_task(HTTP,99)else{assert false;return}
+ let .Some(r)=request(g,b,ch,12)else{assert false;return};r.issued=at;r.expiry=at+30;let .Some(rw)=signed_r(f.client,r)else{assert false;return}
+ let .Ok(token)=authorization_runtime(i,c,f.s,gw,rw,b,ch,t)else{assert false;return};assert evidence(token).runtime&&match_runtime(i,c,f.s,token,b,ch,t)
+ let .Some(l)=lab(at)else{assert false;return};assert authorization_lab(i,c,f.s,gw,rw,b,ch,l) is .Err(.Registry)&&!match_lab(i,c,f.s,token,b,ch,l)
+ }
+}
+test "independent actor key rotation requires new scoped grant and fresh signed request"{
+ provide{secret.crypto.Sodium}{
+ let .Some(f)=setup(rid(80))else{assert false;return};let .Some(i)=install(f.s,f)else{assert false;return};let .Some(t)=lab(110)else{assert false;return};let ch=v32(11);let .Some(c)=current(f,f.s,i,ch,t)else{assert false;return}
+ let old=grant(f,f.s,i,TASKS_READ,0,0);let .Some(ow)=signed_g(f,old)else{assert false;return};let .Some(b)=read_task(HTTP,99)else{assert false;return};let .Some(r)=request(old,b,ch,12)else{assert false;return};let .Some(rw)=signed_r(f.client,r)else{assert false;return};let .Ok(a)=authorization_lab(i,c,f.s,ow,rw,b,ch,t)else{assert false;return}
+ let .Ok(rot)=secret.provision.rotate_endpoint(f.s)else{assert false;return}
+ let pk1=secret.provision.public_key(rot);let pk2=secret.provision.public_key(f.r)
+ let .Ok(p12)=secret.provision.generate_pair(rid(80),rid(1),rid(2),2,1,pk1,pk2)else{assert false;return};let .Ok(p21)=secret.provision.generate_pair(rid(80),rid(2),rid(1),1,2,pk2,pk1)else{assert false;return}
+ let d=f.first.draft.clone();d.revision=2;d.previous=f.pin.clone();d.members[0]=mgrant(rid(1),pk1,2,secret.identity.OFFER);d.pairs=[pgrant(p12),pgrant(p21)]
+ let .Some(snap)=sigsnap(f.admin,d)else{assert false;return};let .Ok(history)=secret.registry_v3.encode_history([f.first.clone(),snap])else{assert false;return}
+ let .Ok(p1)=secret.provision.install_pair(rot,p12)else{assert false;return};let .Ok(p2)=secret.provision.install_pair(p1,p21)else{assert false;return}
+ let .Ok(next)=secret.registry_v3.install(secret.provision.endpoint_anchor(p2),history,.Some(i.clone()))else{assert false;return}
+ let ch2=v32(12);let .Some(raw)=fresh(f.admin,p2,next,ch2,100,160)else{assert false;return}
+ assert secret.registry_v3.qualify_lab(next,f.s,raw,ch2,t) is .Err(.Credential)
+ let .Ok(nc)=secret.registry_v3.qualify_lab(next,p2,raw,ch2,t)else{assert false;return}
+ assert authorization_lab(next,c,p2,ow,rw,b,ch,t) is .Err(.Registry)
+ assert authorization_lab(next,nc,p2,ow,rw,b,ch2,t) is .Err(.Anchor)
+ assert !match_lab(next,nc,p2,a,b,ch2,t)
+ // Owner explicitly reissues for the rotated member and independently
+ // generated local caller key, never derived from the old key/identity.
+ let .Some(client2)=random_client()else{assert false;return};let g=grant(f,p2,next,TASKS_READ,0,0);g.caller_pk=secret.crypto.public_key(client2);g.grant_id=rid(13)
+ let .Some(gw)=signed_g(f,g)else{assert false;return};let .Some(r2)=request(g,b,ch2,12)else{assert false;return};let .Some(stale)=signed_r(f.client,r2)else{assert false;return}
+ assert authorization_lab(next,nc,p2,gw,stale,b,ch2,t) is .Err(.CallerSignature)
+ let .Some(w2)=signed_r(client2,r2)else{assert false;return};let .Ok(na)=authorization_lab(next,nc,p2,gw,w2,b,ch2,t)else{assert false;return};let e=evidence(na);let prev=evidence(a)
+ assert e.generation==2&&e.request_id==prev.request_id&&e.effect_digest==prev.effect_digest&&e.member==prev.member&&e.workspace==prev.workspace&&e.grant_pin!=prev.grant_pin
+ }
+}

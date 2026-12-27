@@ -1,0 +1,18 @@
+{
+  "test": "reassemble full review tree from pinned current-main/V3 Git objects; rebuild exact corrected native entry points in new checkout",
+  "main": "507ba9b22201a73a2967f1de54bbac2717aad8f0",
+  "v3": "a72c243219fbddede6821f17906a72f6a857fb2d",
+  "aggregate_delta_sha256": "896d28a848fe6e7616670c8e478c3b95253709e7ebc8a9ed7b3d871913ff1818",
+  "blood": "0.0.22",
+  "compiler_configuration": "corresponding release toolchain plus LLVM 19 and existing libsodium; no target downloads",
+  "upstream_source_match": true,
+  "programs": {
+    "control": "41dff5f5d4c95b7ef590d333bdedca96ae67741878f1de338a34523f6bb75002",
+    "http": "09258ee205086c4a9ae021963eb557eefac65d55f01873c84d5c08a462f02d10",
+    "mcp": "06d42c5763f7874cf4ff282be732b70fcd97aa75027db74efd70631a0863e6c8",
+    "sealer": "6d6e205794a4f26ab76126ff8b012251ebf46f5c1c4632a5e0e6aa9146c90bdb"
+  },
+  "byte_identical_to_tested_builds": 4,
+  "all_builds_exited_zero": true,
+  "native_tests_run_by_this_rebuild": false
+}
