@@ -1,0 +1,1 @@
+Package{name:"secret_gateway_authority_v4",src:".",caps:[],deps:[Dep{name:"secret_registry_v3",allow_ffi:true},Dep{name:"secret_provision",allow_ffi:true},Dep{name:"secret_crypto",allow_ffi:true},Dep{name:"secret_clock",allow_ffi:true},Dep{name:"secret_identity",allow_ffi:true},Dep{name:"secret_tasks"}]}

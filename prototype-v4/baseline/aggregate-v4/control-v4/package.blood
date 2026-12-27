@@ -1,0 +1,1 @@
+Package{name:"secret_gateway_control_v4",entry:"secret.gateway_control.main",src:".",caps:[.Env,.Stdio,.Clock],deps:[Dep{name:"secret_gateway_backend_v4",allow_ffi:true,caps:[.Env,.Stdio,.Clock]},Dep{name:"secret_gateway_authority_v4",allow_ffi:true},Dep{name:"secret_durable",allow_ffi:true},Dep{name:"secret_crypto",allow_ffi:true},Dep{name:"secret_clock",allow_ffi:true}]}

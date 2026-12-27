@@ -1,0 +1,21 @@
+{
+  "scope": "two synthetic member anchors, signed histories, no network or provider; no end-to-end gateway claim",
+  "checks": {
+    "typecheck": "ok: check",
+    "native": "ok listed=0 picked=2 executed=2 passed=2 failed=0 skipped=0 refused=0"
+  },
+  "independent_physical": {
+    "slot_count": 64,
+    "persisted_revisions": 3,
+    "task_effects": 0,
+    "pending_challenges": 1,
+    "retired_challenges": 0,
+    "original_effect_ledger_floor": 0,
+    "runtime_two_clients_and_no_task_effects": true
+  },
+  "sources": {
+    "native-tests.blood.source": "a79ab0aeec38fe7368298ea3e872e27e3cbdae74c84817a1b498c318dd320b7f",
+    "registry-floor.blood.source": "d626b9912db76a46f7002eab4c01e4e10dd16aea0f55b72ef5f502923543f883",
+    "task-store-floor.blood.source": "31b429f9b508d88f826c8582e7badcfffd24cc5ec052bf98cbfff2e18ecdebbc"
+  }
+}

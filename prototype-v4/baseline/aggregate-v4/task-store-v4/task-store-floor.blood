@@ -1,0 +1,71 @@
+// IVY-004 synthetic local gateway registry knowledge; separate from per-endpoint
+// V3 trust and from the successful-effects task ledger. Workspace lock covers
+// observation, install, challenge qualification and final consumption together.
+namespace secret.gateway_task_store
+pub const FLOOR_FILE:str="gateway.floor"
+priv const FLOOR_SIZE:u64=16457
+priv struct FloorImage{pins:Vec<Vec<u8>>,tickets:Vec<Vec<u8>>,raw:Vec<u8>}
+priv fn floor_high(x:FloorImage)->u64{let high:u64=0;for n in 0..x.pins.len(){if !zero(x.pins[n]){high=n+1}};high}
+priv fn floor_pack(l:Ledger,x:FloorImage)->Result<Vec<u8>,Error>{
+ if x.pins.len()!=64||x.pins[0]!=l.marker.genesis||x.tickets.len()>MAX_PENDING{return .Err(.Corrupt)}
+ let b=cp(b"SECGFL04");b.push_bytes(digest(l.marker.raw));for a in x.pins{if a.len()!=32{return .Err(.Corrupt)};b.push_bytes(a)}
+ b.push(x.tickets.len().to_u8());for t in x.tickets{if t.len()!=224{return .Err(.Corrupt)};b.push_bytes(t)};b.push_bytes(digest(b));.Ok(move b)
+}
+priv fn floor_open(s:secret.durable.Session,p:secret.provision.EndpointProvision)->Result<(Ledger,FloorImage),Error> needs{secret.durable.Posix}{
+ let l=load(s)?;if !scope(l.marker,p){return .Err(.Scope)};let .Ok(b)=secret.durable.read(s,FLOOR_FILE,FLOOR_SIZE)else{return .Err(.Corrupt)}
+ if b.len()<2121||b[0..8]!=b"SECGFL04"||b[8..40]!=digest(l.marker.raw){return .Err(.Corrupt)}
+ let n=b[2088].to_u64();if n>64||b.len()!=2121+224*n||digest(b[0..b.len()-32])!=b[b.len()-32..b.len()]{return .Err(.Corrupt)}
+ let ps:Vec<Vec<u8>>=[];for j in 0..64{ps.push(cp(b[40+32*j..72+32*j]))};if ps[0]!=l.marker.genesis{return .Err(.Corrupt)}
+ if l.floor>64||(l.floor>0&&ps[l.floor-1]!=l.floor_pin){return .Err(.Corrupt)}
+ let ts:Vec<Vec<u8>>=[];for j in 0..n{let a=2089+224*j;let t=cp(b[a..a+224]);let .Ok((f,_))=secret.registry_v3.decode_freshness(t)else{return .Err(.Corrupt)}
+  if f.workspace!=l.marker.workspace||f.genesis!=l.marker.genesis||ps[f.revision-1]!=f.pin{return .Err(.Corrupt)}
+  for old in ts{if old[112..144]==f.challenge{return .Err(.Corrupt)}};ts.push(move t)}
+ .Ok((move l,FloorImage{pins:move ps,tickets:move ts,raw:move b}))
+}
+priv fn floor_save(s:secret.durable.Session,l:Ledger,x:FloorImage)->Result<(),Error> needs{secret.durable.Posix}{
+ let out=floor_pack(l,x)?;if out==x.raw{return .Ok(())};if secret.durable.replace(s,FLOOR_FILE,x.raw,out) is .Err(e){return .Err(de(e))};.Ok(())
+}
+// Call only as part of successful fresh owner bootstrap under same workspace EX.
+// Missing floor on any later path is corruption, never reconstructed implicitly.
+pub fn floor_initialize(s:secret.durable.Session,p:secret.provision.EndpointProvision)->Result<(),Error> needs{secret.durable.Posix}{
+ let l=load(s)?;if !scope(l.marker,p){return .Err(.Scope)};if l.floor!=0||l.tasks.len()!=0||l.pending.len()!=0||l.used.len()!=0||l.replays.len()!=0{return .Err(.Conflict)}
+ let ps:Vec<Vec<u8>>=[l.marker.genesis.clone()];for _ in 1..64{ps.push(z32())}
+ let x=FloorImage{pins:move ps,tickets:[],raw:[]};floor_save(s,l,x)
+}
+pub fn floor_status(s:secret.durable.Session,p:secret.provision.EndpointProvision)->Result<u64,Error> needs{secret.durable.Posix}{let (_,x)=floor_open(s,p)?;.Ok(floor_high(x))}
+priv fn floor_pending(l:Ledger,m:[u8],ch:[u8])->bool{for v in l.pending{if v.member==m&&v.challenge==ch{return true}};false}
+// A correct Ed25519 attestation is a historical knowledge fact even if the
+// challenge has expired or is not pending: it cannot mint current authority.
+// Preserve every encountered revision pin so signed gaps cannot mask a fork.
+pub fn floor_observe(s:secret.durable.Session,p:secret.provision.EndpointProvision,raw:[u8])->Result<(),Error> needs{secret.durable.Posix,secret.crypto.Sodium}{
+ let (l,x)=floor_open(s,p)?;let a=secret.provision.endpoint_anchor(p);let .Ok(f)=secret.registry_v3.verify_expected_floor(a,raw)else{return .Err(.Authority)}
+ let r=secret.registry_v3.floor_revision(f);let v=secret.registry_v3.floor_pin(f);let ch=secret.registry_v3.floor_challenge(f)
+ let high=floor_high(x);if r<high{return .Err(.Stale)};if !zero(x.pins[r-1])&&x.pins[r-1]!=v{return .Err(.Conflict)}
+ x.pins[r-1]=v;let ts:Vec<Vec<u8>>=[];for t in x.tickets{if t[112..144]!=ch&&floor_pending(l,t[24..40],t[112..144]){ts.push(t.clone())}}
+ if floor_pending(l,secret.provision.member_id(p),ch){ts.push(cp(raw))};x.tickets=move ts;floor_save(s,l,x)
+}
+// Only an opaque signed Installed scoped to this exact endpoint can contribute
+// ancestor pins. Revision numbers alone never establish cross-member lineage.
+pub fn floor_admit(s:secret.durable.Session,p:secret.provision.EndpointProvision,i:secret.registry_v3.Installed)->Result<(),Error> needs{secret.durable.Posix}{
+ let (l,x)=floor_open(s,p)?;let .Ok(ps)=secret.registry_v3.gateway_floor_lineage(i,p)else{return .Err(.Scope)}
+ if ps.len()<floor_high(x){return .Err(.Stale)};for j in 0..ps.len(){if !zero(x.pins[j])&&x.pins[j]!=ps[j]{return .Err(.Conflict)}}
+ for j in 0..ps.len(){x.pins[j]=ps[j].clone()};floor_save(s,l,x)
+}
+priv fn floor_ticket(s:secret.durable.Session,p:secret.provision.EndpointProvision,i:secret.registry_v3.Installed,ch:[u8])->Result<Vec<u8>,Error> needs{secret.durable.Posix}{
+ floor_admit(s,p,i)?;let (l,x)=floor_open(s,p)?;let m=secret.provision.member_id(p);if !floor_pending(l,m,ch){return .Err(.Challenge)}
+ for t in x.tickets{if t[24..40]==m&&t[112..144]==ch{return .Ok(t.clone())}};.Err(.Challenge)
+}
+pub fn floor_current_lab(s:secret.durable.Session,p:secret.provision.EndpointProvision,i:secret.registry_v3.Installed,v:PreparedLab)->Result<secret.registry_v3.Current,Error> needs{secret.durable.Posix,secret.crypto.Sodium}{
+ if !same_store(s,v.l){return .Err(.Stale)};let ch=lab_challenge(v);let raw=floor_ticket(s,p,i,ch)?;let .Ok(c)=secret.registry_v3.qualify_lab(i,p,raw,ch,lab_tick(v))else{return .Err(.Authority)};.Ok(move c)
+}
+pub fn floor_current_runtime(s:secret.durable.Session,p:secret.provision.EndpointProvision,i:secret.registry_v3.Installed,v:PreparedRuntime)->Result<secret.registry_v3.Current,Error> needs{secret.durable.Posix,secret.crypto.Sodium}{
+ if !same_store(s,v.l){return .Err(.Stale)};let ch=runtime_challenge(v);let raw=floor_ticket(s,p,i,ch)?;let .Ok(c)=secret.registry_v3.qualify_runtime(i,p,raw,ch,runtime_tick(v))else{return .Err(.Authority)};.Ok(move c)
+}
+// Validate the existing floor exactly under a read/recover session. Unlike
+// floor_admit this never calls replace, never learns a new pin, and never
+// consumes a challenge. The caller separately validates every other durable
+// object before an explicit recovery operation.
+pub fn floor_recovery_check(s:secret.durable.Session,p:secret.provision.EndpointProvision,i:secret.registry_v3.Installed)->Result<(),Error> needs{secret.durable.Posix}{
+ let (_,x)=floor_open(s,p)?;let .Ok(ps)=secret.registry_v3.gateway_floor_lineage(i,p)else{return .Err(.Scope)}
+ if ps.len()!=floor_high(x){return .Err(.Stale)};for j in 0..ps.len(){if !zero(x.pins[j])&&x.pins[j]!=ps[j]{return .Err(.Conflict)}};.Ok(())
+}

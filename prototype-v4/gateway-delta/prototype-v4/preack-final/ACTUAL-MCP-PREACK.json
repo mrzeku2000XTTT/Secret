@@ -1,0 +1,49 @@
+{
+  "binaryPins": {
+    "control": "76f86a7c3840b98a203462f01bc45aa0f938c00f418b472b235b5173d88a5e8a",
+    "http": "c5a52ddcdfa07980a61f66aecf68ca9d3a9b6fd508607220ece5e8b356f2cb09",
+    "mcp": "6e8f3976844ec58641d65391a9ca708f973bcd0311d3ab074e6d02ada1df0f65"
+  },
+  "fixturePin": "86e24ca2dcb55485bb5f3480cee07b7d42992e91d7260d1a22abdb942fa02eae",
+  "transportAtCrash": "native MCP stdio",
+  "cases": [
+    {
+      "operation": "create",
+      "priorVersion": 0,
+      "finalVersion": 1,
+      "pipeCapacity": 65536,
+      "applicationResponseBytesWrittenBeforeKill": 0,
+      "exitSignal": "SIGKILL",
+      "coldCommittedFileExact": true,
+      "oldSignedWireReplay": "denied; no durable changes",
+      "reauthorizedSameLogicalOperationMcp": "same stored mutation",
+      "reauthorizedSameLogicalOperationLoopbackHttp": "same stored mutation",
+      "totalTasks": 1,
+      "logicalRowsForTarget": 1,
+      "targetMutationSnapshots": 1,
+      "durableReceiptNoticesForTask": 0,
+      "privateEndpointRootsUnchangedAcrossCommitAndKill": true
+    },
+    {
+      "operation": "receipt-notice",
+      "priorVersion": 4,
+      "finalVersion": 5,
+      "pipeCapacity": 65536,
+      "applicationResponseBytesWrittenBeforeKill": 0,
+      "exitSignal": "SIGKILL",
+      "coldCommittedFileExact": true,
+      "oldSignedWireReplay": "denied; no durable changes",
+      "reauthorizedSameLogicalOperationMcp": "same stored mutation",
+      "reauthorizedSameLogicalOperationLoopbackHttp": "same stored mutation",
+      "totalTasks": 1,
+      "logicalRowsForTarget": 1,
+      "targetMutationSnapshots": 1,
+      "durableReceiptNoticesForTask": 1,
+      "privateEndpointRootsUnchangedAcrossCommitAndKill": true
+    }
+  ],
+  "environment": "isolated network namespace; IPv4 loopback HTTP plus MCP stdio; synthetic identities",
+  "signedOrAnchoredReceiptProven": false,
+  "encryptedIngressProven": false,
+  "scope": "Task-state durability and deduplication under process death. No machine power-loss or production claim."
+}

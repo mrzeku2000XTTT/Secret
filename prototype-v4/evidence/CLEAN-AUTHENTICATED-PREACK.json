@@ -1,0 +1,34 @@
+{
+  "platform": "Linux; private network namespace with loopback only",
+  "test": "Encrypted local task: crash after commit and before any MCP response byte",
+  "nativeExecutableSha256": {
+    "http": "09258ee205086c4a9ae021963eb557eefac65d55f01873c84d5c08a462f02d10",
+    "mcp": "06d42c5763f7874cf4ff282be732b70fcd97aa75027db74efd70631a0863e6c8",
+    "control": "41dff5f5d4c95b7ef590d333bdedca96ae67741878f1de338a34523f6bb75002",
+    "sealer": "6d6e205794a4f26ab76126ff8b012251ebf46f5c1c4632a5e0e6aa9146c90bdb"
+  },
+  "v3FixtureSha256": "86e24ca2dcb55485bb5f3480cee07b7d42992e91d7260d1a22abdb942fa02eae",
+  "results": {
+    "processExit": "SIGKILL",
+    "replyBytesAtDeath": 0,
+    "pipeCapacity": 65536,
+    "authenticatedEncryptedCreate": true,
+    "coldCommittedLedgerExact": true,
+    "newProcessByteIdenticalMcpReplay": "same saved effect and signature; zero disk changes",
+    "differentSealedDeliveryRefusedWithoutChange": true,
+    "plaintextPayloadRefusedWithoutChange": true,
+    "freshCrossAudienceLoopbackHttpRetry": "same saved effect and signature",
+    "taskCount": 1,
+    "taskVersion": 1,
+    "logicalRequestRowsForTarget": 1,
+    "signedEffectReceiptsForTarget": 1,
+    "independentlyVerified": "Original V3 Ed25519 receipt, bound to workspace, task, agent, peer, exact encrypted envelope and request",
+    "receiptMeans": "Provisioned signing member acknowledged the durable local task operation; not a separately signed recipient delivery or a Kaspa anchor",
+    "plaintextPersistedInLedger": false,
+    "registeredEndpointRootsUnchangedDuringCommitAndKill": true,
+    "positiveColdReadViaLoopbackHttp": true
+  },
+  "liveAuthority": false,
+  "funds": false,
+  "powerLossTest": false
+}

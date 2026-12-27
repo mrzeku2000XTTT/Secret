@@ -1,0 +1,69 @@
+// Authenticated bounded retry. An already used challenge is never turned
+// back into a pending challenge. In that case the only operation possible
+// is returning the immutable result of the byte-matched committed effect.
+// Receipt, task, logical request and spent challenge share one ledger CAS.
+namespace secret.gateway_task_store
+priv fn delivery_write(b:secret.gateway_authority.BoundCall)->bool{let x=secret.gateway_authority.binding_fields(b);x.operation==secret.gateway_authority.CREATE_TASK||x.operation==secret.gateway_authority.TRANSITION}
+priv fn delivery_pin(gr:[u8],rq:[u8],en:[u8])->Result<Vec<u8>,Error>{
+ if gr.len()!=304||rq.len()!=293||en.len()<232||en.len()>65768{return .Err(.Payload)}
+ let b=cp(b"SECRET_GATEWAY_EXACT_DELIVERY_V1");b.push_bytes(digest(gr));b.push_bytes(digest(rq));b.push_bytes(digest(en));.Ok(digest(b))
+}
+pub fn prepare_delivery_runtime(s:secret.durable.Session,p:secret.provision.EndpointProvision,b:secret.gateway_authority.BoundCall,request:[u8],caller:[u8],grant_wire:[u8],request_wire:[u8],envelope_wire:[u8])->Result<PreparedRuntime,Error> needs{secret.durable.Posix,secret.clock.ClockSource}{
+ if !delivery_write(b){return prepare_runtime(s,p,b,request,caller)}
+ let pin=delivery_pin(grant_wire,request_wire,envelope_wire)?;let l=scoped_load(s,p,.Runtime)?;let t=check_runtime(l)?;let at=secret.clock.runtime_tick_seconds(t)
+ let .Ok((rq,_))=secret.gateway_authority.decode_request(request_wire)else{return .Err(.Authority)}
+ let .Ok((gr,_))=secret.gateway_authority.decode_grant(grant_wire)else{return .Err(.Authority)}
+ if rq.request_id!=request||gr.caller_pk!=caller||rq.expiry<=at||rq.issued>at{return .Err(.Authority)}
+ let m=secret.provision.member_id(p)
+ if replay_index(l,m,request) is .Some(j){let old=l.replays[j]
+  if old.delivery.len()==440&&old.delivery[0..32]==pin{
+   if !l.used.contains(rq.challenge)||old.effect!=call_effect(b)?||old.operation!=secret.gateway_authority.binding_fields(b).operation{return .Err(.Challenge)}
+   let ticket=cp(old.delivery[32..256]);let .Ok((f,_))=secret.registry_v3.decode_freshness(ticket)else{return .Err(.Corrupt)}
+   if f.challenge!=rq.challenge||f.issued>at||f.expiry<=at||rq.expiry>f.expiry{return .Err(.Challenge)}
+   let q=Pending{member:m,member_pk:secret.provision.public_key(p),generation:secret.provision.generation(p),caller:cp(caller),request_id:cp(request),effect:old.effect.clone(),audience:secret.gateway_authority.binding_fields(b).audience,challenge:rq.challenge.clone(),issued:f.issued,expiry:f.expiry}
+   return .Ok(PreparedRuntime{exact:true,wire_pin:move pin,envelope_pin:digest(envelope_wire),ticket:move ticket,l:move l,p:move q,tick:move t})
+  }
+ }
+ let q=pending_for(l,p,b,request,caller,at)?;if q.challenge!=rq.challenge{return .Err(.Challenge)}
+ .Ok(PreparedRuntime{exact:false,wire_pin:move pin,envelope_pin:digest(envelope_wire),ticket:[],l:move l,p:move q,tick:move t})
+}
+pub fn floor_current_delivery_runtime(s:secret.durable.Session,p:secret.provision.EndpointProvision,i:secret.registry_v3.Installed,v:PreparedRuntime)->Result<secret.registry_v3.Current,Error> needs{secret.durable.Posix,secret.crypto.Sodium}{
+ if !v.exact{return floor_current_runtime(s,p,i,v)}
+ if !same_store(s,v.l){return .Err(.Stale)};floor_recovery_check(s,p,i)?
+ let .Ok(c)=secret.registry_v3.qualify_runtime(i,p,v.ticket,v.p.challenge,v.tick)else{return .Err(.Authority)};.Ok(move c)
+}
+pub fn consume_delivery_runtime(s:secret.durable.Session,p:secret.provision.EndpointProvision,i:secret.registry_v3.Installed,c:secret.registry_v3.Current,a:secret.gateway_authority.CallerAuthorization,b:secret.gateway_authority.BoundCall,v:PreparedRuntime,raw:[u8],envelope_wire:[u8])->Result<Reply,Error> needs{secret.durable.Posix,secret.clock.ClockSource,secret.crypto.Sodium}{
+ if !delivery_write(b){return consume_runtime(s,p,i,c,a,b,v,raw)}
+ if !same_store(s,v.l)||!scope(v.l.marker,p){return .Err(.Stale)}
+ let t=check_runtime(v.l)?;let at=secret.clock.runtime_tick_seconds(t)
+ if at!=secret.clock.runtime_tick_seconds(v.tick)||at<v.p.issued||at>=v.p.expiry{return .Err(.Clock)}
+ if !payload_matches(b,raw)||!secret.gateway_authority.match_runtime(i,c,p,a,b,v.p.challenge,t){return .Err(.Authority)}
+ let e=secret.gateway_authority.evidence(a);let l=v.l
+ if e.workspace!=l.marker.workspace||!e.runtime||e.member!=v.p.member||e.member_pk!=v.p.member_pk||e.generation!=v.p.generation||e.caller_pk!=v.p.caller||e.request_id!=v.p.request_id||e.effect_digest!=v.p.effect||e.binding.audience!=v.p.audience||e.registry_revision<l.floor||(e.registry_revision==l.floor&&e.registry_pin!=l.floor_pin)||e.expiry>v.p.expiry||v.wire_pin.len()!=32||v.envelope_pin!=digest(envelope_wire){return .Err(.Authority)}
+ let hit=replay_index(l,e.member,e.request_id)
+ if v.exact{
+  let .Some(j)=hit else{return .Err(.NotFound)};let old=l.replays[j]
+  if !l.used.contains(e.challenge)||old.code!=1||old.effect!=e.effect_digest||old.operation!=e.binding.operation||old.delivery.len()!=440||old.delivery[0..32]!=v.wire_pin{return .Err(.Conflict)}
+  let .Some(tv)=old.mutation else{return .Err(.Corrupt)};let ack=cp(old.delivery[256..440])
+  if !participant(tv,e.member)||!secret.provision.gateway_delivery_receipt_valid(p,tv.id,e.binding.peer,e.request_id,v.envelope_pin,ack){return .Err(.Receipt)}
+  let r=blank_reply();r.duplicate=true;r.mutation=.Some(tv.clone());r.delivery_receipt=move ack;return .Ok(r)
+ }
+ let .Some(pi)=pending_index(l,v.p.member,v.p.caller)else{return .Err(.Challenge)}
+ if !same_pending(l.pending[pi],v.p)||l.used.contains(e.challenge)||l.used.len()>=MAX_USED{return .Err(.Challenge)}
+ let ticket=floor_ticket(s,p,i,e.challenge)?;if ticket.len()!=224{return .Err(.Authority)}
+ let next=l.clone();remove_pending(mut next,pi);next.used.push(e.challenge.clone());next.clock=secret.clock.runtime_anchor_bytes(secret.clock.runtime_tick_anchor(t));next.floor=e.registry_revision;next.floor_pin=e.registry_pin.clone()
+ if hit is .Some(j){
+  let old=l.replays[j];if old.code!=1||old.effect!=e.effect_digest||old.operation!=e.binding.operation||old.delivery.len()!=440{return .Err(.Conflict)}
+  let .Some(tv)=old.mutation else{return .Err(.Corrupt)};let ack=cp(old.delivery[256..440])
+  if !participant(tv,e.member)||!secret.provision.gateway_delivery_receipt_valid(p,tv.id,e.binding.peer,e.request_id,v.envelope_pin,ack){return .Err(.Receipt)}
+  let r=blank_reply();r.duplicate=true;r.mutation=.Some(tv.clone());r.delivery_receipt=move ack;commit(s,l,next)?;return .Ok(r)
+ }
+ if l.replays.len()>=MAX_REQUESTS{return .Err(.Quota)}
+ // A rejected semantic request never commits this local copy of the ledger.
+ let r=effect(mut next,e,raw)?;let .Some(tv)=r.mutation else{return .Err(.Corrupt)}
+ let .Ok(ack)=secret.provision.gateway_delivery_receipt(p,tv.id,e.binding.peer,e.request_id,v.envelope_pin)else{return .Err(.Receipt)}
+ if !secret.provision.gateway_delivery_receipt_valid(p,tv.id,e.binding.peer,e.request_id,v.envelope_pin,ack){return .Err(.Receipt)}
+ let extra=v.wire_pin.clone();extra.push_bytes(ticket);extra.push_bytes(ack)
+ next.replays.push(Replay{delivery:move extra,member:e.member.clone(),request_id:e.request_id.clone(),effect:e.effect_digest.clone(),operation:e.binding.operation,code:1,mutation:.Some(tv.clone())})
+ r.delivery_receipt=ack.clone();commit(s,l,next)?;.Ok(r)
+}

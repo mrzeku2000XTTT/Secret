@@ -1,0 +1,82 @@
+{
+  "binaryPins": {
+    "control": "76f86a7c3840b98a203462f01bc45aa0f938c00f418b472b235b5173d88a5e8a",
+    "http": "c5a52ddcdfa07980a61f66aecf68ca9d3a9b6fd508607220ece5e8b356f2cb09",
+    "mcp": "6e8f3976844ec58641d65391a9ca708f973bcd0311d3ab074e6d02ada1df0f65"
+  },
+  "fixture": "86e24ca2dcb55485bb5f3480cee07b7d42992e91d7260d1a22abdb942fa02eae",
+  "actualRuntimeCases": [
+    {
+      "state": "committed_new",
+      "actualSigkill": true,
+      "allEndpointRootsUnchanged": true,
+      "exactSingleLogicalEffectAfterColdRestart": true,
+      "freshCrossTransportRetry": true,
+      "canonicalLedgerChecksumAndPhysicalProjection": true,
+      "separateProcessContentionChecked": true,
+      "event": "pending-create"
+    },
+    {
+      "state": "committed_new",
+      "actualSigkill": true,
+      "allEndpointRootsUnchanged": true,
+      "exactSingleLogicalEffectAfterColdRestart": true,
+      "freshCrossTransportRetry": true,
+      "canonicalLedgerChecksumAndPhysicalProjection": true,
+      "separateProcessContentionChecked": true,
+      "event": "pending-create"
+    },
+    {
+      "state": "committed_new",
+      "actualSigkill": true,
+      "allEndpointRootsUnchanged": true,
+      "exactSingleLogicalEffectAfterColdRestart": true,
+      "freshCrossTransportRetry": true,
+      "canonicalLedgerChecksumAndPhysicalProjection": true,
+      "separateProcessContentionChecked": true,
+      "event": "pending-create"
+    },
+    {
+      "state": "committed_new",
+      "actualSigkill": true,
+      "allEndpointRootsUnchanged": true,
+      "exactSingleLogicalEffectAfterColdRestart": true,
+      "freshCrossTransportRetry": true,
+      "canonicalLedgerChecksumAndPhysicalProjection": true,
+      "separateProcessContentionChecked": true,
+      "event": "pending-modify"
+    },
+    {
+      "state": "committed_new",
+      "actualSigkill": true,
+      "allEndpointRootsUnchanged": true,
+      "exactSingleLogicalEffectAfterColdRestart": true,
+      "freshCrossTransportRetry": true,
+      "canonicalLedgerChecksumAndPhysicalProjection": true,
+      "separateProcessContentionChecked": true,
+      "event": "pending-modify"
+    },
+    {
+      "state": "committed_new",
+      "actualSigkill": true,
+      "allEndpointRootsUnchanged": true,
+      "exactSingleLogicalEffectAfterColdRestart": true,
+      "freshCrossTransportRetry": true,
+      "canonicalLedgerChecksumAndPhysicalProjection": true,
+      "separateProcessContentionChecked": true,
+      "event": "pending-modify"
+    },
+    {
+      "state": "committed_new",
+      "actualSigkill": true,
+      "allEndpointRootsUnchanged": true,
+      "exactSingleLogicalEffectAfterColdRestart": true,
+      "freshCrossTransportRetry": true,
+      "canonicalLedgerChecksumAndPhysicalProjection": true,
+      "separateProcessContentionChecked": true,
+      "event": "ledger-move-to"
+    }
+  ],
+  "method": "bounded localhost fixture inotify + signal on own MCP child; no per-syscall stop or power-loss assertion",
+  "production": false
+}

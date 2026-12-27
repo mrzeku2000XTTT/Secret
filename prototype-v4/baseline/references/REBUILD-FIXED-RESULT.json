@@ -1,0 +1,26 @@
+{
+  "result": "byte_exact_rebuild_pass",
+  "review_code_sha256": "fcc6be70b7106cb95b02e7d43d4a1f52e8edd43d87885f449a1e324c901b6b65",
+  "original_rebuild_helper_sha256": "6b3fad3b9114fadd74c480d36e951bf4ac703ca6a65c0f7803cd7a3e2ba3a954",
+  "fixture_workspace_only_correction": true,
+  "frozen_77_file_source_manifest_sha256": "d6d1023ea81a0b458d48c9bfbe5a20edee7cd285b72f255102867408b5187943",
+  "changed_file_relative_to_original_release": [
+    "build_review.py",
+    "SHA256SUMS"
+  ],
+  "blood": "0.0.22 (#22a8a91f, store vintage #97d9c993)",
+  "clang": "19.1.7 (Debian 3+b1), x86_64-pc-linux-gnu",
+  "original_pinned_assets_verified": 4,
+  "exact_control_transport_native_checks": 3,
+  "exact_binary_pin_matches": 4,
+  "executable_sha256": {
+    "endpoint-v4-fixture-native": "86e24ca2dcb55485bb5f3480cee07b7d42992e91d7260d1a22abdb942fa02eae",
+    "gateway-control-final": "76f86a7c3840b98a203462f01bc45aa0f938c00f418b472b235b5173d88a5e8a",
+    "gateway-http-final": "c5a52ddcdfa07980a61f66aecf68ca9d3a9b6fd508607220ece5e8b356f2cb09",
+    "gateway-mcp-final": "6e8f3976844ec58641d65391a9ca708f973bcd0311d3ab074e6d02ada1df0f65"
+  },
+  "scope": "independent clean source-only offline rebuild; not a fresh transport/acceptance replay",
+  "network_downloads": false,
+  "private_state_roots_read": false,
+  "frozen_original_unchanged": true
+}

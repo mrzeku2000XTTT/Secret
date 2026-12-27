@@ -1,0 +1,16 @@
+{
+  "checks": [
+    "new signed floor before missing member history",
+    "real newer signed floor preimage preserved while committed floor is still older",
+    "install refuses history below signed floor without writes",
+    "stale but active member cannot clean pending",
+    "revoked member with matching signed revision cannot clean pending",
+    "independent member update did not alter pending workspace",
+    "current unrevoked member with authenticated exact lineage can explicitly clean",
+    "known floor and member history agree after repair"
+  ],
+  "count": 8,
+  "control": "76f86a7c3840b98a203462f01bc45aa0f938c00f418b472b235b5173d88a5e8a",
+  "fixture": "86e24ca2dcb55485bb5f3480cee07b7d42992e91d7260d1a22abdb942fa02eae",
+  "scope": "owner-only recovery/synthetic-only"
+}

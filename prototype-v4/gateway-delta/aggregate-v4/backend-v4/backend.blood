@@ -1,0 +1,73 @@
+// The same library entry is used by both real HTTP and MCP handlers.
+// Accepts only an opaque transport parser result. Never accepts an actor,
+// path, clock, role, accepted request or registry revision from a client.
+namespace secret.gateway_backend
+priv fn hx(b:[u8])->str{let o="";let digits:Vec<str>=["0","1","2","3","4","5","6","7","8","9","a","b","c","d","e","f"];for x in b{o.push(digits[(x>>4).to_u64()]);o.push(digits[(x&15).to_u64()])};o}
+priv fn task_json(v:secret.gateway_task_store.TaskView)->str{
+ "{\"id\":\"${hx(v.id)}\",\"issuer\":\"${hx(v.issuer)}\",\"worker\":\"${hx(v.worker)}\",\"status\":${v.status},\"version\":${v.version},\"progress\":${v.progress},\"requestedScopes\":${v.requested_scopes},\"offerDigest\":\"${hx(v.offer_digest)}\",\"resultDigest\":\"${hx(v.result_digest)}\",\"receiptCommitment\":\"${hx(v.receipt_commitment)}\",\"lastPayloadDigest\":\"${hx(v.last_payload_digest)}\"}"
+}
+priv fn maybe_task(v:Option<secret.gateway_task_store.TaskView>)->str{if v is .Some(x){return task_json(x)};"null"}
+priv fn page_num(x:Option<u64>)->str{if x is .Some(n){return "$n"};"null"}
+priv fn project(r:secret.gateway_task_store.Reply,b:secret.gateway_authority.Binding,i:secret.registry_v3.Installed)->Result<str,Error>{
+ if !r.synthetic_only||r.anchor_confirmed{return .Err(.Denied)}
+ let tasks="";for t in r.tasks{if tasks!=""{tasks.push(",")};tasks.push(task_json(t))}
+ let agents="";let next=page_num(r.next_cursor)
+ if r.identity_read{if b.operation!=secret.gateway_authority.LIST_AGENTS||b.page==0||b.page>64{return .Err(.Denied)}
+ let draft=secret.identity.latest(secret.registry_v3.registry(i));let total=draft.members.len()
+ if b.cursor<total{let count:u64=0;let idx=b.cursor;while idx<total&&count<b.page{let who=draft.members[idx];if count!=0{agents.push(",")};agents.push("{\"id\":\"${hx(who.id)}\",\"generation\":${who.generation},\"revoked\":${who.revoked}}");idx+=1;count+=1};if idx<total{next="$idx"}}}
+ // The owner-authenticated accepted-delivery receipt is distinct from an
+ // application ReceiptNotice or a settlement proof. Reads expose no receipt.
+ let delivery=""
+ if r.delivery_receipt.len()!=0{
+  if r.delivery_receipt.len()!=184||r.mutation.is_none(){return .Err(.Denied)}
+  let commit=hx(r.delivery_receipt[88..120]);let signature=hx(r.delivery_receipt[120..184])
+  delivery="\"deliveryReceiptCommitment\":\"$commit\",\"deliveryReceiptSignature\":\"$signature\","
+ }
+ .Ok("{${delivery}\"duplicate\":${r.duplicate},\"mutation\":${maybe_task(r.mutation)},\"tasks\":[$tasks],\"nextCursor\":$next,\"receipt\":${maybe_task(r.receipt)},\"agents\":[$agents],\"syntheticOnly\":true,\"anchorConfirmed\":false,\"verifiedSignature\":false}")
+}
+// Neither a valid encrypted frame alone nor a valid caller grant alone can
+// write a task. Resolve fixed-width public references through the installed
+// signed registry, open with the existing provisioned endpoint, and check the
+// exact canonical task against the separately authenticated caller's action.
+priv fn verified_task_payload(i:secret.registry_v3.Installed,cur:secret.registry_v3.Current,p:secret.provision.EndpointProvision,v:secret.gateway_task_store.PreparedRuntime,b:secret.gateway_authority.BoundCall,r:secret.gateway_authority.Request,raw:[u8])->Result<Vec<u8>,Error> needs{secret.crypto.Sodium}{
+ let f=secret.gateway_authority.binding_fields(b)
+ if f.operation!=secret.gateway_authority.CREATE_TASK&&f.operation!=secret.gateway_authority.TRANSITION{if raw.len()!=0{return .Err(.Denied)};return .Ok([])}
+ let .Ok(packet)=secret.wire.parse(raw)else{return .Err(.Denied)};let m=secret.wire.metadata(packet)
+ if m.workspace!=secret.provision.workspace(p)||m.sender!=secret.provision.member_id(p)||m.recipient!=f.peer||m.task!=f.task||m.message!=r.request_id||m.kind!=f.kind||m.expiry>r.expiry||f.expected_version==std.u64.MAX||m.sequence!=f.expected_version+1{return .Err(.Denied)}
+ let .Some(sender)=secret.registry_v3.member(i,m.sender)else{return .Err(.Denied)};let .Some(receiver)=secret.registry_v3.member(i,m.recipient)else{return .Err(.Denied)}
+ let .Some(pair)=secret.registry_v3.pair(i,m.sender,m.recipient)else{return .Err(.Denied)}
+ let .Ok(opened)=secret.provision.open_local(p,packet,sender.public_key,receiver.public_key,sender.generation,receiver.generation,pair.key_digest)else{return .Err(.Denied)}
+ let tick=secret.gateway_task_store.runtime_tick(v)
+ let .Ok(wire_authority)=secret.registry_v3.authorize_runtime(i,cur,p,packet,opened,tick)else{return .Err(.Denied)}
+ if !secret.identity.match_live_runtime(secret.registry_v3.registry(i),wire_authority,m.sender,packet,tick){return .Err(.Denied)}
+ let plain=secret.crypto.plaintext(opened)
+ let .Ok(actual)=secret.gateway_authority.bind_call(f.audience,f.operation,f.task,f.peer,f.receipt,f.cursor,f.page,f.expected_version,plain)else{return .Err(.Denied)}
+ let .Ok(expected)=secret.gateway_authority.effect_digest(f)else{return .Err(.Denied)};let .Ok(got)=secret.gateway_authority.effect_digest(secret.gateway_authority.binding_fields(actual))else{return .Err(.Denied)}
+ if expected!=got{return .Err(.Denied)}
+ .Ok(move plain)
+}
+priv fn with_local(s:secret.durable.Session,local:secret.endpoint_v3.GatewayLocal,c:secret.gateway_transport.ParsedCall,g:secret.gateway_authority.Grant,r:secret.gateway_authority.Request)->Result<str,Error> needs{secret.durable.Posix,secret.clock.ClockSource,secret.crypto.Sodium}{
+ let p=secret.endpoint_v3.gateway_local_provision(local);let i=secret.endpoint_v3.gateway_local_installed(local)
+ let observed=secret.endpoint_v3.gateway_local_floor_ticket(local)
+ if observed.len()!=0{if secret.gateway_task_store.floor_observe(s,p,observed).is_err(){return .Err(.Denied)}}
+ if secret.endpoint_v3.gateway_local_required_revision(local)!=secret.registry_v3.revision(i)||secret.endpoint_v3.gateway_local_required_pin(local)!=secret.registry_v3.pin(i){return .Err(.Denied)}
+ let b=secret.gateway_transport.bound(c)
+ let envelope=secret.gateway_transport.payload_wire(c)
+ let .Ok(v)=secret.gateway_task_store.prepare_delivery_runtime(s,p,b,r.request_id,g.caller_pk,secret.gateway_transport.grant_wire(c),secret.gateway_transport.request_wire(c),envelope)else{return .Err(.Denied)}
+ let .Ok(cur)=secret.gateway_task_store.floor_current_delivery_runtime(s,p,i,v)else{return .Err(.Denied)}
+ let .Ok(a)=secret.gateway_authority.authorization_runtime(i,cur,p,secret.gateway_transport.grant_wire(c),secret.gateway_transport.request_wire(c),b,secret.gateway_task_store.runtime_challenge(v),secret.gateway_task_store.runtime_tick(v))else{return .Err(.Denied)}
+ let plain=verified_task_payload(i,cur,p,v,b,r,envelope)?
+ let .Ok(reply)=secret.gateway_task_store.consume_delivery_runtime(s,p,i,cur,a,b,v,plain,envelope)else{return .Err(.Denied)}
+ project(reply,secret.gateway_authority.binding_fields(b),i)
+}
+priv fn under_lock(s:secret.durable.Session,root:str,c:secret.gateway_transport.ParsedCall,g:secret.gateway_authority.Grant,r:secret.gateway_authority.Request)->Result<str,Error> needs{secret.durable.Posix,secret.clock.ClockSource,secret.crypto.Sodium}{
+ scan_members(s,root)?
+ let h=open_member(s,root,g.member)?;let out=with_local(s,h.local,c,g,r);if secret.durable.close(mut h.session).is_err(){return .Err(.Storage)};out
+}
+pub fn execute(root:str,call:secret.gateway_transport.ParsedCall)->Result<str,Error> needs{secret.durable.Posix,secret.clock.ClockSource,secret.crypto.Sodium}{
+ if !valid_root(root){return .Err(.Invalid)}
+ let .Ok((g,_))=secret.gateway_authority.decode_grant(secret.gateway_transport.grant_wire(call))else{return .Err(.Denied)}
+ let .Ok((r,_))=secret.gateway_authority.decode_request(secret.gateway_transport.request_wire(call))else{return .Err(.Denied)}
+ let .Ok(s)=secret.durable.open_write(root)else{return .Err(.Storage)}
+ let out=under_lock(s,root,call,g,r);if secret.durable.close(mut s).is_err(){return .Err(.Storage)};out
+}

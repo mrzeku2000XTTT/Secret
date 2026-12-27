@@ -1,0 +1,33 @@
+namespace secret.provision
+priv fn token16(n:u8)->Vec<u8>{Vec.filled(16,n)}
+priv fn token32(n:u8)->Vec<u8>{Vec.filled(32,n)}
+test "accepted task receipt preserves the V3 signature and canonical field order"{
+ provide {secret.crypto.Sodium}{
+ let w=token16(1);let who=token16(2);let peer=token16(3);let task=token16(4);let req=token16(5);let h=token32(6)
+ let .Ok(owner)=generate_admin(w)else{assert false;return}
+ let .Ok(e)=generate_endpoint(w,who,1)else{assert false;return}
+ let .Ok(p)=bind_endpoint(e,admin_public(owner),token32(7))else{assert false;return}
+ let .Ok(ack)=gateway_delivery_receipt(p,task,peer,req,h)else{assert false;return}
+ assert ack.len()==184&&ack[16..24]==b"SECRCP01"&&ack[56..88]==h&&ack[0..16]!=req
+ let c=cp(b"SECRET_RECEIPT_CANONICAL_V1");c.push_bytes(w);c.push_bytes(task);c.push_bytes(ack[0..16]);c.push_bytes(req);c.push_bytes(h);c.push_bytes(ack[24..56]);c.push_bytes(who);c.push_bytes(peer)
+ let canonical=cp(std.crypto.sha256(c));assert ack[88..120]==canonical
+ assert secret.crypto.verify_receipt(public_key(p),canonical,ack[120..184]);assert gateway_delivery_receipt_valid(p,task,peer,req,h,ack)
+ }
+}
+test "accepted task receipt locks workspace participant request and ciphertext context"{
+ provide {secret.crypto.Sodium}{
+ let w=token16(1);let who=token16(2);let peer=token16(3);let task=token16(4);let req=token16(5);let h=token32(6)
+ let .Ok(owner)=generate_admin(w)else{assert false;return}
+ let .Ok(e)=generate_endpoint(w,who,1)else{assert false;return}
+ let .Ok(p)=bind_endpoint(e,admin_public(owner),token32(7))else{assert false;return}
+ let .Ok(ack)=gateway_delivery_receipt(p,task,peer,req,h)else{assert false;return}
+ let .Ok(f)=generate_endpoint(w,who,1)else{assert false;return}
+ let .Ok(other)=bind_endpoint(f,admin_public(owner),token32(7))else{assert false;return}
+ assert !gateway_delivery_receipt_valid(other,task,peer,req,h,ack)
+ assert !gateway_delivery_receipt_valid(p,token16(45),peer,req,h,ack)
+ assert !gateway_delivery_receipt_valid(p,task,who,req,h,ack)
+ assert !gateway_delivery_receipt_valid(p,task,peer,task,h,ack)
+ assert !gateway_delivery_receipt_valid(p,task,peer,req,token32(9),ack)
+ assert !gateway_delivery_receipt_valid(p,task,peer,req,h,ack[0..183])
+ }
+}

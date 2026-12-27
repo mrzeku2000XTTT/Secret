@@ -1,0 +1,42 @@
+namespace secret.mcp
+priv fn test_gw_repeat(s:str,n:u64)->str{
+ let b=std.bytes.Bytes.new();for _ in 0..n{b.push_str(s)}
+ try{b.to_str()?}catch{std.Malformed{..}=>""}
+}
+priv fn test_gw_args()->str{
+ let g=test_gw_repeat("01",304);let r=test_gw_repeat("02",293)
+ "{\"grant\":\"$g\",\"request\":\"$r\",\"cursor\":0,\"page\":16}"
+}
+test "original legacy readiness router does not mint authenticated task pending"{
+ let st:u8=0
+ let init="{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\"}}"
+ let notify="{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}"
+ assert dispatch(std.bytes.of_str(init),mut st).is_some()&&st==1
+ assert dispatch(std.bytes.of_str(notify),mut st).is_none()&&st==2
+ let a=test_gw_args()
+ let call="{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"secret.list_tasks\",\"arguments\":$a}}"
+ let .Some(denied)=dispatch(std.bytes.of_str(call),mut st)else{assert false;return};assert denied.contains("Unknown or disabled tool")
+ let f=dispatch_gateway(std.bytes.of_str(call),mut st)
+ let .Some(p)=f.pending else{assert false;return}
+ let b=secret.gateway_authority.binding_fields(secret.gateway_transport.bound(pending_call(p)))
+ assert f.reply.is_none()&&b.audience==2&&b.operation==1&&b.page==16
+ assert gateway_refused(p).contains("refused")
+ let list="{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/list\"}"
+ let f2=dispatch_gateway(std.bytes.of_str(list),mut st);assert f2.pending.is_none()
+ let .Some(v)=f2.reply else{assert false;return};assert v.contains("secret.accept_task")&&v.contains("secret.create_task")
+ let .Some(old)=dispatch(std.bytes.of_str(list),mut st)else{assert false;return};assert !old.contains("secret.create_task")
+}
+test "modern per-request metadata validated before any task pending and notifications never execute"{
+ let st:u8=0;let a=test_gw_args()
+ let meta="{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{}}"
+ let p="{\"name\":\"secret.list_tasks\",\"arguments\":$a,\"_meta\":$meta}"
+ let good="{\"jsonrpc\":\"2.0\",\"id\":20,\"method\":\"tools/call\",\"params\":$p}"
+ let f=dispatch_gateway(std.bytes.of_str(good),mut st);assert f.pending.is_some()&&f.reply.is_none()&&st==0
+ let notification="{\"jsonrpc\":\"2.0\",\"method\":\"tools/call\",\"params\":$p}"
+ let n=dispatch_gateway(std.bytes.of_str(notification),mut st);assert n.pending.is_none()&&n.reply.is_none()
+ let badmeta="{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\"}"
+ let bad="{\"jsonrpc\":\"2.0\",\"id\":21,\"method\":\"tools/call\",\"params\":{\"name\":\"secret.list_tasks\",\"arguments\":$a,\"_meta\":$badmeta}}"
+ let n2=dispatch_gateway(std.bytes.of_str(bad),mut st);assert n2.pending.is_none()&&n2.reply.is_some()
+ let extra="{\"jsonrpc\":\"2.0\",\"id\":22,\"method\":\"tools/call\",\"params\":{\"name\":\"secret.list_tasks\",\"arguments\":$a,\"_meta\":$meta,\"requestState\":{}}}"
+ let n3=dispatch_gateway(std.bytes.of_str(extra),mut st);assert n3.pending.is_none()&&n3.reply.is_some()
+}

@@ -1,0 +1,111 @@
+// Opaque durable current-authorization and CAS boundary. One private
+// workspace root shared by separately enrolled local endpoint participants.
+namespace secret.gateway_task_store
+pub const MARKER_FILE:str="gateway.anchor"
+pub const LEDGER_FILE:str="gateway.ledger"
+@derive(Copy)
+pub struct Health{pub ready:bool,pub mode:secret.durable.Mode,pub synthetic_only:bool,pub local_only:bool}
+pub struct PreparedLab{priv l:Ledger,priv p:Pending,priv tick:secret.clock.LabTick}
+pub struct PreparedRuntime{priv l:Ledger,priv p:Pending,priv tick:secret.clock.RuntimeTick}
+priv fn de(e:secret.durable.Error)->Error{match e{.Stale=>.Stale,.CommitUnknown=>.CommitUnknown,.Bounds=>.Bounds,.Corrupt=>.Corrupt,.Existing=>.Conflict,.Missing=>.NotFound,.Pending=>.Stale,_=>.Io}}
+priv fn load(s:secret.durable.Session)->Result<Ledger,Error> needs{secret.durable.Posix}{
+ let .Ok(m)=secret.durable.read(s,MARKER_FILE,156)else{return .Err(.Corrupt)};let marker=marker_parse(m)?
+ let .Ok(raw)=secret.durable.read(s,LEDGER_FILE,MAX_LEDGER)else{return .Err(.Corrupt)};ledger_parse(marker,raw)
+}
+priv fn scope(m:Marker,p:secret.provision.EndpointProvision)->bool{
+ let a=secret.provision.endpoint_anchor(p);m.workspace==secret.provision.anchor_workspace(a)&&m.admin==secret.provision.anchor_admin(a)&&m.genesis==secret.provision.anchor_genesis(a)
+}
+priv fn scoped_load(s:secret.durable.Session,p:secret.provision.EndpointProvision,mode:secret.durable.Mode)->Result<Ledger,Error> needs{secret.durable.Posix}{let l=load(s)?;if l.marker.mode!=mode||!scope(l.marker,p){return .Err(.Scope)};.Ok(l)}
+// Explicit initialization; marker and empty image are separate bootstrap
+// publications. Partial initialization fails closed until administrator
+// handles it explicitly. Every later logical effect is one ledger CAS.
+priv fn init(s:secret.durable.Session,p:secret.provision.EndpointProvision,mode:secret.durable.Mode,anchor:[u8])->Result<(),Error> needs{secret.durable.Posix,secret.crypto.Sodium}{
+ if !anchor_ok(mode,anchor){return .Err(.Clock)}
+ let .Ok(m)=secret.durable.exists(s,MARKER_FILE)else{return .Err(.Io)};let .Ok(a)=secret.durable.exists(s,LEDGER_FILE)else{return .Err(.Io)};if m||a{return .Err(.Conflict)}
+ let p0=secret.provision.endpoint_anchor(p);let .Ok(nonce)=secret.crypto.random_bytes32()else{return .Err(.Authority)}
+ let .Some(marker_raw)=marker_bytes(mode,secret.provision.anchor_workspace(p0),secret.provision.anchor_admin(p0),secret.provision.anchor_genesis(p0),nonce)else{return .Err(.Scope)}
+ let marker=marker_parse(marker_raw)?;let l=Ledger{marker:move marker,clock:cp(anchor),floor:0,floor_pin:z32(),tasks:[],pending:[],used:[],replays:[],raw:[]};let raw=ledger_bytes(l)?
+ if secret.durable.replace(s,MARKER_FILE,[],marker_raw) is .Err(e){return .Err(de(e))};if secret.durable.replace(s,LEDGER_FILE,[],raw) is .Err(e){return .Err(de(e))};.Ok(())
+}
+pub fn init_lab(s:secret.durable.Session,p:secret.provision.EndpointProvision,now:secret.clock.LabNow)->Result<(),Error> needs{secret.durable.Posix,secret.crypto.Sodium}{init(s,p,.Lab,secret.clock.lab_anchor_bytes(secret.clock.start_lab(now)))}
+pub fn init_runtime(s:secret.durable.Session,p:secret.provision.EndpointProvision)->Result<(),Error> needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{let .Ok(n)=secret.clock.read_runtime()else{return .Err(.Clock)};init(s,p,.Runtime,secret.clock.runtime_anchor_bytes(secret.clock.start_runtime(n)))}
+// Safe health projection only: no workspace/member/request/task identities,
+// no counts, no title/result data, clock updates, challenge use or cleanup.
+pub fn health(s:secret.durable.Session)->Result<Health,Error> needs{secret.durable.Posix}{let l=load(s)?;.Ok(Health{ready:true,mode:l.marker.mode,synthetic_only:true,local_only:true})}
+priv fn check_lab(l:Ledger,now:secret.clock.LabNow)->Result<secret.clock.LabTick,Error>{let .Ok(a)=secret.clock.parse_lab_anchor(l.clock)else{return .Err(.Clock)};let .Ok(t)=secret.clock.advance_lab(now,a)else{return .Err(.Clock)};.Ok(t)}
+priv fn check_runtime(l:Ledger)->Result<secret.clock.RuntimeTick,Error> needs{secret.clock.ClockSource}{let .Ok(a)=secret.clock.parse_runtime_anchor(l.clock)else{return .Err(.Clock)};let .Ok(n)=secret.clock.read_runtime()else{return .Err(.Clock)};let .Ok(t)=secret.clock.advance_runtime(n,a)else{return .Err(.Clock)};.Ok(t)}
+priv fn same_store(s:secret.durable.Session,l:Ledger)->bool needs{secret.durable.Posix}{
+ let .Ok(a)=secret.durable.read(s,MARKER_FILE,156)else{return false};let .Ok(b)=secret.durable.read(s,LEDGER_FILE,MAX_LEDGER)else{return false};a==l.marker.raw&&b==l.raw
+}
+priv fn commit(s:secret.durable.Session,old:Ledger,next:Ledger)->Result<(),Error> needs{secret.durable.Posix}{
+ if old.marker.raw!=next.marker.raw||!same_store(s,old){return .Err(.Stale)};let raw=ledger_bytes(next)?
+ if secret.durable.replace(s,LEDGER_FILE,old.raw,raw) is .Err(e){return .Err(de(e))};.Ok(())
+}
+priv fn call_effect(b:secret.gateway_authority.BoundCall)->Result<Vec<u8>,Error>{let .Ok(e)=secret.gateway_authority.effect_digest(secret.gateway_authority.binding_fields(b))else{return .Err(.Payload)};.Ok(e)}
+priv fn challenge_unique(l:Ledger,x:[u8])->bool{if !nz(x,32)||l.used.contains(cp(x)){return false};for p in l.pending{if p.challenge==x{return false}};true}
+// Issuing a random pending observation challenge is not authorization.
+// It only binds this independently enrolled member, caller key, request ID,
+// parsed effect and audience; previous pending challenge is never reusable.
+priv fn issue(s:secret.durable.Session,l:Ledger,p:secret.provision.EndpointProvision,b:secret.gateway_authority.BoundCall,request:[u8],caller:[u8],at:u64,anchor:[u8])->Result<Challenge,Error> needs{secret.durable.Posix,secret.crypto.Sodium}{
+ if !nz(request,16)||!nz(caller,32)||caller==secret.provision.public_key(p)||caller==l.marker.admin||at==0||at>=secret.clock.MAX_SECONDS-CHALLENGE_TTL{return .Err(.Bounds)}
+ let member=secret.provision.member_id(p);if l.used.len()+l.pending.len()>=MAX_USED||(l.replays.len()>=MAX_REQUESTS&&replay_index(l,member,request).is_none()){return .Err(.Quota)};let effect=call_effect(b)?;let audience=secret.gateway_authority.binding_fields(b).audience;let next=l.clone();let old=pending_index(l,member,caller)
+ if old is .Some(i){if next.used.len()>=MAX_USED{return .Err(.Quota)};next.used.push(next.pending[i].challenge.clone());remove_pending(mut next,i)}else if next.pending.len()>=MAX_PENDING{return .Err(.Quota)}
+ let ch:Vec<u8>=[];for _ in 0..3{let .Ok(v)=secret.crypto.random_bytes32()else{return .Err(.Authority)};if challenge_unique(next,v){ch=v;break}}
+ if ch.len()!=32{return .Err(.Challenge)}
+ let q=Pending{member:member,member_pk:secret.provision.public_key(p),generation:secret.provision.generation(p),caller:cp(caller),request_id:cp(request),effect:move effect,audience:audience,challenge:ch.clone(),issued:at,expiry:at+CHALLENGE_TTL}
+ next.pending.push(q);next.clock=cp(anchor);commit(s,l,next)?;.Ok(Challenge{value:move ch,issued:at,expiry:at+CHALLENGE_TTL})
+}
+pub fn issue_lab(s:secret.durable.Session,p:secret.provision.EndpointProvision,b:secret.gateway_authority.BoundCall,request:[u8],caller:[u8],now:secret.clock.LabNow)->Result<Challenge,Error> needs{secret.durable.Posix,secret.crypto.Sodium}{let l=scoped_load(s,p,.Lab)?;let t=check_lab(l,now)?;issue(s,l,p,b,request,caller,secret.clock.lab_tick_seconds(t),secret.clock.lab_anchor_bytes(secret.clock.lab_tick_anchor(t)))}
+pub fn issue_runtime(s:secret.durable.Session,p:secret.provision.EndpointProvision,b:secret.gateway_authority.BoundCall,request:[u8],caller:[u8])->Result<Challenge,Error> needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{let l=scoped_load(s,p,.Runtime)?;let t=check_runtime(l)?;issue(s,l,p,b,request,caller,secret.clock.runtime_tick_seconds(t),secret.clock.runtime_anchor_bytes(secret.clock.runtime_tick_anchor(t)))}
+priv fn pending_for(l:Ledger,p:secret.provision.EndpointProvision,b:secret.gateway_authority.BoundCall,request:[u8],caller:[u8],at:u64)->Result<Pending,Error>{
+ let .Some(i)=pending_index(l,secret.provision.member_id(p),caller)else{return .Err(.Challenge)};let q=l.pending[i];let e=call_effect(b)?
+ if !secret.provision.matches_member(p,l.marker.workspace,q.member,q.member_pk,q.generation)||q.request_id!=request||q.effect!=e||q.audience!=secret.gateway_authority.binding_fields(b).audience||q.issued>at||q.expiry<=at||l.used.contains(q.challenge){return .Err(.Challenge)};.Ok(q.clone())
+}
+pub fn prepare_lab(s:secret.durable.Session,p:secret.provision.EndpointProvision,b:secret.gateway_authority.BoundCall,request:[u8],caller:[u8],now:secret.clock.LabNow)->Result<PreparedLab,Error> needs{secret.durable.Posix}{let l=scoped_load(s,p,.Lab)?;let t=check_lab(l,now)?;let q=pending_for(l,p,b,request,caller,secret.clock.lab_tick_seconds(t))?;.Ok(PreparedLab{l:move l,p:move q,tick:move t})}
+pub fn prepare_runtime(s:secret.durable.Session,p:secret.provision.EndpointProvision,b:secret.gateway_authority.BoundCall,request:[u8],caller:[u8])->Result<PreparedRuntime,Error> needs{secret.durable.Posix,secret.clock.ClockSource}{let l=scoped_load(s,p,.Runtime)?;let t=check_runtime(l)?;let q=pending_for(l,p,b,request,caller,secret.clock.runtime_tick_seconds(t))?;.Ok(PreparedRuntime{l:move l,p:move q,tick:move t})}
+pub fn lab_challenge(v:PreparedLab)->Vec<u8>{v.p.challenge.clone()}
+pub fn runtime_challenge(v:PreparedRuntime)->Vec<u8>{v.p.challenge.clone()}
+pub fn lab_tick(v:PreparedLab)->secret.clock.LabTick{v.tick}
+pub fn runtime_tick(v:PreparedRuntime)->secret.clock.RuntimeTick{v.tick.clone()}
+priv fn payload_matches(b:secret.gateway_authority.BoundCall,raw:[u8])->bool{
+ let x=secret.gateway_authority.binding_fields(b)
+ if x.operation!=secret.gateway_authority.CREATE_TASK&&x.operation!=secret.gateway_authority.TRANSITION{return raw.len()==0}
+ let .Some(p)=secret.tasks.decode(raw)else{return false};let .Some(d)=secret.tasks.payload_digest(p)else{return false};d==x.payload_digest&&raw[8]==x.kind
+}
+priv fn same_pending(a:Pending,b:Pending)->bool{a.member==b.member&&a.member_pk==b.member_pk&&a.generation==b.generation&&a.caller==b.caller&&a.request_id==b.request_id&&a.effect==b.effect&&a.audience==b.audience&&a.challenge==b.challenge&&a.issued==b.issued&&a.expiry==b.expiry}
+// Called only *after* independently checking exact current authority token
+// against actual parsed BoundCall, persisted pending challenge, clock and
+// current registry. One ledger CAS commits challenge retirement, floor and
+// immutable idempotency decision together with any task state effect.
+priv fn finish(s:secret.durable.Session,l:Ledger,p:Pending,e:secret.gateway_authority.Evidence,raw:[u8],anchor:[u8])->Result<Reply,Error> needs{secret.durable.Posix}{
+ if e.workspace!=l.marker.workspace||e.runtime!=(l.marker.mode is .Runtime)||e.member!=p.member||e.member_pk!=p.member_pk||e.generation!=p.generation||e.caller_pk!=p.caller||e.request_id!=p.request_id||e.effect_digest!=p.effect||e.binding.audience!=p.audience||e.challenge!=p.challenge||e.at<p.issued||e.at>=p.expiry||e.expiry<=e.at||e.expiry>p.expiry{return .Err(.Challenge)}
+ // Persist highest observed authentic registry floor across all members.
+ // No stale duplicate receives a result, even if its old grant still verifies.
+ if e.registry_revision<l.floor||(e.registry_revision==l.floor&&e.registry_pin!=l.floor_pin){return .Err(.Stale)}
+ let .Some(i)=pending_index(l,p.member,p.caller)else{return .Err(.Challenge)};if !same_pending(l.pending[i],p)||l.used.contains(p.challenge){return .Err(.Challenge)}
+ if l.used.len()>=MAX_USED{return .Err(.Quota)};let next=l.clone();remove_pending(mut next,i);next.used.push(p.challenge.clone());next.clock=cp(anchor);next.floor=e.registry_revision;next.floor_pin=e.registry_pin.clone()
+ if replay_index(l,e.member,e.request_id) is .Some(j){
+  let old=l.replays[j]
+  if old.effect!=e.effect_digest||old.operation!=e.binding.operation{commit(s,l,next)?;return .Err(.Conflict)}
+  if old.code>=2{commit(s,l,next)?;return .Err(semantic_error(old.code))}
+  if old.code==1{let .Some(t)=old.mutation else{return .Err(.Corrupt)};if !participant(t,e.member){return .Err(.Authority)};let r=blank_reply();r.duplicate=true;r.mutation=.Some(t.clone());commit(s,l,next)?;return .Ok(r)}
+  // Read retries consume a fresh challenge/current grant and return only
+  // the current authorized participant projection, never old private data.
+  let q=effect(mut next,e,raw);commit(s,l,next)?;let r=q?;r.duplicate=true;return .Ok(r)
+ }
+ if l.replays.len()>=MAX_REQUESTS{return .Err(.Quota)}
+ let q=effect(mut next,e,raw)
+ let code:u8=0;let snapshot:Option<TaskView>=.None
+ if q is .Ok(r){if r.mutation is .Some(t){code=1;snapshot=.Some(t.clone())}}else if q is .Err(err){code=error_code(err)}
+ next.replays.push(Replay{member:e.member.clone(),request_id:e.request_id.clone(),effect:e.effect_digest.clone(),operation:e.binding.operation,code:code,mutation:move snapshot});commit(s,l,next)?;q
+}
+pub fn consume_lab(s:secret.durable.Session,p:secret.provision.EndpointProvision,i:secret.registry_v3.Installed,c:secret.registry_v3.Current,a:secret.gateway_authority.CallerAuthorization,b:secret.gateway_authority.BoundCall,v:PreparedLab,raw:[u8],now:secret.clock.LabNow)->Result<Reply,Error> needs{secret.durable.Posix}{
+ if !same_store(s,v.l)||!scope(v.l.marker,p){return .Err(.Stale)};let t=check_lab(v.l,now)?;if secret.clock.lab_tick_seconds(t)!=secret.clock.lab_tick_seconds(v.tick){return .Err(.Clock)}
+ if !payload_matches(b,raw)||!secret.gateway_authority.match_lab(i,c,p,a,b,v.p.challenge,t){return .Err(.Authority)}
+ finish(s,v.l,v.p,secret.gateway_authority.evidence(a),raw,secret.clock.lab_anchor_bytes(secret.clock.lab_tick_anchor(t)))
+}
+pub fn consume_runtime(s:secret.durable.Session,p:secret.provision.EndpointProvision,i:secret.registry_v3.Installed,c:secret.registry_v3.Current,a:secret.gateway_authority.CallerAuthorization,b:secret.gateway_authority.BoundCall,v:PreparedRuntime,raw:[u8])->Result<Reply,Error> needs{secret.durable.Posix,secret.clock.ClockSource}{
+ if !same_store(s,v.l)||!scope(v.l.marker,p){return .Err(.Stale)};let t=check_runtime(v.l)?;if secret.clock.runtime_tick_seconds(t)!=secret.clock.runtime_tick_seconds(v.tick){return .Err(.Clock)}
+ if !payload_matches(b,raw)||!secret.gateway_authority.match_runtime(i,c,p,a,b,v.p.challenge,t){return .Err(.Authority)}
+ finish(s,v.l,v.p,secret.gateway_authority.evidence(a),raw,secret.clock.runtime_anchor_bytes(secret.clock.runtime_tick_anchor(t)))
+}

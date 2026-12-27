@@ -1,0 +1,1 @@
+Workspace{members:["authority", "clock", "crypto", "durable", "endpoint-v3", "gateway-v4", "http", "identity", "mcp", "provision", "receipts", "registry-v3", "state", "task-store-v4", "tasks", "wire", "backend-v4", "control-v4"],toolchain:"0.0.22"}

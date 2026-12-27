@@ -1,0 +1,31 @@
+// Additional IVY-004 gate for observing existing independent V3 endpoint
+// state, rather than treating a caller's selected member as the whole scope.
+// The selected member is separately held and checked through the final effect.
+namespace secret.gateway_task_store
+priv fn note_image(s:secret.durable.Session,p:secret.provision.EndpointProvision,i:secret.registry_v3.Installed,raw:[u8])->Result<(Ledger,FloorImage),Error> needs{secret.durable.Posix,secret.crypto.Sodium}{
+ let (l,x)=floor_open(s,p)?
+ let .Ok(ps)=secret.registry_v3.gateway_floor_lineage(i,p)else{return .Err(.Scope)}
+ // Every observed valid lineage (incl a lower revision from an independent
+ // member) is useful historical knowledge. No old lineage may lower a pin.
+ for j in 0..ps.len(){if !zero(x.pins[j])&&x.pins[j]!=ps[j]{return .Err(.Conflict)}}
+ for j in 0..ps.len(){x.pins[j]=ps[j].clone()}
+ if raw.len()==0{
+  // A V3 root without a signed expectation is only valid at pinned genesis.
+  if ps.len()!=1{return .Err(.Authority)}
+ }else{
+  // Authenticate with the independent member's provisioned anchor. This
+  // prior ticket may be old/expired or non-pending: it is only knowledge.
+  let .Ok(f)=secret.registry_v3.verify_expected_floor(secret.provision.endpoint_anchor(p),raw)else{return .Err(.Authority)}
+  let r=secret.registry_v3.floor_revision(f);let v=secret.registry_v3.floor_pin(f)
+  if r<ps.len(){return .Err(.Authority)}
+  if !zero(x.pins[r-1])&&x.pins[r-1]!=v{return .Err(.Conflict)}
+  x.pins[r-1]=move v
+ }
+ // The scan never stages a gateway challenge, clocks, idempotency or tasks.
+ // Commit higher authenticated knowledge before the selected call advances.
+ .Ok((move l,move x))
+}
+pub fn floor_note_endpoint(s:secret.durable.Session,p:secret.provision.EndpointProvision,i:secret.registry_v3.Installed,raw:[u8])->Result<(),Error> needs{secret.durable.Posix,secret.crypto.Sodium}{let (l,x)=note_image(s,p,i,raw)?;floor_save(s,l,x)}
+// Explicit recovery may not change knowledge while validating prior state.
+pub fn floor_endpoint_known(s:secret.durable.Session,p:secret.provision.EndpointProvision,i:secret.registry_v3.Installed,raw:[u8])->Result<(),Error> needs{secret.durable.Posix,secret.crypto.Sodium}{let (l,x)=note_image(s,p,i,raw)?;if floor_pack(l,x)?!=x.raw{return .Err(.Stale)};.Ok(())}
+

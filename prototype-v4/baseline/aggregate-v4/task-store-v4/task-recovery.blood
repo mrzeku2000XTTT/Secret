@@ -1,0 +1,12 @@
+namespace secret.gateway_task_store
+// No cleanup based on file length, a magic string, a claimed revision,
+// an arbitrary byte in a pending record, or stale / unverifiable state.
+pub fn recover_task_ledger(s:secret.durable.Session,p:secret.provision.EndpointProvision)->Result<bool,Error> needs{secret.durable.Posix}{
+ let (l,f)=floor_open(s,p)?
+ let pending=secret.durable.read(s,"@pending-ledger",MAX_LEDGER)
+ if pending is .Err(e){if e==secret.durable.Error.Missing{return .Ok(false)};return .Err(.Corrupt)}
+ let .Ok(raw)=pending else{return .Err(.Corrupt)};let cand=ledger_parse(l.marker,raw)?
+ if cand.floor<l.floor||cand.floor>floor_high(f){return .Err(.Stale)}
+ if cand.floor>0&&(f.pins[cand.floor-1]!=cand.floor_pin||zero(cand.floor_pin)){return .Err(.Conflict)}
+ if secret.durable.discard_verified_candidate(s,raw).is_err(){return .Err(.Io)};.Ok(true)
+}

@@ -1,0 +1,9 @@
+namespace secret.endpoint_v3
+pub struct GatewayLocal{priv p:secret.provision.EndpointProvision,priv i:secret.registry_v3.Installed,priv revision:u64,priv pin:Vec<u8>,priv floor_ticket:Vec<u8>}
+pub fn gateway_local_read(s:secret.durable.Session)->Result<GatewayLocal,u8> needs{secret.durable.Posix,secret.crypto.Sodium}{let .Ok(t)=load_state(s,.Runtime)else{return .Err(1)};.Ok(GatewayLocal{p:t.provision.clone(),i:t.installed.clone(),revision:t.required_revision,pin:t.required_pin.clone(),floor_ticket:t.floor_ticket.clone()})}
+pub fn gateway_local_provision(t:GatewayLocal)->secret.provision.EndpointProvision{t.p.clone()}
+pub fn gateway_local_installed(t:GatewayLocal)->secret.registry_v3.Installed{t.i.clone()}
+pub fn gateway_local_required_revision(t:GatewayLocal)->u64{t.revision}
+pub fn gateway_local_required_pin(t:GatewayLocal)->Vec<u8>{t.pin.clone()}
+// Authenticated by the canonical V3 state decoder. Persistence of a signed observation is not present authority.
+pub fn gateway_local_floor_ticket(t:GatewayLocal)->Vec<u8>{t.floor_ticket.clone()}

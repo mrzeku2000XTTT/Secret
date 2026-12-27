@@ -1,0 +1,15 @@
+{
+  "base": "507ba9b22201a73a2967f1de54bbac2717aad8f0",
+  "base_tree": "955756793c5d5e8c4f0f12fa07d8026b1682e976",
+  "pr3_head": "a72c243219fbddede6821f17906a72f6a857fb2d",
+  "base_path_count_blobs": 79,
+  "pr3_state_at_check": "open_draft_not_merged",
+  "cmd": "python3 -I -B prototype-v4/assemble_baseline.py --repo <local-secret-git-object-store> --dest <fresh-directory>",
+  "unchanged_main_refs": 18, "unchanged_v3_refs": 37, "derived_from_pinned_sources": 5, "shared_identical_paths": 2, "unique_baseline_files": 71,
+  "original_aggregate_file_count": 77,
+  "original_review_file_count": 133,
+  "original_review_manifest_sha256": "9582248413845f9ffe04857a2e9d119f74e1d781f881111ac9610c8577727096",
+  "deterministic_clean_reassembly": true, "all_original_bytes_matched": true, "all_existing_router_transforms_matched": true,
+  "namespace":"prototype-v4/", "original_git_paths_modified": 0, "this_reassembly_compiled_or_executed_v4": false,
+  "release_isolated_end_to_end_acceptance": false
+}

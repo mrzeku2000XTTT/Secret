@@ -1,0 +1,16 @@
+namespace secret.http
+priv fn test_http_repeat(s:str,n:u64)->str{
+ let b=std.bytes.Bytes.new();for _ in 0..n{b.push_str(s)}
+ try{b.to_str()?}catch{std.Malformed{..}=>""}
+}
+test "existing HTTP readiness route stays disabled while explicit gateway parses exact frames"{
+ let g=test_http_repeat("01",304);let r=test_http_repeat("02",293)
+ let h="GET /v1/assignments?cursor=0&page=16 HTTP/1.1\r\nHost: 127.0.0.1:1234\r\nX-Secret-Grant: $g\r\nX-Secret-Request: $r\r\nConnection: close\r\n\r\n"
+ assert route(h,1234)==.NotFound
+ let .Ok(call)=gateway_dispatch_frame(std.bytes.of_str(h),1234)else{assert false;return}
+ let b=secret.gateway_authority.binding_fields(secret.gateway_transport.bound(call))
+ assert b.audience==1&&b.operation==1&&b.page==16
+ assert gateway_header_candidate(h)&&gateway_dispatch_frame(std.bytes.of_str(h),1235)is .Err(.Forbidden)
+ let extra="${h}x";assert gateway_dispatch_frame(std.bytes.of_str(extra),1234)is .Err(.Malformed)
+ assert route("GET /v1/status HTTP/1.1\r\nHost: 127.0.0.1:1234\r\n\r\n",1234)==.Status
+}

@@ -1,0 +1,30 @@
+namespace secret.gateway_task_store
+test "native scan note independent signed history and ticket without stage"{
+ provide{secret.crypto.Sodium,secret.durable.Posix}{
+ let .Some(f)=setup(rid(86))else{assert false;return};let .Ok(t)=secret.clock.lab_now(100)else{assert false;return}
+ let .Some(a1)=install(f,f.a)else{assert false;return};let .Some(b1)=install(f,f.b)else{assert false;return};let .Some(a2)=floor_test_chain(f,f.a,false,2)else{assert false;return};let .Some(b3)=floor_test_chain(f,f.b,false,3)else{assert false;return};let .Some(o2)=floor_test_chain(f,f.other,false,2)else{assert false;return};let .Some(ofork)=floor_test_chain(f,f.other,true,2)else{assert false;return}
+ let .Ok(s)=secret.durable.open_create("@@FSCAN@@")else{assert false;return};assert init_lab(s,f.a,t).is_ok();assert floor_initialize(s,f.a).is_ok()
+ let .Some(call)=build(1,secret.gateway_authority.READ_TASK,10,0,0,[])else{assert false;return};let caller=secret.crypto.public_key(f.client)
+ let .Ok(ch)=issue_lab(s,f.a,call,rid(11),caller,t)else{assert false;return};let .Ok(v)=prepare_lab(s,f.a,call,rid(11),caller,t)else{assert false;return}
+ let .Some(x)=fresh(f,f.a,a1,ch.value,100)else{assert false;return};assert floor_note_endpoint(s,f.a,a1,x).is_ok()
+ // A local endpoint current ticket is not a gateway grant/challenge stage.
+ assert floor_current_lab(s,f.a,a1,v)is .Err(.Challenge)
+ assert floor_observe(s,f.a,x).is_ok();assert floor_current_lab(s,f.a,a1,v).is_ok()
+ let .Some(newwire)=fresh(f,f.b,b3,b32(19),100)else{assert false;return}
+ assert floor_endpoint_known(s,f.b,b1,newwire)is .Err(.Stale);assert floor_note_endpoint(s,f.b,b1,newwire).is_ok();assert floor_status(s,f.a)is .Ok(3)
+ // Lower-but-matching installed state is not a scan failure; an old caller
+ // remains blocked. A newer observation alone cannot authorize the call.
+ assert floor_endpoint_known(s,f.a,a1,x).is_ok();assert floor_note_endpoint(s,f.a,a1,x).is_ok();assert floor_current_lab(s,f.a,a1,v)is .Err(.Stale)
+ let .Some(middle)=fresh(f,f.a,a2,b32(20),100)else{assert false;return};assert floor_note_endpoint(s,f.a,a2,middle).is_ok()
+ let .Some(older)=fresh(f,f.other,ofork,b32(21),100)else{assert false;return};assert floor_endpoint_known(s,f.other,ofork,older)is .Err(.Conflict);assert floor_note_endpoint(s,f.other,ofork,older)is .Err(.Conflict)
+ assert floor_note_endpoint(s,f.other,o2,[])is .Err(.Authority)
+ assert floor_note_endpoint(s,f.other,o2,middle)is .Err(.Authority)
+ let forged=newwire.clone();forged[170]^=1;assert floor_note_endpoint(s,f.b,b1,forged)is .Err(.Authority)
+ assert floor_note_endpoint(s,f.a,b3,newwire)is .Err(.Scope)
+ assert floor_note_endpoint(s,f.b,b3,newwire).is_ok();assert floor_status(s,f.a)is .Ok(3)
+ let .Ok(l)=load(s)else{assert false;return};let .Ok((_,floor))=floor_open(s,f.a)else{assert false;return}
+ assert l.floor==0&&l.tasks.len()==0&&l.pending.len()==1&&l.used.len()==0&&l.replays.len()==0&&floor.tickets.len()==1&&floor.tickets[0]==x
+ assert secret.durable.close(mut s).is_ok()
+ let .Ok(s)=secret.durable.open_read("@@FSCAN@@")else{assert false;return};assert floor_recovery_check(s,f.b,b3).is_ok();assert floor_endpoint_known(s,f.b,b3,newwire).is_ok();assert secret.durable.close(mut s).is_ok()
+ }
+}

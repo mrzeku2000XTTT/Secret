@@ -1,0 +1,30 @@
+{
+  "previous_test_base": "507ba9b22201a73a2967f1de54bbac2717aad8f0",
+  "review_base": "5a3f3c9a559843c0dc8b4dbf8715ee6da9bc81e2",
+  "git_tree": "7580ce9d25054181c67370faae2b152d5eea2e44",
+  "architect_blob": "2a477da21c649f7f2198b0b9a860f5dd4362ca8f",
+  "preexisting_paths_unchanged": 78,
+  "preexisting_path_changes": [
+    "ARCHITECT.json"
+  ],
+  "new_main_paths": [
+    "service/durable-relay/README.md",
+    "service/durable-relay/SOURCE-SHA256.txt",
+    "service/durable-relay/VERIFICATION.json",
+    "service/durable-relay/package.blood",
+    "service/durable-relay/posix_bridge.c",
+    "service/durable-relay/queue.blood",
+    "service/durable-relay/relay.blood",
+    "service/durable-relay/tests.blood",
+    "service/durable-relay/verify_queue.py"
+  ],
+  "new_main_paths_modified_by_release": 0,
+  "all_http_mcp_task_wire_receipt_wire_task_codec_and_hermetic_verifier_files_unchanged": true,
+  "architect_verifier_blob_unchanged": "7848700a27683e3039e37b2ba6b9b0969a790b92",
+  "prototype_v3_dependency": "a72c243219fbddede6821f17906a72f6a857fb2d",
+  "test_scope": "Only existing source bytes used by this assignment. The separate durable relay was not integrated, changed or credited to this work.",
+  "freshly_reassembled_against_reported_base": true,
+  "reconstructed_files_including_qa": 153,
+  "all_aggregate_source_files_identical_to_clean_native_build": 82,
+  "final_clean_preack_test_source_sha256": "b355c8ae2ed8076a50d2117aa287c6babb80537d4af9952d91cd1ae86e101413"
+}

@@ -1,0 +1,9 @@
+{
+  "prototype-v3/registry-v3/registry.blood": "fc73ec0c5614bdb84692951390978678560ac9fc",
+  "prototype-v3/registry-v3/package.blood": "fa9cef028e33b39c972fff5da6bc54e57b64dd50",
+  "prototype-v3/identity/identity-v3-authority.blood": "09b5594cdda6660dbe3ad774536a70225c75de8a",
+  "prototype-v3/crypto/crypto.blood": "2538c9604c002e3c844e7b13c502ddd664e18388",
+  "prototype-v3/provision/provision.blood": "f1b1cbd7a5b3dfa7ca04dadfa4ee18113759f13e",
+  "prototype-v3/clock/clock.blood": "91a09bbbc30145d667b2c30cc9308d24a0e21f0e",
+  "prototype-v3/V3-NATIVE-SOURCE-SHA256SUMS": "0774dc4eb513b5b0df426d501d902d0505f242c9"
+}

@@ -1,0 +1,62 @@
+{
+  "main": "c912cdf5cba37bb68d40e61d6af612155df3f1f2",
+  "scope": "Read-only source and documented interface audit, not an implementation test",
+  "sourceBlobs": {
+    "ARCHITECT.json": "2cf168ad8c7bf526549ba1eef23342ac739fca9e",
+    "docs/workspace-app-contract.md": "6a39237f64432e3c84d398998a16612b6b03ddfc",
+    "service/http/README.md": "794f08d47c840eee55ca7824159322e2cd0b621d",
+    "service/mcp/README.md": "2c41ecf79bb6ed7c20d12af7b8f005ae85930a35",
+    "service/tasks/README.md": "87f2827faab6d6d998d0cb21fbd4281ff311230e",
+    "service/task-wire-lab/README.md": "e63818e8a77256667a79733bc6b94b1085ae09ce",
+    "docs/reviews/ivy-pr3.md": "afcce5eb2eb13db83dac194a07238ace2e969fcd",
+    "service/tasks/payload.blood": "ab42459b10c879b6fdb68d98e2b142dd9f2c1e22",
+    "service/http/http.blood": "2f3c77825963a9d70c2d86faa6f1797af9ee3d3e",
+    "service/mcp/mcp.blood": "82585514735f146d1e35f7ec0a008ac78ee25740",
+    "service/http/verify_http.py": "3d42b28b45349614089e98f74662e8242269b0da",
+    "service/mcp/verify_stdio.py": "5a7e8f614989fc86e0280efc795641303e541775"
+  },
+  "original": {
+    "httpStatusOnly": true,
+    "mcpStatusOnly": true,
+    "mcpLegacy": "2025-11-25",
+    "mcpModern": "2026-07-28",
+    "typedTaskCodec": "STASKV01",
+    "documentedPrivateRoutesProposedOnly": true,
+    "noAuthenticationOrTaskDurabilityClaim": true
+  },
+  "v4Candidate": {
+    "http": [
+      "GET /v1/status (existing public readiness)",
+      "GET /v1/assignments?cursor=0&page=1",
+      "GET /v1/assignments/<task16hex>",
+      "GET /v1/agents?cursor=0&page=1",
+      "GET /v1/receipts/<receipt32hex>?task=<task16hex>",
+      "POST /v1/assignments",
+      "POST /v1/assignments/<task16hex>/events"
+    ],
+    "mcp": [
+      "secret.status",
+      "secret.list_tasks",
+      "secret.read_task",
+      "secret.list_agents",
+      "secret.read_receipt",
+      "secret.create_task",
+      "secret.transition_task",
+      "secret.accept_task",
+      "secret.submit_result"
+    ],
+    "explicitlyDisabled": [
+      "POST /v1/connection-grants",
+      "GET /v1/challenge",
+      "secret.challenge"
+    ],
+    "grantBytes": 304,
+    "requestBytes": 293,
+    "httpAudience": 1,
+    "mcpAudience": 2,
+    "logicalEffectExcludesAudience": true,
+    "signedRequestIncludesAudience": true,
+    "actualTaskEnvelopePlaintextHexLocalOnly": true,
+    "receiptNoticeCommitmentNotSignedReceipt": true
+  }
+}

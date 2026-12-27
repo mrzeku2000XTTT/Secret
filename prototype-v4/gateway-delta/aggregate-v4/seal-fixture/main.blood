@@ -1,0 +1,27 @@
+// Synthetic process-test sealer, not part of either service or owner CLI.
+// No fixed credentials or role selection. Old provision() fixture must have
+// independently constructed the directional key and endpoint identity.
+namespace secret.seal_fixture
+priv fn u(s:str)->Option<u64>{
+ if s.len()==0||s.len()>20||(s.len()>1&&s.byte(0)==48){return .None}
+ let n:u64=0;for i in 0..s.len(){let v=s.byte(i);if v<48||v>57{return .None};let d=(v-48).to_u64();if n>(std.u64.MAX-d)/10{return .None};n=n*10+d};.Some(n)
+}
+priv fn nib(b:u8)->Option<u8>{if b>=48&&b<=57{return .Some(b-48)};if b>=97&&b<=102{return .Some(b-87)};.None}
+priv fn raw(s:str,n:u64)->Option<Vec<u8>>{if s.len()!=2*n||n>4352{return .None};let b:Vec<u8>=[];for i in 0..n{b.push((nib(s.byte(i*2))?<<4)|nib(s.byte(i*2+1))?)};.Some(move b)}
+priv fn hex(b:[u8])->str{let d:Vec<str>=["0","1","2","3","4","5","6","7","8","9","a","b","c","d","e","f"];let o="";for v in b{o.push(d[(v>>4).to_u64()]);o.push(d[(v&15).to_u64()])};o}
+priv fn test_root(s:str)->bool{let p="/tmp/secret-ivy004-";if !s.starts_with(p)||s.len()<=p.len()||s.len()>p.len()+96{return false};for j in p.len()..s.len(){let b=s.byte(j);if !(b>=65&&b<=90||b>=97&&b<=122||b>=48&&b<=57||b==45||b==95){return false}};true}
+priv fn seal(t:secret.endpoint_v3.GatewayLocal,args:[str])->Option<Vec<u8>> needs{secret.crypto.Sodium}{
+ let p=secret.endpoint_v3.gateway_local_provision(t);let i=secret.endpoint_v3.gateway_local_installed(t)
+ let sender=secret.provision.member_id(p);let peer=raw(args[1],16)?;let task=raw(args[2],16)?;let msg=raw(args[3],16)?;let corr=raw(args[4],16)?
+ let seq=u(args[5])?;let expiry=u(args[6])?;let body=raw(args[7],args[7].len()/2)?;let typed=secret.tasks.decode(body)?;let encoded=secret.tasks.encode(typed)?;if encoded!=body{return .None}
+ let destination=secret.registry_v3.member(i,peer)?;let pair=secret.registry_v3.pair(i,sender,peer)?;if destination.revoked{return .None}
+ let meta=secret.wire.Metadata{workspace:secret.provision.workspace(p),task:task,message:msg,sender:sender,recipient:peer,correlation:corr,sequence:seq,expiry:expiry,kind:body[8]}
+ let .Ok(packet)=secret.provision.seal_outgoing(p,meta,destination.public_key,destination.generation,pair.key_digest,body)else{return .None};.Some(move packet)
+}
+pub fn main()->u8{provide{std.sys.Host,secret.crypto.Sodium,secret.durable.Posix}{
+ let args:Vec<str>=[];for i in 0..9{let .Some(v)=std.sys.Env.arg(i)else{break};args.push(v)}
+ if args.len()!=8||!test_root(args[0]){return 2};let .Ok(s)=secret.durable.open_read(args[0])else{return 2}
+ let .Ok(t)=secret.endpoint_v3.gateway_local_read(s)else{let _=secret.durable.close(mut s);return 2};let packet=seal(t,args)
+ if secret.durable.close(mut s).is_err(){return 2};let .Some(b)=packet else{return 2}
+ if (try std.sys.Stdio.write_out(std.bytes.of_str("${hex(b)}\n"))) is .Err{return 2};0
+}}

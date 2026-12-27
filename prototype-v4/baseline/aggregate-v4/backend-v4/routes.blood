@@ -1,0 +1,75 @@
+// V4 local trust map. Only public scope and local, owner-provisioned endpoint
+// locations are persisted here. No endpoint key or signing material is serialized.
+// Workspace lock is acquired before any endpoint SH lock on every path.
+namespace secret.gateway_backend
+@derive(Copy,Eq)
+pub enum Error{Invalid,Denied,Storage}
+const ROUTES:str="gateway.routes"
+const MAX_ROUTES:u64=600
+pub struct MemberSession{pub local:secret.endpoint_v3.GatewayLocal,pub session:secret.durable.Session}
+struct Route{pub member:Vec<u8>,pub path:str}
+struct Map{pub workspace:Vec<u8>,pub admin:Vec<u8>,pub genesis:Vec<u8>,pub rows:Vec<Route>}
+priv fn copy_b(x:[u8])->Vec<u8>{let v:Vec<u8>=[];v.push_bytes(x);move v}
+pub fn valid_root(path:str)->bool{
+ let pre="/tmp/secret-ivy004-";if !path.starts_with(pre)||path.len()<=pre.len()||path.len()>pre.len()+96{return false}
+ for x in pre.len()..path.len(){let b=path.byte(x);if !(b>=65&&b<=90||b>=97&&b<=122||b>=48&&b<=57||b==45||b==95){return false}};true
+}
+priv fn path_bytes(x:[u8])->Option<str>{let b=std.bytes.Bytes.new();for v in x{b.push_byte(v)};let s=try{b.to_str()?}catch{std.Malformed{..}=>return .None};if !valid_root(s){return .None};.Some(s)}
+priv fn nz(raw:[u8])->bool{for x in raw{if x!=0{return true}};false}
+priv fn unpack(raw:[u8],root:str)->Result<Map,Error>{
+ if !valid_root(root)||raw.len()<88||raw.len()>MAX_ROUTES||copy_b(raw[0..8])!=copy_b(b"SGWMAP01"){return .Err(.Invalid)}
+ let m=Map{workspace:copy_b(raw[8..24]),admin:copy_b(raw[24..56]),genesis:copy_b(raw[56..88]),rows:[]}
+ if !nz(m.workspace)||!nz(m.admin)||!nz(m.genesis){return .Err(.Invalid)}
+ let pos:u64=88
+ for _ in 0..3{if pos>raw.len()||raw.len()-pos<17{return .Err(.Invalid)};let id=copy_b(raw[pos..pos+16]);pos+=16;let n=raw[pos].to_u64();pos+=1;if !nz(id)||n>raw.len()-pos{return .Err(.Invalid)}
+ let .Some(path)=path_bytes(raw[pos..pos+n])else{return .Err(.Invalid)};pos+=n;if path==root{return .Err(.Invalid)};for old in m.rows{if old.path==path||old.member==id{return .Err(.Invalid)}};m.rows.push(Route{member:move id,path:path})}
+ if pos!=raw.len(){return .Err(.Invalid)};.Ok(move m)
+}
+pub fn endpoint_at(path:str)->Result<MemberSession,Error> needs{secret.durable.Posix,secret.crypto.Sodium}{
+ if !valid_root(path){return .Err(.Invalid)}
+ let .Ok(s)=secret.durable.open_endpoint_read(path)else{return .Err(.Storage)}
+ let .Ok(t)=secret.endpoint_v3.gateway_local_read(s)else{let _=secret.durable.close(mut s);return .Err(.Denied)}
+ .Ok(MemberSession{local:move t,session:move s})
+}
+priv fn snapshot_scope(path:str)->Result<(Vec<u8>,Vec<u8>,Vec<u8>,Vec<u8>),Error> needs{secret.durable.Posix,secret.crypto.Sodium}{
+ let held=endpoint_at(path)?;let p=secret.endpoint_v3.gateway_local_provision(held.local);let a=secret.provision.endpoint_anchor(p)
+ let result=(secret.provision.anchor_workspace(a),secret.provision.anchor_admin(a),secret.provision.anchor_genesis(a),secret.provision.anchor_member(a))
+ if secret.durable.close(mut held.session).is_err(){return .Err(.Storage)};.Ok(move result)
+}
+pub fn initialize_routes(s:secret.durable.Session,root:str,sender:str,recipient:str,worker:str)->Result<(),Error> needs{secret.durable.Posix,secret.crypto.Sodium}{
+ if !valid_root(root)||!valid_root(sender)||!valid_root(recipient)||!valid_root(worker)||sender==recipient||recipient==worker||sender==worker||root==sender||root==recipient||root==worker{return .Err(.Invalid)}
+ let raw=copy_b(b"SGWMAP01");let (w,a,g,first)=snapshot_scope(sender)?;raw.push_bytes(w);raw.push_bytes(a);raw.push_bytes(g)
+ raw.push_bytes(first);raw.push(sender.len().to_u8());raw.push_bytes(std.bytes.of_str(sender))
+ let paths:Vec<str>=[recipient.clone(),worker.clone()];for path in paths{let (x,y,z,id)=snapshot_scope(path)?;if x!=w||y!=a||z!=g{return .Err(.Denied)};raw.push_bytes(id);raw.push(path.len().to_u8());raw.push_bytes(std.bytes.of_str(path))}
+ let _=unpack(raw,root)?
+ let .Ok(prior)=secret.durable.exists(s,ROUTES)else{return .Err(.Storage)}
+ if prior{let .Ok(old)=secret.durable.read(s,ROUTES,MAX_ROUTES)else{return .Err(.Storage)};if old!=raw{return .Err(.Denied)};return .Ok(())}
+ if secret.durable.replace(s,ROUTES,[],raw).is_err(){return .Err(.Storage)};.Ok(())
+}
+pub fn open_member(s:secret.durable.Session,root:str,member:[u8])->Result<MemberSession,Error> needs{secret.durable.Posix,secret.crypto.Sodium}{
+ if member.len()!=16||!nz(member){return .Err(.Invalid)}
+ let .Ok(raw)=secret.durable.read(s,ROUTES,MAX_ROUTES)else{return .Err(.Storage)};let m=unpack(raw,root)?
+ for r in m.rows{if r.member==copy_b(member){let held=endpoint_at(r.path)?;let p=secret.endpoint_v3.gateway_local_provision(held.local)
+ if !secret.provision.matches_anchor(p,m.workspace,member,m.admin,m.genesis){let _=secret.durable.close(mut held.session);return .Err(.Denied)};return .Ok(move held)}}
+ .Err(.Denied)
+}
+// Learn what all three independently provisioned endpoint files can already
+// prove at scan time. A stale endpoint can contribute signed history but
+// never grants authority; no endpoint private data is written to the map.
+// Holds the primary EX session and one secondary SH session at a time,
+// never holds all three roots open or routes by an external path.
+priv fn visit_members(s:secret.durable.Session,root:str,learn:bool)->Result<(),Error> needs{secret.durable.Posix,secret.crypto.Sodium}{
+ let .Ok(raw)=secret.durable.read(s,ROUTES,MAX_ROUTES)else{return .Err(.Storage)};let m=unpack(raw,root)?
+ for row in m.rows{
+  let h=open_member(s,root,row.member)?
+  let p=secret.endpoint_v3.gateway_local_provision(h.local);let i=secret.endpoint_v3.gateway_local_installed(h.local)
+  let raw_ticket=secret.endpoint_v3.gateway_local_floor_ticket(h.local)
+  let observation=if learn{secret.gateway_task_store.floor_note_endpoint(s,p,i,raw_ticket)}else{secret.gateway_task_store.floor_endpoint_known(s,p,i,raw_ticket)}
+  if secret.durable.close(mut h.session).is_err(){return .Err(.Storage)}
+  if observation.is_err(){return .Err(.Denied)}
+ }
+ .Ok(())
+}
+pub fn scan_members(s:secret.durable.Session,root:str)->Result<(),Error> needs{secret.durable.Posix,secret.crypto.Sodium}{visit_members(s,root,true)}
+// Recovery cannot create previously missing pins or silently install state.
+pub fn recovery_members(s:secret.durable.Session,root:str)->Result<(),Error> needs{secret.durable.Posix,secret.crypto.Sodium}{visit_members(s,root,false)}

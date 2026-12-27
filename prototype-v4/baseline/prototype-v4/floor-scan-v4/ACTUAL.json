@@ -1,0 +1,18 @@
+{
+  "scope": "synthetic independent member histories and valid signed knowledge only; scan assembly separately tested",
+  "checks": {
+    "typecheck": "ok: check",
+    "native": "ok listed=0 picked=1 executed=1 passed=1 failed=0 skipped=0 refused=0"
+  },
+  "independent_physical": {
+    "persisted_revisions": 3,
+    "tickets_preserved": 1,
+    "task_effects": 0,
+    "retired_challenges": 0,
+    "original_effect_ledger_floor": 0
+  },
+  "sources": {
+    "native-tests.blood.source": "950dc25eb33563bc2bb6c928b60946e9e5c7d3773b05792a592c28ab8ae9ec8d",
+    "task-store-floor-scan.blood.source": "1489ca178110d2378c748252cdf8387b678014c55d658b21cd3e38957c100925"
+  }
+}

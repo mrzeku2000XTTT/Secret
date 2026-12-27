@@ -1,0 +1,30 @@
+{
+  "caseCount": 20,
+  "checks": [
+    "alias before touching uninitialized workspace",
+    "status cannot initialize",
+    "host genesis provision registered",
+    "idempotent init same endpoints no file mutation",
+    "cannot reinterpret mapping",
+    "extra arguments rejected without writes",
+    "status leaves pending physically untouched",
+    "unknown member cannot recover",
+    "ordinary writer refuses pending",
+    "explicit scoped recovery removes pending only",
+    "no-op recovery reports no cleanup",
+    "issued exact synthetic challenge shape",
+    "invalid signed observation no effects",
+    "other-scope-valid-ledger pending is not discarded",
+    "unknown pending is not discarded",
+    "truncated pending is not discarded",
+    "header-only pending is not discarded",
+    "floor pending is not discarded",
+    "unresolved separate endpoint blocks issue, status still pure",
+    "corrupt activation remains fail-closed without bootstrap reset"
+  ],
+  "fixture": "86e24ca2dcb55485bb5f3480cee07b7d42992e91d7260d1a22abdb942fa02eae",
+  "control": "76f86a7c3840b98a203462f01bc45aa0f938c00f418b472b235b5173d88a5e8a",
+  "regularFilesCompared": "sha256, size, mode",
+  "network": false,
+  "syntheticOnly": true
+}
