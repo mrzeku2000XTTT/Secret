@@ -1,0 +1,9 @@
+{
+  "allTestCasesStatus": "UNRUN",
+  "legacyLiteralAndBoundarySourceLinesByteExact": 8,
+  "nativeProposedGroups": 24,
+  "noAdditionalDurableWritesOrExternalCapabilitiesInProposedSelection": true,
+  "pureProposedTests": 8,
+  "runtimeTestsRun": 0,
+  "sourceOnlyStaticAssertionsPassed": true
+}

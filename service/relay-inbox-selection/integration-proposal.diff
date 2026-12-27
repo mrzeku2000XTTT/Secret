@@ -1,0 +1,279 @@
+--- a/receipt-pipe/query.blood
++++ b/receipt-pipe/query.blood
+@@ -11,6 +11,10 @@
+  let id=secret.provision.member_id(v.p);let .Some(m)=secret.registry_v3.member(v.i,id)else{return false}
+  !m.revoked&&m.scopes!=0&&secret.provision.matches_member(v.p,secret.provision.workspace(v.p),id,m.public_key,m.generation)
+ }
++// Shared old compatibility diagnostic, not a current authority decision.
++priv fn query_freshness_compatible(f:Offer,t:secret.registry_v3.Freshness,wire_expiry:u64,revision:u64,pin:[u8],now:u64)->bool{
++ t.revision==revision&&t.pin==pin&&t.issued<=now&&now<t.expiry&&f.issued<=now&&now<f.expiry&&now<wire_expiry
++}
+ priv fn stored_metadata(row:Row,st:Stored,v:secret.endpoint_v3.TransportView)->Option<str>{
+  let .Some(f)=decode(st.offer)else{return .None};let .Some(p)=parse_proof(st.proof)else{return .None}
+  let .Ok(e)=secret.wire.parse(f.wire)else{return .None};let m=secret.wire.metadata(e)
+@@ -18,7 +22,7 @@
+  let now=secret.clock.runtime_tick_seconds(v.tick);let at=clock_seconds(st.clock)
+  // Diagnostic only: no fresh query challenge is consumed, no envelope is
+  // decrypted and no proof is emitted. Not a current authorization decision.
+- let compatible=t.revision==v.rev&&t.pin==v.pin&&t.issued<=now&&now<t.expiry&&f.issued<=now&&now<f.expiry&&now<m.expiry
++ let compatible=query_freshness_compatible(f,t,m.expiry,v.rev,v.pin,now)
+  let slot=row.slot;let kind=m.kind;let seq=m.sequence;let wire_expiry=m.expiry;let tr=t.revision;let ti=t.issued;let te=t.expiry
+  let signed_pin=qhex(t.pin);let scope_hash=hhex(f.scope);let workspace=hhex(m.workspace);let sender=hhex(m.sender);let recipient=hhex(m.recipient)
+  let task=hhex(m.task);let msg=hhex(m.message);let corr=hhex(m.correlation)
+@@ -27,30 +31,65 @@
+  let ticket=hhex(p.ticket);let proof=hhex(st.proof);let offer=hhex(st.offer);let record=hhex(row.image);let clock=hhex(st.clock)
+  .Some("{\"slot\":$slot,\"status\":\"committed\",\"historicalReceiptVerified\":true,\"observedFreshnessCompatible\":$compatible,\"currentAuthority\":false,\"kind\":$kind,\"sequence\":$seq,\"wireExpiry\":$wire_expiry,\"storedAt\":$at,\"storedRegistryRevision\":$tr,\"storedRegistryPin\":\"$signed_pin\",\"ticketIssued\":$ti,\"ticketExpiry\":$te,\"scopeSha256\":\"$scope_hash\",\"workspaceIdSha256\":\"$workspace\",\"senderIdSha256\":\"$sender\",\"recipientIdSha256\":\"$recipient\",\"taskIdSha256\":\"$task\",\"messageIdSha256\":\"$msg\",\"correlationIdSha256\":\"$corr\",\"metadataSha256\":\"$aad\",\"nonceSha256\":\"$nonce\",\"ciphertextSha256\":\"$cs\",\"ciphertextBytes\":$clen,\"wireSha256\":\"$wire\",\"wireBytes\":$len,\"senderSignatureSha256\":\"$send_sig\",\"receiverSignatureSha256\":\"$recv_sig\",\"ticketSha256\":\"$ticket\",\"proofSha256\":\"$proof\",\"offerSha256\":\"$offer\",\"recordSha256\":\"$record\",\"storedClockSha256\":\"$clock\"}")
+ }
+-priv fn query_locked(s:secret.durable.Session,e:secret.durable.Session,scope:[u8],epoch:u64,revision:u64,pin:[u8],only:u64)->Option<str> needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
++// Private verified observation shared by legacy and selected-only operator
++// commands. New projection carries no legacy row JSON, global digest or
++// other-slot metadata. Original row_verified remains the sole historical
++// receipt-signature verifier for every retained row, selected or hidden.
++priv struct QueryObservation{
++ pub roster:Roster,pub legacy_slots:Vec<u64>,pub legacy_views:Vec<str>,pub legacy_ledger_hash:str,
++ pub selected_rows:Vec<SelectedCommitted>,pub revision:u64,pub pin:Vec<u8>,pub at:u64
++}
++priv fn verify_query_locked(s:secret.durable.Session,e:secret.durable.Session,scope:[u8],epoch:u64,revision:u64,pin:[u8],only:u64,selection:[u64],roster_pin:[u8])->Option<QueryObservation> needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
+  let .Some(r)=load_roster(s)else{return .None};if r.scope!=scope||r.epoch!=epoch{return .None}
++ let selected=selection.len()!=0
++ if selected{
++  if only!=0||!valid_selected_slots(selection,false)||!nz(roster_pin,32){return .None}
++  let .Some(rb)=roster_bytes(r)else{return .None}
++  if sha(rb)!=roster_pin{return .None}
++  for slot in selection{if find_route(r,slot).is_none(){return .None}}
++ }else if roster_pin.len()!=0{return .None}
+  if only!=0&&find_route(r,only).is_none(){return .None}
+  let .Some(route)=find_route(r,r.slots[0].slot)else{return .None};let .Some(existing)=load_ledger(s,r)else{return .None}
+  let .Ok(now)=secret.clock.read_runtime()else{return .None};let .Some(v)=secret.endpoint_v3.transport_view_at(e,now)else{return .None}
+  if !query_role(route,v,revision,pin){return .None}
+- let history=secret.registry_v3.history_bytes(v.i);let rows:Vec<Row>=[];let views:Vec<str>=[];let ledger_hash="null"
++ let history=secret.registry_v3.history_bytes(v.i)
++ let legacy_slots:Vec<u64>=[];let legacy_views:Vec<str>=[];let legacy_ledger_hash="null";let selected_rows:Vec<SelectedCommitted>=[]
+  if existing is .Some(l){
+   let .Ok(prior)=secret.clock.parse_runtime_anchor(l.clock)else{return .None}
+   if secret.clock.advance_runtime(now,prior).is_err(){return .None}
+   for row in l.rows{
+-   // No special slot bypass: authenticate all retained receipt signatures
+-   // against exact historical prefixes before even a single slot query.
++   // No special slot bypass: all historical receipts, including nonselected
++   // rows, pass the original persisted-proof verifier before output.
+    let .Some(st)=row_verified(r,row,history)else{return .None}
+-   let .Some(text)=stored_metadata(row,st,v)else{return .None}
+-   rows.push(row.clone());views.push(text)
++   if selected{
++    if selection_contains(selection,row.slot){
++     let .Some(record)=selected_committed(row,st,v)else{return .None};selected_rows.push(move record)
++    }
++   }else{
++    let .Some(text)=stored_metadata(row,st,v)else{return .None}
++    legacy_slots.push(row.slot);legacy_views.push(text)
++   }
+   }
+-  let h=hhex(l.raw);ledger_hash="\"$h\""
++  if !selected{let h=hhex(l.raw);legacy_ledger_hash="\"$h\""}
+  }
++ .Some(QueryObservation{roster:move r,legacy_slots:move legacy_slots,legacy_views:move legacy_views,legacy_ledger_hash:legacy_ledger_hash,
++ selected_rows:move selected_rows,revision:v.rev,pin:v.pin.clone(),at:secret.clock.runtime_tick_seconds(v.tick)})
++}
++priv fn query_selected_locked(s:secret.durable.Session,e:secret.durable.Session,scope:[u8],epoch:u64,revision:u64,pin:[u8],roster_pin:[u8],selection:[u64],detail:bool)->Option<str> needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
++ if !valid_selected_slots(selection,detail)||!nz(roster_pin,32){return .None}
++ let .Some(q)=verify_query_locked(s,e,scope,epoch,revision,pin,0,selection,roster_pin)else{return .None}
++ // Only the selected private typed subset is passed to the new serializer.
++ if q.legacy_slots.len()!=0||q.legacy_views.len()!=0||q.legacy_ledger_hash!="null"{return .None}
++ render_selected_query(selection,q.selected_rows,detail)
++}
++priv fn query_locked(s:secret.durable.Session,e:secret.durable.Session,scope:[u8],epoch:u64,revision:u64,pin:[u8],only:u64)->Option<str> needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
++ let .Some(q)=verify_query_locked(s,e,scope,epoch,revision,pin,only,[],[])else{return .None}
++ let r=q.roster.clone();let rows=q.legacy_slots.clone();let views=q.legacy_views.clone();let ledger_hash=q.legacy_ledger_hash
+  let records="[";let first=true
+  for sp in r.slots{
+   if only!=0&&sp.slot!=only{continue}
+   if !first{records.push(",")};first=false
+-  let found=for i in 0..rows.len(){if rows[i].slot==sp.slot{records.push(views[i]);break true}}else{false}
++  let found=for i in 0..rows.len(){if rows[i]==sp.slot{records.push(views[i]);break true}}else{false}
+   if !found{
+    let slot=sp.slot;let digest=qhex(sp.pin)
+    records.push("{\"slot\":$slot,\"status\":\"notCommitted\",\"configuredWireSha256\":\"$digest\",\"historicalReceiptVerified\":false,\"observedFreshnessCompatible\":false,\"currentAuthority\":false}")
+@@ -58,21 +97,28 @@
+  }
+  records.push("]")
+  let .Some(rb)=roster_bytes(r)else{return .None}
+- let roster=hhex(rb);let scope_hash=hhex(scope);let rev=v.rev;let observed_pin=qhex(v.pin);let count=rows.len();let n=r.slots.len();let at=secret.clock.runtime_tick_seconds(v.tick)
++ let roster=hhex(rb);let scope_hash=hhex(scope);let rev=q.revision;let observed_pin=qhex(q.pin);let count=rows.len();let n=r.slots.len();let at=q.at
+  .Some("{\"schema\":\"secret-private-receipt-inventory-v1\",\"syntheticOnly\":true,\"metadataAndHashesOnly\":true,\"historicalObservationOnly\":true,\"currentAuthority\":false,\"taskAuthority\":false,\"scopeSha256\":\"$scope_hash\",\"epoch\":$epoch,\"observedRegistryRevision\":$rev,\"observedRegistryPin\":\"$observed_pin\",\"observedAt\":$at,\"rosterSha256\":\"$roster\",\"ledgerSha256\":$ledger_hash,\"provisionedSlots\":$n,\"committedSlots\":$count,\"records\":$records}\n")
+ }
+ priv fn query_entry()->u8 needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource,std.sys.Env,std.sys.Stdio}{
+  let .Some(mode)=std.sys.Env.arg(0)else{return 2};let .Some(root)=std.sys.Env.arg(1)else{return 2};let .Some(e)=std.sys.Env.arg(2)else{return 2}
+  if !root_ok(root,"/tmp/secret-ivy004-receipt-multi-")||!root_ok(e,"/tmp/secret-ivy004-procqa-")||root==e{return 2}
+  let .Some(scope)=arg_hex(3,32)else{return 2};let .Some(epoch)=arg_num(4)else{return 2};let .Some(revision)=arg_num(5)else{return 2};let .Some(pin)=arg_hex(6,32)else{return 2}
+- let only:u64=0
+- if mode=="--synthetic-receipt-query-slot"{let .Some(sl)=arg_num(7)else{return 2};if sl>1024||std.sys.Env.arg(8).is_some(){return 2};only=sl}
++ let only:u64=0;let selected:Vec<u64>=[];let roster_pin:Vec<u8>=[]
++ let detail=mode=="--synthetic-receipt-query-selected-detail"
++ let selected_mode=detail||mode=="--synthetic-receipt-query-selected-summary"
++ if selected_mode{
++  if !nz(scope,32)||epoch==0||revision==0||revision>64||!nz(pin,32)||std.sys.Env.arg(9).is_some(){return 2}
++  let .Some(rp)=arg_hex(7,32)else{return 2};if !nz(rp,32){return 2}
++  let .Some(raw)=std.sys.Env.arg(8)else{return 2};let .Some(slots)=selected_slots_csv(raw,detail)else{return 2}
++  roster_pin=move rp;selected=move slots
++ }else if mode=="--synthetic-receipt-query-slot"{let .Some(sl)=arg_num(7)else{return 2};if sl>1024||std.sys.Env.arg(8).is_some(){return 2};only=sl}
+  else{if mode!="--synthetic-receipt-query-inventory"||std.sys.Env.arg(7).is_some(){return 2}}
+  // Exclusive existing route lock solely ensures the original native bridge
+  // refuses unknown pending state in either root. There is no write call in
+  // this entry path and it cannot create locks/files or clean pending data.
+  let .Ok(s)=secret.durable.open_write(root)else{return 2};let .Ok(ep)=secret.durable.open_endpoint_read(e)else{let _=secret.durable.close(mut s);return 2}
+- let result=query_locked(s,ep,scope,epoch,revision,pin,only)
++ let result=if selected_mode{query_selected_locked(s,ep,scope,epoch,revision,pin,roster_pin,selected,detail)}else{query_locked(s,ep,scope,epoch,revision,pin,only)}
+  let eok=secret.durable.close(mut ep).is_ok();let sok=secret.durable.close(mut s).is_ok()
+  if !eok||!sok{return 2};let .Some(text)=result else{return 2}
+  if write_frame(std.bytes.of_str(text)){0}else{1}
+--- /dev/null
++++ b/receipt-pipe/selected_projection.blood
+@@ -0,0 +1,90 @@
++namespace secret.receipt_pipe
++
++// LOCAL OPERATOR ONLY. No capability, receipt authorization, raw record,
++// transport service or remotely callable function is defined in this file.
++priv struct SelectedCommitted{
++ pub slot:u64,pub compatible:bool,pub kind:u8,pub wire_bytes:u64,pub wire_expiry:u64,
++ pub stored_at:u64,pub stored_revision:u64,pub wire_sha256:Vec<u8>,pub proof_sha256:Vec<u8>
++}
++priv fn valid_selected_slots(slots:[u64],detail:bool)->bool{
++ if slots.len()==0||slots.len()>8||(detail&&slots.len()!=1){return false}
++ let last:u64=0
++ for slot in slots{if slot==0||slot>1024||slot<=last{return false};last=slot}
++ true
++}
++priv fn selection_contains(slots:[u64],wanted:u64)->bool{for slot in slots{if slot==wanted{return true}};false}
++priv fn selected_slots_csv(raw:str,detail:bool)->Option<Vec<u64>>{
++ // 8 slots, 4 decimal digits each, 7 commas. Reject before splitting.
++ if raw.len()==0||raw.len()>39{return .None}
++ // Parse every byte directly: no split behavior can discard trailing or
++ // empty fields. Four digits plus the bound above prevent overflow.
++ let slots:Vec<u64>=[];let slot:u64=0;let digits:u64=0
++ for i in 0..raw.len(){
++  let c=raw.byte(i)
++  if c==44{
++   if digits==0||slots.len()>=7{return .None}
++   slots.push(slot);slot=0;digits=0
++  }else{
++   if c<48||c>57||digits>=4||(digits==0&&c==48){return .None}
++   slot=slot*10+(c-48).to_u64();digits+=1
++  }
++ }
++ if digits==0{return .None};slots.push(slot)
++ if !valid_selected_slots(slots,detail){return .None};.Some(move slots)
++}
++priv fn valid_selected_committed(r:SelectedCommitted)->bool{
++ r.slot!=0&&r.slot<=1024&&r.kind>=1&&r.kind<=7&&r.wire_bytes>=232&&r.wire_bytes<=MAX_WIRE&&
++ r.wire_expiry>r.stored_at&&r.stored_at!=0&&r.stored_revision>=1&&r.stored_revision<=64&&
++ r.wire_sha256.len()==32&&r.proof_sha256.len()==32
++}
++// Called by the existing query owner only after row_verified has authenticated
++// the exact stored offer, receipt signature, ticket and historical lineage.
++// Reuse the historical verification and same runtime observation; no new
++// signature, decryption, task effect or mutable file. Only selected fields.
++priv fn selected_committed(row:Row,st:Stored,v:secret.endpoint_v3.TransportView)->Option<SelectedCommitted>{
++ let .Some(f)=decode(st.offer)else{return .None};let .Some(p)=parse_proof(st.proof)else{return .None}
++ let .Ok(e)=secret.wire.parse(f.wire)else{return .None};let m=secret.wire.metadata(e)
++ let .Ok((t,_))=secret.registry_v3.decode_freshness(p.ticket)else{return .None}
++ let now=secret.clock.runtime_tick_seconds(v.tick)
++ let r=SelectedCommitted{slot:row.slot,compatible:query_freshness_compatible(f,t,m.expiry,v.rev,v.pin,now),
++ kind:m.kind,wire_bytes:f.wire.len(),wire_expiry:m.expiry,stored_at:clock_seconds(st.clock),
++ stored_revision:t.revision,wire_sha256:sha(f.wire),proof_sha256:sha(st.proof)}
++ if !valid_selected_committed(r){return .None};.Some(move r)
++}
++priv fn selected_row_json(slot:u64,c:Option<SelectedCommitted>,detail:bool)->Option<str>{
++ if slot==0||slot>1024{return .None}
++ if c is .Some(r){
++  if r.slot!=slot||!valid_selected_committed(r){return .None}
++  let compatible=r.compatible
++  let extra=""
++  if detail{
++   let k=r.kind;let n=r.wire_bytes;let expiry=r.wire_expiry;let at=r.stored_at;let rev=r.stored_revision
++   let wire=qhex(r.wire_sha256);let proof=qhex(r.proof_sha256)
++   extra=",\"kind\":$k,\"wireBytes\":$n,\"wireExpiry\":$expiry,\"storedAt\":$at,\"storedRegistryRevision\":$rev,\"wireSha256\":\"$wire\",\"proofSha256\":\"$proof\""
++  }
++  return .Some("{\"slot\":$slot,\"status\":\"committed\",\"historicalReceiptVerified\":true,\"observedFreshnessCompatible\":${compatible}${extra}}")
++ }
++ .Some("{\"slot\":$slot,\"status\":\"notCommitted\",\"historicalReceiptVerified\":false,\"observedFreshnessCompatible\":false}")
++}
++// No full roster, ledger, other-row count/digest or legacy JSON is accepted
++// by this projection boundary. committed is an already verified subset;
++// every row must be unique, ordered and present in the explicit selection.
++priv fn render_selected_query(selection:[u64],committed:[SelectedCommitted],detail:bool)->Option<str>{
++ if !valid_selected_slots(selection,detail)||committed.len()>selection.len(){return .None}
++ let last:u64=0
++ for r in committed{
++  if r.slot<=last||!selection_contains(selection,r.slot)||!valid_selected_committed(r){return .None};last=r.slot
++ }
++ let n:u64=0;let fresh:u64=0;let records="";let slots="";let first=true
++ for slot in selection{
++  let row:Option<SelectedCommitted>=.None
++  for r in committed{
++   if r.slot==slot{n+=1;if r.compatible{fresh+=1};row=.Some(r.clone());break}
++  }
++  let .Some(text)=selected_row_json(slot,row,detail)else{return .None}
++  if !first{records.push(",");slots.push(",")};first=false;slots.push("$slot");records.push(text)
++ }
++ let flags="\"syntheticOnly\":true,\"metadataAndHashesOnly\":true,\"historicalObservationOnly\":true,\"currentAuthority\":false,\"taskAuthority\":false,\"delegatedAuthorization\":false,\"remoteService\":false,\"settlementEnabled\":false"
++ if detail{return .Some("{\"schema\":\"secret-local-operator-receipt-selection-v1\",\"projection\":\"detail\",$flags,\"record\":$records}\n")}
++ .Some("{\"schema\":\"secret-local-operator-receipt-selection-v1\",\"projection\":\"summary\",$flags,\"selectedSlots\":[$slots],\"committedSelectedSlots\":$n,\"historicallyVerifiedSelectedSlots\":$n,\"freshnessCompatibleSelectedSlots\":$fresh,\"records\":[$records]}\n")
++}
+--- /dev/null
++++ b/receipt-pipe/selection_tests.blood
+@@ -0,0 +1,54 @@
++namespace secret.receipt_pipe
++// Pure proposed parser/projection tests only. Synthetic metadata constants
++// below are not signatures, grants, credentials, or verified receipts and
++// cannot invoke an actual owner, endpoint, durable file or service route.
++priv fn selection_test_record(slot:u64,compatible:bool)->SelectedCommitted{
++ SelectedCommitted{slot:slot,compatible:compatible,kind:1,wire_bytes:232,wire_expiry:120,stored_at:100,
++ stored_revision:1,wire_sha256:Vec.filled(32,17u8),proof_sha256:Vec.filled(32,34u8)}
++}
++test "selected operator canonical bounds accept exact positive sorted slots"{
++ let one:Vec<u64>=[1u64];let max:Vec<u64>=[1024u64];let full:Vec<u64>=[1017u64,1018u64,1019u64,1020u64,1021u64,1022u64,1023u64,1024u64]
++ assert selected_slots_csv("1",true)==.Some(one)
++ assert selected_slots_csv("1024",true)==.Some(max)
++ assert selected_slots_csv("1017,1018,1019,1020,1021,1022,1023,1024",false)==.Some(full)
++}
++test "selected operator refuses no implicit selection or wildcard"{
++ assert selected_slots_csv("",false).is_none();assert selected_slots_csv("*",false).is_none()
++ assert selected_slots_csv("all",false).is_none();assert selected_slots_csv("1,3",true).is_none()
++}
++test "selected operator canonical comma and positive decimal refusal"{
++ assert selected_slots_csv("0",false).is_none();assert selected_slots_csv("01",false).is_none()
++ assert selected_slots_csv("1025",false).is_none();assert selected_slots_csv("999999999999999999999999",false).is_none()
++ assert selected_slots_csv("+1",false).is_none();assert selected_slots_csv("-1",false).is_none()
++ assert selected_slots_csv("1.0",false).is_none();assert selected_slots_csv("1e1",false).is_none()
++ assert selected_slots_csv("1,,3",false).is_none();assert selected_slots_csv("1,",false).is_none()
++ assert selected_slots_csv(",1",false).is_none();assert selected_slots_csv("1, 3",false).is_none()
++}
++test "selected operator bounds reject duplicates descending and nine slots"{
++ assert selected_slots_csv("1,1",false).is_none();assert selected_slots_csv("3,1",false).is_none()
++ assert selected_slots_csv("1,2,3,4,5,6,7,8,9",false).is_none()
++ assert selected_slots_csv("1016,1017,1018,1019,1020,1021,1022,1023,1024",false).is_none()
++}
++test "selected operator renderer exact selected-only summary shape"{
++ let .Some(out)=render_selected_query([1u64,3u64,8u64],[selection_test_record(1,true),selection_test_record(8,false)],false)else{assert false;return}
++ assert out=="{\"schema\":\"secret-local-operator-receipt-selection-v1\",\"projection\":\"summary\",\"syntheticOnly\":true,\"metadataAndHashesOnly\":true,\"historicalObservationOnly\":true,\"currentAuthority\":false,\"taskAuthority\":false,\"delegatedAuthorization\":false,\"remoteService\":false,\"settlementEnabled\":false,\"selectedSlots\":[1,3,8],\"committedSelectedSlots\":2,\"historicallyVerifiedSelectedSlots\":2,\"freshnessCompatibleSelectedSlots\":1,\"records\":[{\"slot\":1,\"status\":\"committed\",\"historicalReceiptVerified\":true,\"observedFreshnessCompatible\":true},{\"slot\":3,\"status\":\"notCommitted\",\"historicalReceiptVerified\":false,\"observedFreshnessCompatible\":false},{\"slot\":8,\"status\":\"committed\",\"historicalReceiptVerified\":true,\"observedFreshnessCompatible\":false}]}\n"
++ assert !out.contains("proofSha256")&&!out.contains("ledgerSha256")&&!out.contains("rosterSha256")&&!out.contains("provisionedSlots")
++}
++test "selected operator detail exact field allowlist and no global metadata"{
++ let .Some(out)=render_selected_query([7u64],[selection_test_record(7,false)],true)else{assert false;return}
++ assert out=="{\"schema\":\"secret-local-operator-receipt-selection-v1\",\"projection\":\"detail\",\"syntheticOnly\":true,\"metadataAndHashesOnly\":true,\"historicalObservationOnly\":true,\"currentAuthority\":false,\"taskAuthority\":false,\"delegatedAuthorization\":false,\"remoteService\":false,\"settlementEnabled\":false,\"record\":{\"slot\":7,\"status\":\"committed\",\"historicalReceiptVerified\":true,\"observedFreshnessCompatible\":false,\"kind\":1,\"wireBytes\":232,\"wireExpiry\":120,\"storedAt\":100,\"storedRegistryRevision\":1,\"wireSha256\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"proofSha256\":\"2222222222222222222222222222222222222222222222222222222222222222\"}}\n"
++ assert !out.contains("selectedSlots")&&!out.contains("ledgerSha256")&&!out.contains("rosterSha256")&&!out.contains("senderId")
++}
++test "selected operator uncommitted detail never manufactures proof metadata"{
++ let .Some(out)=render_selected_query([3u64],[],true)else{assert false;return}
++ assert out=="{\"schema\":\"secret-local-operator-receipt-selection-v1\",\"projection\":\"detail\",\"syntheticOnly\":true,\"metadataAndHashesOnly\":true,\"historicalObservationOnly\":true,\"currentAuthority\":false,\"taskAuthority\":false,\"delegatedAuthorization\":false,\"remoteService\":false,\"settlementEnabled\":false,\"record\":{\"slot\":3,\"status\":\"notCommitted\",\"historicalReceiptVerified\":false,\"observedFreshnessCompatible\":false}}\n"
++ assert !out.contains("proofSha256")&&!out.contains("wireSha256")
++}
++test "selected operator renderer rejects duplicate unsorted or outside rows"{
++ assert render_selected_query([1u64,3u64],[selection_test_record(2,true)],false).is_none()
++ assert render_selected_query([1u64,3u64],[selection_test_record(1,true),selection_test_record(1,false)],false).is_none()
++ assert render_selected_query([1u64,3u64],[selection_test_record(3,true),selection_test_record(1,false)],false).is_none()
++ assert render_selected_query([1u64,1u64],[],false).is_none()
++ assert render_selected_query([1u64,3u64],[],true).is_none()
++ assert render_selected_query([],[],false).is_none()
++}
