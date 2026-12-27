@@ -1,0 +1,80 @@
+namespace secret.receipt_pipe
+// Dedicated one-route, one-receipt transport inbox. No task effect API.
+priv const INBOX_FILE:str="transport.inbox"
+priv const MAX_INBOX:u64=132+MAX_FRAME+PROOF_BYTES+32
+priv struct Stored{pub route_pin:Vec<u8>,pub clock:Vec<u8>,pub offer:Vec<u8>,pub proof:Vec<u8>}
+priv fn encode_inbox(r:Route,clock:[u8],offer:[u8],output:[u8])->Option<Vec<u8>>{
+ let .Some(route)=route_bytes(r)else{return .None}
+ if secret.clock.parse_runtime_anchor(clock).is_err(){return .None}
+ let .Some(f)=decode(offer)else{return .None};let .Some(p)=parse_proof(output)else{return .None}
+ if f.scope!=r.scope||f.epoch!=r.epoch||f.slot!=r.slot||sha(f.wire)!=r.wire_pin{return .None}
+ let .Ok((t,_))=secret.registry_v3.decode_freshness(p.ticket)else{return .None}
+ if t.challenge!=f.challenge||t.issued<f.issued||t.expiry>f.expiry||t.revision!=f.revision||t.pin!=f.pin{return .None}
+ let b=cp(b"SRAIBX01");b.push_bytes(sha(route));b.push_bytes(clock);le(mut b,offer.len(),4);b.push_bytes(offer);b.push_bytes(output);b.push_bytes(sha(b));.Some(move b)
+}
+priv fn parse_inbox(r:Route,raw:[u8])->Option<Stored>{
+ if raw.len()<=132+PROOF_BYTES+32||raw.len()>MAX_INBOX||raw[0..8]!=b"SRAIBX01"{return .None}
+ let n=num(raw,128,4);let end=raw.len()-32
+ if n==0||n>MAX_FRAME||end!=132+n+PROOF_BYTES||sha(raw[0..end])!=raw[end..raw.len()]{return .None}
+ let s=Stored{route_pin:cp(raw[8..40]),clock:cp(raw[40..128]),offer:cp(raw[132..132+n]),proof:cp(raw[132+n..end])}
+ if encode_inbox(r,s.clock,s.offer,s.proof)!=.Some(cp(raw)){return .None};.Some(move s)
+}
+priv fn read_stored(s:secret.durable.Session,r:Route)->Option<Option<Stored>> needs{secret.durable.Posix}{
+ let .Ok(exists)=secret.durable.exists(s,INBOX_FILE)else{return .None}
+ if !exists{return .Some(.None)}
+ let .Ok(b)=secret.durable.read(s,INBOX_FILE,MAX_INBOX)else{return .None}
+ let .Some(t)=parse_inbox(r,b)else{return .None};.Some(.Some(move t))
+}
+priv fn read_route_locked(s:secret.durable.Session)->Option<Route> needs{secret.durable.Posix}{
+ let .Ok(b)=secret.durable.read(s,ROUTE_FILE,ROUTE_BYTES)else{return .None};parse_route(b)
+}
+priv fn stored_matches(stored:Stored,raw:[u8],ticket:[u8],now:secret.clock.RuntimeNow)->bool{
+ if stored.offer!=raw{return false}
+ let .Some(p)=parse_proof(stored.proof)else{return false};if p.ticket!=ticket{return false}
+ let .Ok(prior)=secret.clock.parse_runtime_anchor(stored.clock)else{return false}
+ secret.clock.advance_runtime(now,prior).is_ok()
+}
+priv fn process_locked(s:secret.durable.Session,e:secret.durable.Session,raw:[u8],ticket:[u8])->Option<(Vec<u8>,bool)> needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
+ let .Some(r)=read_route_locked(s)else{return .None}
+ let .Some(f)=decode(raw)else{return .None};let .Some(existing)=read_stored(s,r)else{return .None}
+ let .Ok(now)=secret.clock.read_runtime()else{return .None}
+ if existing is .Some(stored){if !stored_matches(stored,raw,ticket,now){return .None}}
+ let .Some(v)=secret.endpoint_v3.transport_view_at(e,now)else{return .None}
+ let .Some(p)=verified_receipt(r,f,ticket,v)else{return .None}
+ if existing is .Some(old){
+  // Freshly authenticate same exact wire under current signed floor and compare
+  // deterministic native receipt with persisted proof. No disk mutation.
+  if old.proof!=p{return .None};return .Some((move p,true))
+ }
+ let clock=secret.clock.runtime_anchor_bytes(secret.clock.runtime_tick_anchor(v.tick))
+ let .Some(next)=encode_inbox(r,clock,raw,p)else{return .None}
+ // Primary route write lock and independently provisioned endpoint read lock
+ // both remain held through the stable CAS. No receipt can leave before commit.
+ if secret.durable.replace(s,INBOX_FILE,[],next).is_err(){return .None}
+ let .Ok(saved)=secret.durable.read(s,INBOX_FILE,MAX_INBOX)else{return .None}
+ if saved!=next{return .None};.Some((move p,false))
+}
+priv fn receive_once(route_root:str,endpoint_root:str,hold:bool)->u8 needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource,std.sys.Env,std.sys.Stdio,std.sys.Clock}{
+ if std.sys.Env.arg(4).is_some(){return 2}
+ let .Some(t)=arg_hex(3,224)else{return 2};let .Some(raw)=read_frame(MAX_FRAME)else{return 2}
+ if decode(raw).is_none(){return 2}
+ let .Ok(s)=secret.durable.open_write(route_root)else{return 2}
+ let .Ok(e)=secret.durable.open_endpoint_read(endpoint_root)else{let _=secret.durable.close(mut s);return 2}
+ let result=process_locked(s,e,raw,t)
+ let eok=secret.durable.close(mut e).is_ok();let sok=secret.durable.close(mut s).is_ok()
+ if !eok||!sok{return 2}
+ let .Some((p,dup))=result else{return 2}
+ if hold&&!dup{
+  std.sys.Stdio.eprintln("SECRET_RECEIVER_INBOX_HELD")
+  std.sys.Clock.sleep(std.time.millis(30000));return 1
+ }
+ if write_frame(p){0}else{1}
+}
+priv fn inbox_entry()->u8 needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource,std.sys.Env,std.sys.Stdio,std.sys.Clock}{
+ let .Some(mode)=std.sys.Env.arg(0)else{return 2};let .Some(route_root)=std.sys.Env.arg(1)else{return 2};let .Some(endpoint_root)=std.sys.Env.arg(2)else{return 2}
+ if !root_ok(route_root,"/tmp/secret-ivy004-receipt-route-")||!root_ok(endpoint_root,"/tmp/secret-ivy004-procqa-")||route_root==endpoint_root{return 2}
+ if mode=="--synthetic-receipt-inbox-init"{return bootstrap(route_root,endpoint_root)}
+ if mode=="--synthetic-receipt-inbox-commit"||mode=="--synthetic-receipt-inbox-hold"{return receive_once(route_root,endpoint_root,mode=="--synthetic-receipt-inbox-hold")}
+ 2
+}
+pub fn main()->u8{provide{std.sys.Host,secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{inbox_entry()}}
