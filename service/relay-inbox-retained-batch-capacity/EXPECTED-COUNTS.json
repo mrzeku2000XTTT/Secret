@@ -1,0 +1,37 @@
+{
+  "status": "SOURCE_ONLY_EXPECTED_NOT_ACTUAL",
+  "baselinePreviouslyVerified": {
+    "assertionGroups": 118,
+    "processCounts": {"control": 4, "multi": 3, "owner": 4, "query": 112, "sealer": 3},
+    "legacyQueryCalls": 28,
+    "legacySuccessfulQueries": 8,
+    "selectedNativeQueryCounts": {"success": 9, "refused": 41},
+    "batchNativeQueryCounts": {"success": 5, "refused": 29},
+    "successfulNativeQueries": 22
+  },
+  "additionalCapacityExpected": {
+    "assertionGroups": 30,
+    "processCounts": {"control": 16, "multi": 9, "owner": 16, "query": 20, "sealer": 8},
+    "legacyQueryCalls": 1,
+    "legacySuccessfulQueries": 1,
+    "selectedNativeQueryCounts": {"success": 1, "refused": 0},
+    "batchNativeQueryCounts": {"success": 7, "refused": 11},
+    "successfulNativeQueries": 9,
+    "committedReceiptCount": 8,
+    "successfulBatchSelectionSizes": [3, 8, 3, 5, 7, 8, 8]
+  },
+  "combinedExpected": {
+    "assertionGroups": 148,
+    "processCounts": {"control": 20, "multi": 12, "owner": 20, "query": 132, "sealer": 11},
+    "legacyQueryCalls": 29,
+    "legacySuccessfulQueries": 9,
+    "selectedNativeQueryCounts": {"success": 10, "refused": 41},
+    "batchNativeQueryCounts": {"success": 12, "refused": 40},
+    "successfulNativeQueries": 31
+  },
+  "actualRuntimeExecuted": false,
+  "actualEightCommittedReceiptWitnessesVerified": false,
+  "productionAuthority": false,
+  "publicNetwork": false,
+  "realCredentials": false
+}

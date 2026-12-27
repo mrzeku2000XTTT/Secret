@@ -1,0 +1,3 @@
+# Reproduction boundary
+
+The source and sanitized evidence here preserve the exact executed test harness and its expected and actual aggregate counts. The prior synthetic fixture binaries and some pinned historical helper source paths are not included in this public checkout. A native rerun requires separately obtaining the exact prior reviewed test fixture and helpers, matching the recorded hashes, then using a fresh isolated test workspace. Nothing here grants access to a private inbox or real recipient, and the public tree is not a hermetic ready-to-run integration fixture. The earlier `STATIC-PINS.json`, namespace review, and expected counts are pre-run records; use `VERIFICATION.json` for the actual executed result.

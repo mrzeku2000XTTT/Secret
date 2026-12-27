@@ -1,0 +1,21 @@
+{
+  "actualFailureAttributionEstablished": false,
+  "compilerInvoked": false,
+  "correctedHarnessSHA256": "d13b5c134256860f3f3cda1161c07379806706eb278b492c79e13da11a1a6436",
+  "existingCsvLengthOfEight": 27,
+  "existingPermittedSyntheticMultiRootPrefix": "/tmp/secret-ivy004-receipt-multi-",
+  "existingPrivateMaterialByteCount": 288,
+  "failedRunVerificationSHA256": "0528eabf2bec5669ef4f990c79c85519c47be7c8240d8692119bc6a30775a9ed",
+  "mountAttempted": false,
+  "nativeSourceGuardsUnchanged": true,
+  "newCapacitySuccessEstablished": false,
+  "newFreshRootPrefix": "/tmp/secret-ivy004-receipt-multi-capacity-",
+  "oldFreshRootPrefix": "/tmp/secret-ivy004-receipt-capacity-",
+  "oldHarnessSHA256": "171a3a3dcbad45307893efdcba8eafb2ee277b978a03f517c0268588745e45c1",
+  "oneLiteralOnlyChanged": true,
+  "originalOwnerControlPrefixStillAccepted": true,
+  "priorOriginal118GroupBodyByteExact": true,
+  "pureDummyPrefixAcceptedExistingPredicate": true,
+  "runtimeExecuted": false,
+  "status": "STATIC_NAMESPACE_MISMATCH_AND_SOURCE_ONLY_CORRECTION_UNRUN"
+}
