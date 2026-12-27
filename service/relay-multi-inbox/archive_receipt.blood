@@ -1,0 +1,27 @@
+namespace secret.relay_ack_review
+/// Historical integrity only. Never a current Expected/Current/permit and
+/// never emits a receipt or mutates the queue. The caller must supply the
+/// independently verified current local registry and committed clock sample.
+pub fn verify_retained_receipt(anchor:secret.provision.EndpointAnchor,known_history:[u8],ticket:[u8],sig:[u8],wire:[u8],scope:[u8],epoch:u64,slot:u64,at:u64)->bool needs{secret.crypto.Sodium}{
+ if !nz(scope,32)||epoch==0||slot==0||slot>secret.durable_relay.MAX_SLOT||at==0{return false}
+ let .Ok(floor)=secret.registry_v3.verify_expected_floor(anchor,ticket)else{return false}
+ let .Ok((f,_))=secret.registry_v3.decode_freshness(ticket)else{return false}
+ if f.revision!=secret.registry_v3.floor_revision(floor)||f.pin!=secret.registry_v3.floor_pin(floor)||f.issued>at||f.expiry<=at{return false}
+ let .Ok(rows)=secret.registry_v3.decode_history(known_history)else{return false}
+ if f.revision==0||f.revision>rows.len(){return false}
+ let .Ok(prefix)=secret.registry_v3.encode_history(rows[0..f.revision])else{return false}
+ let .Ok(i)=secret.registry_v3.restore(anchor,prefix,f.revision,f.pin)else{return false}
+ let .Ok(packet)=secret.wire.parse(wire)else{return false}
+ let m=secret.wire.metadata(packet)
+ if m.workspace!=secret.provision.anchor_workspace(anchor)||m.recipient!=secret.provision.anchor_member(anchor)||m.expiry<=at{return false}
+ let .Some(sender)=secret.registry_v3.member(i,m.sender)else{return false};let .Some(receiver)=secret.registry_v3.member(i,m.recipient)else{return false}
+ let .Some(pair)=secret.registry_v3.pair(i,m.sender,m.recipient)else{return false}
+ if sender.revoked||sender.scopes==0||receiver.revoked||receiver.scopes==0||pair.sender_generation!=sender.generation||pair.recipient_generation!=receiver.generation{return false}
+ // Reuse the reviewed original fixed-width domain/commitment and signature
+ // verification. Only the historical ticket fields are retrieved differently.
+ let x=Fields{scope:cp(scope),epoch:epoch,slot:slot,workspace:m.workspace.clone(),admin:secret.provision.anchor_admin(anchor),genesis:secret.provision.anchor_genesis(anchor),
+ sender:m.sender.clone(),receiver:m.recipient.clone(),sender_pk:sender.public_key.clone(),receiver_pk:receiver.public_key.clone(),sg:sender.generation,rg:receiver.generation,
+ task:m.task.clone(),message:m.message.clone(),correlation:m.correlation.clone(),sequence:m.sequence,kind:m.kind,wire_expiry:m.expiry,
+ wire_hash:sha(wire),revision:f.revision,pin:f.pin.clone(),ticket_hash:sha(ticket),challenge:f.challenge.clone(),ticket_expiry:f.expiry,mode:2}
+ secret.crypto.verify_receipt(receiver.public_key,commitment_fields(x),sig)
+}

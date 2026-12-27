@@ -453,5 +453,36 @@
     "task_effect_authority": false,
     "persistent_recipient_inbox": false,
     "note": "Ivy005 ordered task lineage still not integrated. This independent transport proof does not bypass or replace Ivy acceptance. Ivy006 should reuse it once the lineage gate is independently verified."
+  },
+  "receiver_inbox_proof": {
+    "source": "service/relay-receiver-inbox/README.md",
+    "scope": "synthetic private native receiver inbox",
+    "native_calls": 108,
+    "assertion_groups": 54,
+    "actual_process_kills": 6,
+    "direct_pipelines": 6,
+    "encrypted_wire_receipt_atomic": true,
+    "task_effect_authority": false
+  },
+  "multi_inbox_proof": {
+    "source": "service/relay-multi-inbox/README.md",
+    "scope": "one exact synthetic roster, <=8 slots",
+    "native_calls": 302,
+    "assertion_groups": 72,
+    "direct_pipelines": 26,
+    "actual_process_kills": 2,
+    "cross_slot_replay_refused": true,
+    "task_effect_authority": false
+  },
+  "inbox_inventory_proof": {
+    "source": "service/relay-inbox-query/README.md",
+    "scope": "local read-only metadata and proof hashes",
+    "native_queries": 56,
+    "successful": 16,
+    "assertion_groups": 60,
+    "raw_ids_ciphertext_signatures": false,
+    "recipient_revocation_refusal": true,
+    "remote_inventory_permission": false,
+    "task_effect_authority": false
   }
 }

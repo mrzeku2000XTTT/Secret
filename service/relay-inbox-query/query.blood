@@ -1,0 +1,80 @@
+namespace secret.receipt_pipe
+// Local operator metadata-only read. Never emits proof/signature/ciphertext
+// or invokes recipient decryption, signing, storage mutation or task code.
+priv fn qhex(v:[u8])->str{
+ let d:Vec<str>=["0","1","2","3","4","5","6","7","8","9","a","b","c","d","e","f"];let b=""
+ for x in v{b.push(d[(x>>4).to_u64()]);b.push(d[(x&15).to_u64()])};b
+}
+priv fn hhex(v:[u8])->str{qhex(sha(v))}
+priv fn query_role(route:Route,v:secret.endpoint_v3.TransportView,revision:u64,pin:[u8])->bool{
+ if !local_matches(route,v)||v.rev!=revision||v.pin!=pin{return false}
+ let id=secret.provision.member_id(v.p);let .Some(m)=secret.registry_v3.member(v.i,id)else{return false}
+ !m.revoked&&m.scopes!=0&&secret.provision.matches_member(v.p,secret.provision.workspace(v.p),id,m.public_key,m.generation)
+}
+priv fn stored_metadata(row:Row,st:Stored,v:secret.endpoint_v3.TransportView)->Option<str>{
+ let .Some(f)=decode(st.offer)else{return .None};let .Some(p)=parse_proof(st.proof)else{return .None}
+ let .Ok(e)=secret.wire.parse(f.wire)else{return .None};let m=secret.wire.metadata(e)
+ let .Ok((t,_))=secret.registry_v3.decode_freshness(p.ticket)else{return .None}
+ let now=secret.clock.runtime_tick_seconds(v.tick);let at=clock_seconds(st.clock)
+ // Diagnostic only: no fresh query challenge is consumed, no envelope is
+ // decrypted and no proof is emitted. Not a current authorization decision.
+ let compatible=t.revision==v.rev&&t.pin==v.pin&&t.issued<=now&&now<t.expiry&&f.issued<=now&&now<f.expiry&&now<m.expiry
+ let slot=row.slot;let kind=m.kind;let seq=m.sequence;let wire_expiry=m.expiry;let tr=t.revision;let ti=t.issued;let te=t.expiry
+ let signed_pin=qhex(t.pin);let scope_hash=hhex(f.scope);let workspace=hhex(m.workspace);let sender=hhex(m.sender);let recipient=hhex(m.recipient)
+ let task=hhex(m.task);let msg=hhex(m.message);let corr=hhex(m.correlation)
+ let aad=hhex(secret.wire.aad(e));let nonce=hhex(secret.wire.nonce(e));let cipher=secret.wire.ciphertext(e);let cs=hhex(cipher);let clen=cipher.len();let len=f.wire.len()
+ let wire=hhex(f.wire);let send_sig=hhex(secret.wire.signature(e));let recv_sig=hhex(p.sig)
+ let ticket=hhex(p.ticket);let proof=hhex(st.proof);let offer=hhex(st.offer);let record=hhex(row.image);let clock=hhex(st.clock)
+ .Some("{\"slot\":$slot,\"status\":\"committed\",\"historicalReceiptVerified\":true,\"observedFreshnessCompatible\":$compatible,\"currentAuthority\":false,\"kind\":$kind,\"sequence\":$seq,\"wireExpiry\":$wire_expiry,\"storedAt\":$at,\"storedRegistryRevision\":$tr,\"storedRegistryPin\":\"$signed_pin\",\"ticketIssued\":$ti,\"ticketExpiry\":$te,\"scopeSha256\":\"$scope_hash\",\"workspaceIdSha256\":\"$workspace\",\"senderIdSha256\":\"$sender\",\"recipientIdSha256\":\"$recipient\",\"taskIdSha256\":\"$task\",\"messageIdSha256\":\"$msg\",\"correlationIdSha256\":\"$corr\",\"metadataSha256\":\"$aad\",\"nonceSha256\":\"$nonce\",\"ciphertextSha256\":\"$cs\",\"ciphertextBytes\":$clen,\"wireSha256\":\"$wire\",\"wireBytes\":$len,\"senderSignatureSha256\":\"$send_sig\",\"receiverSignatureSha256\":\"$recv_sig\",\"ticketSha256\":\"$ticket\",\"proofSha256\":\"$proof\",\"offerSha256\":\"$offer\",\"recordSha256\":\"$record\",\"storedClockSha256\":\"$clock\"}")
+}
+priv fn query_locked(s:secret.durable.Session,e:secret.durable.Session,scope:[u8],epoch:u64,revision:u64,pin:[u8],only:u64)->Option<str> needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
+ let .Some(r)=load_roster(s)else{return .None};if r.scope!=scope||r.epoch!=epoch{return .None}
+ if only!=0&&find_route(r,only).is_none(){return .None}
+ let .Some(route)=find_route(r,r.slots[0].slot)else{return .None};let .Some(existing)=load_ledger(s,r)else{return .None}
+ let .Ok(now)=secret.clock.read_runtime()else{return .None};let .Some(v)=secret.endpoint_v3.transport_view_at(e,now)else{return .None}
+ if !query_role(route,v,revision,pin){return .None}
+ let history=secret.registry_v3.history_bytes(v.i);let rows:Vec<Row>=[];let views:Vec<str>=[];let ledger_hash="null"
+ if existing is .Some(l){
+  let .Ok(prior)=secret.clock.parse_runtime_anchor(l.clock)else{return .None}
+  if secret.clock.advance_runtime(now,prior).is_err(){return .None}
+  for row in l.rows{
+   // No special slot bypass: authenticate all retained receipt signatures
+   // against exact historical prefixes before even a single slot query.
+   let .Some(st)=row_verified(r,row,history)else{return .None}
+   let .Some(text)=stored_metadata(row,st,v)else{return .None}
+   rows.push(row.clone());views.push(text)
+  }
+  let h=hhex(l.raw);ledger_hash="\"$h\""
+ }
+ let records="[";let first=true
+ for sp in r.slots{
+  if only!=0&&sp.slot!=only{continue}
+  if !first{records.push(",")};first=false
+  let found=for i in 0..rows.len(){if rows[i].slot==sp.slot{records.push(views[i]);break true}}else{false}
+  if !found{
+   let slot=sp.slot;let digest=qhex(sp.pin)
+   records.push("{\"slot\":$slot,\"status\":\"notCommitted\",\"configuredWireSha256\":\"$digest\",\"historicalReceiptVerified\":false,\"observedFreshnessCompatible\":false,\"currentAuthority\":false}")
+  }
+ }
+ records.push("]")
+ let .Some(rb)=roster_bytes(r)else{return .None}
+ let roster=hhex(rb);let scope_hash=hhex(scope);let rev=v.rev;let observed_pin=qhex(v.pin);let count=rows.len();let n=r.slots.len();let at=secret.clock.runtime_tick_seconds(v.tick)
+ .Some("{\"schema\":\"secret-private-receipt-inventory-v1\",\"syntheticOnly\":true,\"metadataAndHashesOnly\":true,\"historicalObservationOnly\":true,\"currentAuthority\":false,\"taskAuthority\":false,\"scopeSha256\":\"$scope_hash\",\"epoch\":$epoch,\"observedRegistryRevision\":$rev,\"observedRegistryPin\":\"$observed_pin\",\"observedAt\":$at,\"rosterSha256\":\"$roster\",\"ledgerSha256\":$ledger_hash,\"provisionedSlots\":$n,\"committedSlots\":$count,\"records\":$records}\n")
+}
+priv fn query_entry()->u8 needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource,std.sys.Env,std.sys.Stdio}{
+ let .Some(mode)=std.sys.Env.arg(0)else{return 2};let .Some(root)=std.sys.Env.arg(1)else{return 2};let .Some(e)=std.sys.Env.arg(2)else{return 2}
+ if !root_ok(root,"/tmp/secret-ivy004-receipt-multi-")||!root_ok(e,"/tmp/secret-ivy004-procqa-")||root==e{return 2}
+ let .Some(scope)=arg_hex(3,32)else{return 2};let .Some(epoch)=arg_num(4)else{return 2};let .Some(revision)=arg_num(5)else{return 2};let .Some(pin)=arg_hex(6,32)else{return 2}
+ let only:u64=0
+ if mode=="--synthetic-receipt-query-slot"{let .Some(sl)=arg_num(7)else{return 2};if sl>1024||std.sys.Env.arg(8).is_some(){return 2};only=sl}
+ else{if mode!="--synthetic-receipt-query-inventory"||std.sys.Env.arg(7).is_some(){return 2}}
+ // Exclusive existing route lock solely ensures the original native bridge
+ // refuses unknown pending state in either root. There is no write call in
+ // this entry path and it cannot create locks/files or clean pending data.
+ let .Ok(s)=secret.durable.open_write(root)else{return 2};let .Ok(ep)=secret.durable.open_endpoint_read(e)else{let _=secret.durable.close(mut s);return 2}
+ let result=query_locked(s,ep,scope,epoch,revision,pin,only)
+ let eok=secret.durable.close(mut ep).is_ok();let sok=secret.durable.close(mut s).is_ok()
+ if !eok||!sok{return 2};let .Some(text)=result else{return 2}
+ if write_frame(std.bytes.of_str(text)){0}else{1}
+}
+pub fn main()->u8{provide{std.sys.Host,secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{query_entry()}}
