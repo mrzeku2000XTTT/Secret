@@ -240,7 +240,7 @@
       },
       {
         "id": "SECRET-IVY-005",
-        "scope": "Durable source-scoped delivery and crash/reconnect with actual ciphertext relay: separate recipient endpoints, explicit acknowledgements, replay-resistant envelope validation, backpressure limits and no plaintext leakage. Reuse dot's relay lab as transport test; no unreviewed crypto or anchor/settlement."
+        "scope": "Durable source-scoped delivery and crash/reconnect with actual ciphertext relay: separate recipient endpoints, explicit acknowledgements, replay-resistant envelope validation, backpressure limits and no plaintext leakage. Reuse dot's relay lab as transport test; no unreviewed crypto or anchor/settlement. Reuse the now independently verified service/durable-relay SRL2 queue for transport durability if applicable, rather than implementing another queue. Its local test slots are unauthenticated; integrate authenticated identity/capability checks before any app exposure. Transport ACK is not task execution acknowledgment."
       }
     ]
   },
@@ -334,5 +334,23 @@
     "review": "https://github.com/mrzeku2000XTTT/BLOOD-KASPA/blob/main/blood-port/reviews/2026-12-27-reconciliation/README.md",
     "all_secret_pr_heads_reviewed": 3,
     "secret_scope": "Prototype PRs remain stacked and unmerged; integrate only with actual authorization/effect and restart/retry checks."
+  },
+  "durable_opaque_relay_lab": {
+    "source": "service/durable-relay/README.md",
+    "protocol": "SRL2 synthetic-only local transport",
+    "native_binary_sha256": "6fb784d5157aa8f2e24bae61779221924a8d0629c935ab3bb5bcff5868456cce",
+    "two_filesystems": [
+      "ext4",
+      "tmpfs"
+    ],
+    "independent_architect_assertions": 252,
+    "client_processes": 72,
+    "server_starts": 12,
+    "actual_postcommit_preresponse_sigkills": 4,
+    "task_execution_authority": false,
+    "authenticated_sender": false,
+    "real_providers": false,
+    "production_ready": false,
+    "next": "Use this independently verified opaque queue only after verified local authentication and task state boundaries; transport acknowledgement never authorizes execution. No new crypto or duplicate queue. Keep terminal tombstones, size cap, explicit incomplete recovery, and lack of expiry/reclamation visible."
   }
 }
