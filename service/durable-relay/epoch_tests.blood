@@ -1,0 +1,50 @@
+namespace secret.durable_relay
+priv fn closed_fixture(id:u8)->Queue{
+ let q=new_queue();assert enqueue(mut q,1,[id])==0;assert acknowledge(mut q,1,sha([id]))==0
+ move q
+}
+test "epochs close only exact fully acknowledged snapshot and refuse stale replay"{
+ let scope=Vec.filled(32,9u8);let other=Vec.filled(32,8u8)
+ let .Some(c)=new_epochs(scope) else{assert false;return}
+ assert active_epoch(c)==1&&epoch_status(c,scope,1).is_ok()
+ assert epoch_status(c,scope,0) is .Err(.Stale)
+ assert epoch_status(c,scope,2) is .Err(.Future)
+ assert epoch_status(c,other,1) is .Err(.Scope)
+ let pending=new_queue();assert enqueue(mut pending,1,[7])==0
+ assert plan_epoch(c,scope,1,sha(encode(pending)),pending) is .Err(.Live)
+ let empty=new_queue()
+ assert plan_epoch(c,scope,1,sha(encode(empty)),empty) is .Err(.Live)
+ let q=closed_fixture(7);let digest=sha(encode(q))
+ assert plan_epoch(c,scope,1,sha([0]),q) is .Err(.Binding)
+ let .Ok(next)=plan_epoch(c,scope,1,digest,q) else{assert false;return}
+ assert active_epoch(next)==2
+ assert plan_epoch(next,scope,1,digest,q) is .Err(.Stale)
+ assert plan_epoch(next,scope,2,digest,q) is .Err(.Duplicate)
+ assert review_epoch(next,scope,2,digest,q).is_ok()
+ assert review_epoch(next,scope,1,digest,q) is .Err(.Stale)
+ let q2=closed_fixture(8)
+ assert review_epoch(next,scope,2,digest,q2) is .Err(.Binding)
+ let .Ok(after)=plan_epoch(next,scope,2,sha(encode(q2)),q2) else{assert false;return}
+ assert active_epoch(after)==3&&review_epoch(after,scope,3,sha(encode(q2)),q2).is_ok()
+ assert review_epoch(after,scope,3,digest,q) is .Err(.Binding)
+ let raw=encode_epochs(after)
+ let .Some(restored)=parse_epochs(raw) else{assert false;return}
+ assert encode_epochs(restored)==raw
+ assert epoch_status(restored,scope,1) is .Err(.Stale)
+}
+test "epoch catalog canonical bounds and repeated digest refusal"{
+ let scope=Vec.filled(32,33u8);let .Some(c)=new_epochs(scope) else{assert false;return}
+ assert new_epochs(Vec.filled(32,0u8)).is_none()
+ for i in 1..33{
+   let q=closed_fixture(i.to_u8())
+   let .Ok(next)=plan_epoch(c,scope,i,sha(encode(q)),q) else{assert false;return}
+   c=move next
+ }
+ assert active_epoch(c)==33
+ let q=closed_fixture(99);assert plan_epoch(c,scope,33,sha(encode(q)),q) is .Err(.Bounds)
+ let raw=encode_epochs(c);assert raw.len()==MAX_EPOCH_IMAGE&&parse_epochs(raw).is_some()
+ let bad=cp(raw[0..raw.len()-32]);bad[40]=33;let next=bad.clone();next.push_bytes(sha(bad));assert parse_epochs(next).is_none()
+ let bad=cp(raw[0..raw.len()-32]);for i in 0..32{bad[88+i]=bad[42+i]};let next=bad.clone();next.push_bytes(sha(bad));assert parse_epochs(next).is_none()
+ let bad=cp(raw[0..raw.len()-32]);bad[74]=7;let next=bad.clone();next.push_bytes(sha(bad));assert parse_epochs(next).is_none()
+}
+

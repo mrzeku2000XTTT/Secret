@@ -402,5 +402,23 @@
     "recipient_delivery": false,
     "review": "docs/reviews/ivy-pr6/review-pr6.md",
     "next_comment": "https://github.com/mrzeku2000XTTT/Secret/pull/6#issuecomment-8112324176"
+  },
+  "relay_epoch_proposal": {
+    "scope": "synthetic_proposal_only",
+    "actual_planner_subprocesses": 56,
+    "assertions": 202,
+    "legacy_relay_sha256": "6fb784d5157aa8f2e24bae61779221924a8d0629c935ab3bb5bcff5868456cce",
+    "planner_sha256": "e95011653b4b912f4cb8bbfb3b62d791539e8526d393c43ec7656dd5b48f4f2a",
+    "actual_epoch_switch": false,
+    "deletion": false,
+    "read_first": "service/durable-relay/EPOCH-PLAN.md"
+  },
+  "relay_ack_review": {
+    "scope": "read_only_synthetic_proof",
+    "vm": 1,
+    "native": 3,
+    "actual_recipient_ack_transition": false,
+    "source": "service/relay-ack-review/README.md",
+    "requirement": "Reuse this transport-scoped proof in SECRET-IVY-006 only after authenticated pending challenge, pinned identity/registry floor and epoch are independently supplied by trusted existing owner; never pass public hash ACK as recipient authority. Ivy005 remains active and unchanged."
   }
 }

@@ -1,0 +1,133 @@
+namespace secret.relay_ack_review
+priv fn id(x:u8)->Vec<u8>{Vec.filled(16,x)}
+priv fn fill(x:u8)->Vec<u8>{Vec.filled(32,x)}
+priv struct Fixture{admin:secret.provision.AdminProvision,s:secret.provision.EndpointProvision,r:secret.provision.EndpointProvision,row:secret.registry_v3.SignedSnapshot,history:Vec<u8>,pin:Vec<u8>}
+priv fn member_en(id0:[u8],pk:[u8],scope:u8)->secret.identity.MemberGrant{
+ secret.identity.MemberGrant{id:cp(id0),public_key:cp(pk),generation:1,scopes:scope,revoked:false}
+}
+priv fn pair_grant(p:secret.provision.PairSecret)->secret.identity.PairGrant{
+ let b=secret.provision.pair_binding(p)
+ secret.identity.PairGrant{sender:b.sender.clone(),recipient:b.recipient.clone(),sender_generation:b.sender_generation,recipient_generation:b.recipient_generation,key_digest:b.key_digest.clone()}
+}
+priv fn signed(a:secret.provision.AdminProvision,d:secret.identity.Draft)->Option<secret.registry_v3.SignedSnapshot> needs{secret.crypto.Sodium}{
+ let .Ok(c)=secret.identity.commitment(d)else{return .None};let .Ok(sig)=secret.provision.sign_admin(a,d.workspace,c)else{return .None}
+ .Some(secret.registry_v3.SignedSnapshot{draft:d.clone(),signature:move sig})
+}
+priv fn fixture()->Option<Fixture> needs{secret.crypto.Sodium}{
+ let w=id(91);let .Ok(a)=secret.provision.generate_admin(w)else{return .None}
+ let .Ok(e1)=secret.provision.generate_endpoint(w,id(1),1)else{return .None};let .Ok(e2)=secret.provision.generate_endpoint(w,id(2),1)else{return .None}
+ let pk1=secret.provision.enrollment_public_key(e1);let pk2=secret.provision.enrollment_public_key(e2)
+ let .Ok(p12)=secret.provision.generate_pair(w,id(1),id(2),1,1,pk1,pk2)else{return .None}
+ let d=secret.identity.Draft{workspace:w.clone(),revision:1,previous:fill(0),members:[member_en(id(1),pk1,secret.identity.OFFER),member_en(id(2),pk2,secret.identity.WORK)],pairs:[pair_grant(p12)]}
+ let .Some(first)=signed(a,d)else{return .None};let .Ok(genesis)=secret.identity.commitment(d)else{return .None}
+ let pk=secret.provision.admin_public(a)
+ let .Ok(s0)=secret.provision.bind_endpoint(e1,pk,genesis)else{return .None};let .Ok(r0)=secret.provision.bind_endpoint(e2,pk,genesis)else{return .None}
+ let .Ok(s)=secret.provision.install_pair(s0,p12)else{return .None};let .Ok(r)=secret.provision.install_pair(r0,p12)else{return .None}
+ let .Ok(history)=secret.registry_v3.encode_history([first.clone()])else{return .None}
+ .Some(Fixture{admin:move a,s:move s,r:move r,row:move first,history:move history,pin:move genesis})
+}
+priv fn fresh(f:Fixture,member:[u8],rev:u64,pin:[u8],ch:[u8],issued:u64,expiry:u64)->Option<Vec<u8>> needs{secret.crypto.Sodium}{
+ let v=secret.registry_v3.Freshness{workspace:id(91),member:cp(member),genesis:f.pin.clone(),revision:rev,pin:cp(pin),challenge:cp(ch),issued:issued,expiry:expiry}
+ let .Ok(c)=secret.registry_v3.freshness_commitment(v)else{return .None};let .Ok(sig)=secret.provision.sign_admin(f.admin,v.workspace,c)else{return .None}
+ let .Ok(raw)=secret.registry_v3.encode_freshness(v,sig)else{return .None};.Some(move raw)
+}
+priv fn labtick(n:u64)->Option<secret.clock.LabTick>{
+ let .Ok(t)=secret.clock.lab_now(n)else{return .None}
+ let .Ok(k)=secret.clock.advance_lab(t,secret.clock.start_lab(t))else{return .None};.Some(move k)
+}
+priv fn wire(f:Fixture,expiry:u64,body:[u8])->Option<Vec<u8>> needs{secret.crypto.Sodium}{
+ let m=secret.wire.Metadata{workspace:id(91),task:id(3),message:id(4),sender:id(1),recipient:id(2),correlation:id(0),sequence:1,expiry:expiry,kind:secret.wire.OFFER}
+ let .Ok(i)=secret.registry_v3.install(secret.provision.endpoint_anchor(f.r),f.history,.None)else{return .None}
+ let .Some(g)=secret.registry_v3.pair(i,id(1),id(2))else{return .None}
+ let .Ok(packet)=secret.provision.seal_outgoing(f.s,m,secret.provision.public_key(f.r),1,g.key_digest,body)else{return .None};.Some(move packet)
+}
+test "real native recipient receipt over exact queue ticket and distinct slot scope epoch"{
+ provide{secret.crypto.Sodium}{
+ let .Some(f)=fixture()else{assert false;return}
+ let anchor=secret.provision.endpoint_anchor(f.r);let ch=fill(9);let scope=fill(7)
+ let .Some(t)=labtick(110)else{assert false;return}
+ let .Some(ticket)=fresh(f,id(2),1,f.pin,ch,100,160)else{assert false;return}
+ let .Some(raw)=wire(f,150,b"SYNTHETIC-OPAQUE-ACK-PROOF")else{assert false;return}
+ // Only the synthetic receipt-producing endpoint, not the relay adapter,
+ // decrypts/authenticates the native V3 ciphertext before signing.
+ let .Ok(installed)=secret.registry_v3.install(anchor,f.history,.None)else{assert false;return}
+ let .Ok(cur)=secret.registry_v3.qualify_lab(installed,f.r,ticket,ch,t)else{assert false;return}
+ let .Some(g)=secret.registry_v3.pair(installed,id(1),id(2))else{assert false;return}
+ let .Ok(env)=secret.wire.parse(raw)else{assert false;return}
+ let .Ok(a)=secret.provision.open_local(f.r,env,secret.provision.public_key(f.s),secret.provision.public_key(f.r),1,1,g.key_digest)else{assert false;return}
+ assert secret.registry_v3.authorize_lab(installed,cur,f.r,env,a,t).is_ok()
+ let q=secret.durable_relay.new_queue()
+ assert secret.durable_relay.enqueue(mut q,1,raw)==0&&secret.durable_relay.enqueue(mut q,2,raw)==0
+ let before=secret.durable_relay.encode(q)
+ let .Ok(challenge)=observe_lab(anchor,f.history,1,f.pin,ticket,ch,t,q,scope,5,1)else{assert false;return}
+ let .Ok(sig)=secret.provision.sign_receipt(f.r,receipt_commitment(challenge))else{assert false;return}
+ assert verify_observed_lab(anchor,f.history,1,f.pin,ticket,ch,t,q,scope,5,1,sig)==.Ok(true)
+ let .Ok(donor)=secret.provision.sign_receipt(f.s,receipt_commitment(challenge))else{assert false;return}
+ assert !receipt_signature_matches(challenge,donor)
+ let tamper=sig.clone();tamper[0]^=1;assert !receipt_signature_matches(challenge,tamper)
+ let .Ok(other_slot)=observe_lab(anchor,f.history,1,f.pin,ticket,ch,t,q,scope,5,2)else{assert false;return}
+ assert !receipt_signature_matches(other_slot,sig)
+ let .Ok(other_epoch)=observe_lab(anchor,f.history,1,f.pin,ticket,ch,t,q,scope,6,1)else{assert false;return}
+ assert !receipt_signature_matches(other_epoch,sig)
+ let .Ok(other_scope)=observe_lab(anchor,f.history,1,f.pin,ticket,ch,t,q,fill(8),5,1)else{assert false;return}
+ assert !receipt_signature_matches(other_scope,sig)
+ let .Some(resealed)=wire(f,150,b"SYNTHETIC-DIFFERENT-OPAQUE-ACK")else{assert false;return}
+ let changed=secret.durable_relay.new_queue();assert secret.durable_relay.enqueue(mut changed,1,resealed)==0
+ let .Ok(other_wire)=observe_lab(anchor,f.history,1,f.pin,ticket,ch,t,changed,scope,5,1)else{assert false;return}
+ assert !receipt_signature_matches(other_wire,sig)
+ let .Some(again)=secret.durable_relay.parse(before)else{assert false;return}
+ let .Ok(reopened)=observe_lab(anchor,f.history,1,f.pin,ticket,ch,t,again,scope,5,1)else{assert false;return}
+ assert receipt_commitment(reopened)==receipt_commitment(challenge)&&receipt_signature_matches(reopened,sig)
+ assert secret.durable_relay.encode(q)==before
+ assert observe_lab(anchor,f.history,1,f.pin,ticket,fill(10),t,q,scope,5,1) is .Err(.Ticket)
+ assert observe_lab(anchor,f.history,2,fill(3),ticket,ch,t,q,scope,5,1) is .Err(.Registry)
+ assert observe_lab(secret.provision.endpoint_anchor(f.s),f.history,1,f.pin,ticket,ch,t,q,scope,5,1) is .Err(.Ticket)
+ let .Some(exp)=labtick(160)else{assert false;return}
+ assert verify_observed_lab(anchor,f.history,1,f.pin,ticket,ch,exp,q,scope,5,1,sig) is .Err(.Ticket)
+ let .Some(fresh_again)=fresh(f,id(2),1,f.pin,fill(11),105,160)else{assert false;return}
+ assert verify_observed_lab(anchor,f.history,1,f.pin,fresh_again,fill(11),t,q,scope,5,1,sig)==.Ok(false)
+ let bad_ticket=ticket.clone();bad_ticket[223]^=1
+ assert verify_observed_lab(anchor,f.history,1,f.pin,bad_ticket,ch,t,q,scope,5,1,sig) is .Err(.Ticket)
+ let .Some(expired_wire)=wire(f,109,b"SYNTHETIC-ALREADY-EXPIRED")else{assert false;return}
+ let expired_q=secret.durable_relay.new_queue();assert secret.durable_relay.enqueue(mut expired_q,1,expired_wire)==0
+ assert observe_lab(anchor,f.history,1,f.pin,ticket,ch,t,expired_q,scope,5,1) is .Err(.Clock)
+ let wrong=q.clone();assert secret.durable_relay.acknowledge(mut wrong,1,sha(raw))==0
+ assert observe_lab(anchor,f.history,1,f.pin,ticket,ch,t,wrong,scope,5,1) is .Err(.Queue)
+ assert secret.durable_relay.encode(q)==before
+ }
+}
+test "real native observed revocation stale floor and runtime ticket proof"{
+ provide{secret.crypto.Sodium,secret.clock.ClockSource}{
+ let .Some(f)=fixture()else{assert false;return}
+ let anchor=secret.provision.endpoint_anchor(f.r);let scope=fill(6);let ch=fill(9)
+ let .Ok(now)=secret.clock.read_runtime()else{assert false;return}
+ let origin=secret.clock.start_runtime(now)
+ let .Ok(later)=secret.clock.read_runtime()else{assert false;return}
+ let .Ok(t)=secret.clock.advance_runtime(later,origin)else{assert false;return}
+ let at=secret.clock.runtime_tick_seconds(t)
+ let .Some(ticket)=fresh(f,id(2),1,f.pin,ch,at-1,at+45)else{assert false;return}
+ let .Some(raw)=wire(f,at+30,b"LOCAL-SYNTHETIC-ACK")else{assert false;return}
+ let q=secret.durable_relay.new_queue();assert secret.durable_relay.enqueue(mut q,3,raw)==0
+ let .Ok(r)=observe_runtime(anchor,f.history,1,f.pin,ticket,ch,t,q,scope,1,3)else{assert false;return}
+ let .Ok(sig)=secret.provision.sign_receipt(f.r,receipt_commitment(r))else{assert false;return}
+ assert verify_observed_runtime(anchor,f.history,1,f.pin,ticket,ch,t,q,scope,1,3,sig)==.Ok(true)
+ let .Some(lab)=labtick(at)else{assert false;return}
+ let .Ok(other)=observe_lab(anchor,f.history,1,f.pin,ticket,ch,lab,q,scope,1,3)else{assert false;return}
+ assert !receipt_signature_matches(other,sig)
+ let d=f.row.draft.clone();d.revision=2;d.previous=f.pin.clone();d.members[1].generation=2;d.members[1].scopes=0;d.members[1].revoked=true;d.pairs=[]
+ let .Some(row)=signed(f.admin,d)else{assert false;return}
+ let .Ok(h)=secret.registry_v3.encode_history([f.row.clone(),row])else{assert false;return}
+ let .Ok(p2)=secret.identity.commitment(d)else{assert false;return}
+ let .Some(t2)=fresh(f,id(2),2,p2,ch,at-1,at+45)else{assert false;return}
+ assert verify_observed_runtime(anchor,h,2,p2,ticket,ch,t,q,scope,1,3,sig) is .Err(.Ticket)
+ assert verify_observed_runtime(anchor,h,2,p2,t2,ch,t,q,scope,1,3,sig) is .Err(.Recipient)
+ assert observe_runtime(anchor,f.history,2,p2,ticket,ch,t,q,scope,1,3) is .Err(.Registry)
+ assert observe_runtime(anchor,f.history,1,f.pin,ticket,ch,t,q,fill(0),1,3) is .Err(.Bounds)
+ }
+}
+
+priv fn from_hex(v:[u8])->Vec<u8>{let b:Vec<u8>=[];for i in 0..v.len()/2{let a=v[2*i];let c=v[2*i+1];b.push((if a>=97{a-87}else{a-48})*16+(if c>=97{c-87}else{c-48}))};move b}
+test "public canonical receiver observation tuple matches independent SHA256 vector"{
+ let f=Fields{scope:fill(7),epoch:5,slot:9,workspace:id(91),admin:fill(2),genesis:fill(3),sender:id(1),receiver:id(2),sender_pk:fill(4),receiver_pk:fill(5),sg:1,rg:2,task:id(3),message:id(4),correlation:id(0),sequence:7,kind:1,wire_expiry:200,wire_hash:fill(8),revision:3,pin:fill(9),ticket_hash:fill(10),challenge:fill(11),ticket_expiry:210,mode:1}
+ assert commitment_fields(f)==from_hex(b"4ff63a053dfa25d748b7c8401c22860a7edc19355d887e560ac37d256c13811b")
+}

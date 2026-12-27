@@ -1,0 +1,33 @@
+{
+  "compiler": "Blood 0.0.22",
+  "verifiedPr6Head": "38eba4625123640d5cbceba8613a92ee3fce12f6",
+  "gatewayManifestSha256": "e317189d7ee0c072afed74d61144bb18bd56b690341f2b5ce0da7885a254826f",
+  "originalQueueSha256": "368a0f648d3dd15008dc27dc46fe8fccb3d4e70db475e1fa7b0eea7ba0f76982",
+  "checkedDependencyFiles": 18,
+  "freshOfflineStages": 2,
+  "checkEachRun": "pass",
+  "lintFindingsEachRun": 0,
+  "vmCanonicalCasesEachRun": 1,
+  "nativeReleaseCasesEachRun": 3,
+  "canonicalPublicTupleBytes": 478,
+  "canonicalIndependentSha256": "4ff63a053dfa25d748b7c8401c22860a7edc19355d887e560ac37d256c13811b",
+  "verifiedScope": [
+    "native synthetic sender, recipient and owner Ed25519 identities and V3 signed freshness",
+    "actual sender encrypted V3 envelope authenticated/opened by distinct recipient fixture before signing observation",
+    "receipt verifier uses only public anchored history, required floor, freshness and opaque pending queue data",
+    "wrong signer, tampered signature, distinct slot, scope, epoch, ciphertext and new ticket binding",
+    "wrong member anchor, pending challenge, malformed/expired ticket, expired envelope, stale/wrong floor",
+    "already ACKed slot refused, queue codec exact reopen and no mutation from review",
+    "native runtime clock observation and noninterchangeable lab/runtime signature contexts",
+    "revoked receiver and old ticket against new signed observed registry refused"
+  ],
+  "newStandaloneProductionBinary": false,
+  "separateNativeRecipientProcesses": false,
+  "relaySocketIntegration": false,
+  "queueAckByProofEnabled": false,
+  "actualEpochActivation": false,
+  "realProviders": false,
+  "externalNetwork": false,
+  "walletUsed": false,
+  "taskAuthorityGranted": false
+}

@@ -1,0 +1,2 @@
+namespace secret.relay_epoch_plan
+pub fn main()->u8{provide{std.sys.Host,secret.durable_relay.Posix}{secret.durable_relay.epoch_entry()}}
