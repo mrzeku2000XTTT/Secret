@@ -1,0 +1,150 @@
+{
+  "status": "ACTUAL_VERIFIED_VM_NATIVE_TMPFS_SCOPED",
+  "originalMatrixRetainedUnmodified": true,
+  "cases": [
+    {
+      "id": "BATCH-01",
+      "engine": "PURE",
+      "test": "retained batch exact private material bounds",
+      "source": "retained_batch_tests.blood",
+      "status": "PASS_VM",
+      "observed": "Focused VM six of six passed; native pure unit runner not invoked."
+    },
+    {
+      "id": "BATCH-02",
+      "engine": "PURE",
+      "test": "retained batch refuses zero and repeated private chunks",
+      "source": "retained_batch_tests.blood",
+      "status": "PASS_VM",
+      "observed": "Focused VM six of six passed; native pure unit runner not invoked."
+    },
+    {
+      "id": "BATCH-03",
+      "engine": "PURE",
+      "test": "retained batch purpose domain matches independent fixed structural digest",
+      "source": "retained_batch_tests.blood",
+      "status": "PASS_VM",
+      "observed": "Focused VM six of six passed; native pure unit runner not invoked."
+    },
+    {
+      "id": "BATCH-04",
+      "engine": "PURE",
+      "test": "retained batch purpose domain binds actual scope epoch roster and private nonce",
+      "source": "retained_batch_tests.blood",
+      "status": "PASS_VM",
+      "observed": "Focused VM six of six passed; native pure unit runner not invoked."
+    },
+    {
+      "id": "BATCH-05",
+      "engine": "PURE",
+      "test": "retained batch strict selected slot bounds and order",
+      "source": "retained_batch_tests.blood",
+      "status": "PASS_VM",
+      "observed": "Focused VM six of six passed; native pure unit runner not invoked."
+    },
+    {
+      "id": "BATCH-06",
+      "engine": "PURE",
+      "test": "retained batch refuses selection without exact opaque verified witness",
+      "source": "retained_batch_tests.blood",
+      "status": "PASS_VM",
+      "observed": "Focused VM six of six passed; native pure unit runner not invoked."
+    },
+    {
+      "id": "BATCH-07",
+      "engine": "NATIVE",
+      "test": "Existing complete all 30 legacy/52 selected native groups in earlier authenticated synthetic fixture replay unchanged, both ext4/tmpfs where permitted",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "PARTIAL_NATIVE_TMPFS_PASS",
+      "observed": "All 82 prior regression groups reproduced in actual tmpfs; new exact overlay ext4 run not executed."
+    },
+    {
+      "id": "BATCH-08",
+      "engine": "NATIVE",
+      "test": "Existing original multi-inbox writer/commit/duplicate/refusal and retained verifier actual synthetic fixtures unchanged; refactored bool wrapper signature semantics identical",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "PARTIAL_NATIVE_SYNTHETIC_PASS",
+      "observed": "Existing previously pinned writer/control/owner binaries provisioned two real synthetic receipt rows, then new local query exercised the refactored historical witness verification. Full new-binary writer lifecycle/duplicate regression was not rerun."
+    },
+    {
+      "id": "BATCH-09",
+      "engine": "NATIVE",
+      "test": "Actual exact configured single selected committed receipt, real historical recipient signature and canonical commitment from old verifier, private explicit nonce and salt; independent root+local membership",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "PASS_NATIVE_SYNTHETIC",
+      "observed": "One exact signed historical receipt, original signature/commitment, explicit test-only nonce/salt, independent root and membership."
+    },
+    {
+      "id": "BATCH-10",
+      "engine": "NATIVE",
+      "test": "Actual mixed ordered selected committed slots two/odd/even, max eight if independently available; selected-only root/count and exact independent digest, no claim larger scope",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "PARTIAL_NATIVE_SYNTHETIC_PASS",
+      "observed": "Two ordered committed slots root exact, one/two selection, alternate test material. Three or eight simultaneously committed receipt witnesses not exercised."
+    },
+    {
+      "id": "BATCH-11",
+      "engine": "NATIVE",
+      "test": "Any selected uncommitted slot, duplicate/invalid/requested nonconfigured selection or hidden corrupt row fails whole preview",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "PASS_NATIVE_SYNTHETIC",
+      "observed": "Uncommitted/configured missing, invalid selection and hidden corrupt nonselected signature refusal; no accepted preview."
+    },
+    {
+      "id": "BATCH-12",
+      "engine": "NATIVE",
+      "test": "Wrong expected roster/scope/epoch/pin/local recipient, stale/observed pending/revoked floor, actual root lock or close error refuses unchanged",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "PARTIAL_NATIVE_SYNTHETIC_PASS",
+      "observed": "Wrong roster/scope/epoch/pin/member, actual pending/lock, uninstalled/stale/revoked floor tested. Injected native close error not run."
+    },
+    {
+      "id": "BATCH-13",
+      "engine": "NATIVE",
+      "test": "Wrong frame private material short/overlong/trailing/missing EOF, zero/duplicate nonce/salts; generic refusal, no values output, local timeout for hung stdin",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "PARTIAL_NATIVE_SYNTHETIC_PASS",
+      "observed": "Actual native short and trailing private frames, zero or duplicate chunks refused; pure bounds test also passed empty/overlong material. Separate native empty-frame and deliberately hung stdin/no EOF process-control cases unrun."
+    },
+    {
+      "id": "BATCH-14",
+      "engine": "NATIVE",
+      "test": "Metadata JSON/proof hash/task notice/accepted-effect receipt/app receipt substitution never interpreted as actual transport witness; no signature reconstruction",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "PARTIAL_NATIVE_SYNTHETIC_PASS",
+      "observed": "Metadata-shaped JSON input refused, opaque witness cannot be reconstructed. Distinct accepted-effect/application signed receipt substitution and task notice payload controls not separately run."
+    },
+    {
+      "id": "BATCH-15",
+      "engine": "NATIVE",
+      "test": "Alter actual stored recipient signature/ticket or wire with regenerated unkeyed checksums; original signature and historical binding fails, no root",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "PARTIAL_NATIVE_SYNTHETIC_PASS",
+      "observed": "Corrupt nonselected original stored signature with regenerated checksums refused; separately corrupted ticket and wire cases not run in new batch harness."
+    },
+    {
+      "id": "BATCH-16",
+      "engine": "NATIVE",
+      "test": "Independent exact pure tree oracle per input and domain, modified salt/index/count/order/signature/proof/domain/root fails; all original batch tests unaffected",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "PARTIAL_NATIVE_SYNTHETIC_PASS",
+      "observed": "Independent original signature/commitment and per-selected-leaf membership plus exact root with alternate nonce/salt; independent original batch suite and all individual proof/index/count/order tamper cases not rerun in this capped lane."
+    },
+    {
+      "id": "BATCH-17",
+      "engine": "NATIVE",
+      "test": "Scan exact output/logs for raw and hashed identifiers, private commitment/signature, salt/nonce/domain/proof siblings/index, selected/nonselected details; only typed local root+aggregate counts",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "PASS_NATIVE_SYNTHETIC",
+      "observed": "Exact JSON schema byte-equal independent expected root/count/false authority and private marker scan; no raw witness/proof/salt/nonce/hidden metadata output."
+    },
+    {
+      "id": "BATCH-18",
+      "engine": "NATIVE",
+      "test": "All existing state bytes/inode/mode/size/mtime unchanged, no actual credential issuance, provider/gateway/MCP route, node RPC, wallet, payment/anchor; status remains unconfirmed",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "PASS_NATIVE_SYNTHETIC",
+      "observed": "Read-only query state/inode/mode/mtime exact during tested calls; only prior synthetic ephemeral provisioning inside isolated test mount, no real keys/providers/remote/wallet/anchor/task effect."
+    }
+  ]
+}

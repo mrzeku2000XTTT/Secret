@@ -1,0 +1,22 @@
+{
+  "status": "EXPECTED_ONLY_NOT_RUNTIME_RESULT",
+  "perFilesystem": {
+    "assertionGroups": 118,
+    "previousAssertionGroups": 82,
+    "newBatchAssertionGroups": 36,
+    "nativeQueryCalls": 112,
+    "legacyQueryCalls": 28,
+    "legacySuccessfulQueries": 8,
+    "legacyRefusedQueries": 20,
+    "selectedNativeQueryCounts": {"success": 9, "refused": 41},
+    "batchNativeQueryCounts": {"success": 5, "refused": 29},
+    "successfulNativeQueries": 22,
+    "otherListedNativeFixtureProcesses": {"control": 4, "multi": 3, "owner": 4, "sealer": 3}
+  },
+  "priorVerifiedFixture": "Earlier permitted PR6/V3 native synthetic fixture and independently verified PR13 selected local operator QA",
+  "actualFixtureExecuted": false,
+  "compilationPerformed": false,
+  "publicNetwork": false,
+  "remoteAuthority": false,
+  "anchorConfirmed": false
+}

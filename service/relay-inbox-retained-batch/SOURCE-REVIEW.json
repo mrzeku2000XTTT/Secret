@@ -1,0 +1,15 @@
+{
+  "anchorConfirmed": false,
+  "compilerInvoked": false,
+  "exactOriginalHistoricalVerificationBodyPreservedWithOptionRefusal": true,
+  "funds": false,
+  "legacyExactLiteralAndLockLines": 8,
+  "newCredentials": false,
+  "newPureTreeDependencyOnly": true,
+  "noNewDurableWriteOrExternalCallsInPreview": true,
+  "oneOriginalReceiptSignatureVerifierCall": true,
+  "originalMultiWriterBodyUnchanged": true,
+  "remoteService": false,
+  "runtimeTestsRun": 0,
+  "sourceOnlyStaticChecksPassed": true
+}

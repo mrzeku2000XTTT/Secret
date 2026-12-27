@@ -1,0 +1,54 @@
+namespace secret.relay_ack_review
+// Pure structural controls only. Repeated octets below are not credentials,
+// issued salts, signatures or authenticated receipt witnesses. Actual
+// witness positives require separate permitted native owner fixture.
+priv fn test_material(n:u64)->Vec<u8>{
+ let b=Vec.filled(32,1u8)
+ for i in 0..n{b.push_bytes(Vec.filled(32,(17+i).to_u8()))};move b
+}
+test "retained batch exact private material bounds"{
+ assert retained_batch_material_ok(test_material(1),1)
+ assert retained_batch_material_ok(test_material(8),8)
+ assert !retained_batch_material_ok([],0)
+ assert !retained_batch_material_ok(test_material(8),9)
+ assert !retained_batch_material_ok(test_material(2),1)
+ let short=test_material(1);assert !retained_batch_material_ok(short[0..63],1)
+}
+test "retained batch refuses zero and repeated private chunks"{
+ assert !retained_batch_material_ok(Vec.filled(64,0u8),1)
+ assert !retained_batch_material_ok(Vec.filled(64,7u8),1)
+ let b=Vec.filled(32,1u8);b.push_bytes(Vec.filled(32,2u8));b.push_bytes(Vec.filled(32,2u8))
+ assert !retained_batch_material_ok(b,2)
+ let z=Vec.filled(32,1u8);z.push_bytes(Vec.filled(32,0u8));assert !retained_batch_material_ok(z,1)
+}
+test "retained batch purpose domain matches independent fixed structural digest"{
+ let sc=Vec.filled(32,17u8);let pin=Vec.filled(32,34u8);let nonce=Vec.filled(32,51u8)
+ let .Some(d)=retained_batch_domain(sc,4294967297,pin,nonce)else{assert false;return}
+ assert std.enc.hex_32(d)=="6a0ba5aaa48b06f491ac6aab1f15a69df2c9cb49a64fe5846e1bdc258bff91f4"
+ assert retained_batch_domain(sc,0,pin,nonce).is_none()
+ assert retained_batch_domain(sc,1,Vec.filled(32,0u8),nonce).is_none()
+ assert retained_batch_domain(sc,1,pin,Vec.filled(32,0u8)).is_none()
+}
+test "retained batch purpose domain binds actual scope epoch roster and private nonce"{
+ let s=Vec.filled(32,17u8);let p=Vec.filled(32,34u8);let n=Vec.filled(32,51u8)
+ let base=retained_batch_domain(s,1,p,n)
+ assert base.is_some()
+ assert base!=retained_batch_domain(Vec.filled(32,18u8),1,p,n)
+ assert base!=retained_batch_domain(s,2,p,n)
+ assert base!=retained_batch_domain(s,1,Vec.filled(32,35u8),n)
+ assert base!=retained_batch_domain(s,1,p,Vec.filled(32,52u8))
+}
+test "retained batch strict selected slot bounds and order"{
+ assert retained_batch_selection_ok([1u64,1024u64])
+ assert !retained_batch_selection_ok([])
+ assert !retained_batch_selection_ok([0u64])
+ assert !retained_batch_selection_ok([1025u64])
+ assert !retained_batch_selection_ok([2u64,1u64])
+ assert !retained_batch_selection_ok([1u64,1u64])
+ assert !retained_batch_selection_ok([1u64,2u64,3u64,4u64,5u64,6u64,7u64,8u64,9u64])
+}
+test "retained batch refuses selection without exact opaque verified witness"{
+ // No synthetic/fabricated witness is constructed. A matching shape,
+ // metadata digest or externally supplied salt does not create one.
+ assert retained_batch_preview(Vec.filled(32,17u8),1,Vec.filled(32,34u8),[7u64],[],test_material(1)).is_none()
+}

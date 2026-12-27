@@ -1,0 +1,59 @@
+namespace secret.relay_ack_review
+// Offline local synthetic historical transport batch preview.
+// No credential, signer, new authority, receipt generation or persistence.
+// The raw witness type is opaque; there is no raw signature/commitment getter.
+priv fn retained_batch_material_ok(material:[u8],count:u64)->bool{
+ if count==0||count>8||material.len()!=32*(1+count)||!nz(material[0..32],32){return false}
+ let seen:Vec<Vec<u8>>=[cp(material[0..32])]
+ for j in 0..count{
+  let offset=32*(j+1);let salt=cp(material[offset..offset+32])
+  if !nz(salt,32)||seen.contains(salt){return false};seen.push(move salt)
+ }
+ true
+}
+priv fn retained_batch_domain(scope:[u8],epoch:u64,roster_pin:[u8],nonce:[u8])->Option<[u8;32]>{
+ if !nz(scope,32)||epoch==0||!nz(roster_pin,32)||!nz(nonce,32){return .None}
+ // Unique purpose: historical recipient transport signature, never the V2
+ // app receipt or V4 accepted-effect ACK/notice. A private batch nonce is
+ // independently supplied by the local operator, not derived from metadata.
+ let b=cp(b"SECRET_PRIVATE_TRANSPORT_RECEIPT_BATCH_DOMAIN_V1")
+ b.push_bytes(scope);le(mut b,epoch,8);b.push_bytes(roster_pin);b.push_bytes(nonce)
+ .Some(std.crypto.sha256(b))
+}
+priv fn retained_batch_selection_ok(slots:[u64])->bool{
+ if slots.len()==0||slots.len()>8{return false}
+ let last:u64=0
+ for slot in slots{if slot==0||slot>1024||slot<=last{return false};last=slot}
+ true
+}
+/// Caller MUST be the actual configured query owner under its full verified
+/// snapshot. A witness authenticates signed historical context, not a
+/// delegated capability. Material is exact private nonce + ordered private
+/// salts, and is never returned, logged, derived from metadata or persisted.
+/// Caller supplies trustworthy high-entropy material; this bounded preview
+/// only rejects zeros and repeats within the single invocation.
+pub fn retained_batch_preview(scope:[u8],epoch:u64,roster_pin:[u8],slots:[u64],witnesses:[RetainedReceiptWitness],material:[u8])->Option<str>{
+ if !retained_batch_selection_ok(slots)||slots.len()!=witnesses.len()||!retained_batch_material_ok(material,slots.len()){return .None}
+ let .Some(domain)=retained_batch_domain(scope,epoch,roster_pin,material[0..32])else{return .None}
+ let xs:Vec<secret.receipts.ReceiptInput>=[]
+ for i in 0..slots.len(){
+  let w=witnesses[i]
+  if w.scope!=scope||w.epoch!=epoch||w.slot!=slots[i]||!nz(w.commitment,32)||!nz(w.signature,64){return .None}
+  let c:[u8;32]=[0u8;32];for j in 0..32{c[j]=w.commitment[j]}
+  let signature:[u8;64]=[0u8;64];for j in 0..64{signature[j]=w.signature[j]}
+  let salt:[u8;32]=[0u8;32];let at=32*(i+1);for j in 0..32{salt[j]=material[at+j]}
+  xs.push(secret.receipts.ReceiptInput{commitment:c,signature:signature,salt:salt})
+ }
+ let .Some(batch)=secret.receipts.build(domain,xs)else{return .None}
+ let root=secret.receipts.root(batch);let count=secret.receipts.count(batch)
+ if count!=slots.len(){return .None}
+ for i in 0..count{
+  let .Some(p)=secret.receipts.prove(batch,i)else{return .None}
+  if !secret.receipts.verify(domain,root,xs[i],p){return .None}
+ }
+ let hash=std.enc.hex_32(root)
+ // Preview root and selected count only; never output domain nonce, salt,
+ // receipt commitment/signature, proof sibling/path, slot, account/agent ID
+ // or raw payload. Anchor, current admission and all effects stay false.
+ .Some("{\"schema\":\"secret-private-transport-batch-preview-v1\",\"purpose\":\"historical-transport-receipts\",\"syntheticOnly\":true,\"previewOnly\":true,\"historicalObservationOnly\":true,\"currentAuthority\":false,\"taskAuthority\":false,\"delegatedAuthorization\":false,\"remoteService\":false,\"settlementEnabled\":false,\"anchorConfirmed\":false,\"root\":\"$hash\",\"count\":$count,\"historicalReceiptSignaturesVerified\":$count,\"membershipProofsVerified\":$count}\n")
+}

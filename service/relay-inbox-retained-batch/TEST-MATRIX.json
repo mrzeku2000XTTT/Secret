@@ -1,0 +1,131 @@
+{
+  "status": "SOURCE_ONLY_UNRUN",
+  "cases": [
+    {
+      "id": "BATCH-01",
+      "engine": "PURE",
+      "test": "retained batch exact private material bounds",
+      "source": "retained_batch_tests.blood",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BATCH-02",
+      "engine": "PURE",
+      "test": "retained batch refuses zero and repeated private chunks",
+      "source": "retained_batch_tests.blood",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BATCH-03",
+      "engine": "PURE",
+      "test": "retained batch purpose domain matches independent fixed structural digest",
+      "source": "retained_batch_tests.blood",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BATCH-04",
+      "engine": "PURE",
+      "test": "retained batch purpose domain binds actual scope epoch roster and private nonce",
+      "source": "retained_batch_tests.blood",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BATCH-05",
+      "engine": "PURE",
+      "test": "retained batch strict selected slot bounds and order",
+      "source": "retained_batch_tests.blood",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BATCH-06",
+      "engine": "PURE",
+      "test": "retained batch refuses selection without exact opaque verified witness",
+      "source": "retained_batch_tests.blood",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BATCH-07",
+      "engine": "NATIVE",
+      "test": "Existing complete all 30 legacy/52 selected native groups in earlier authenticated synthetic fixture replay unchanged, both ext4/tmpfs where permitted",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BATCH-08",
+      "engine": "NATIVE",
+      "test": "Existing original multi-inbox writer/commit/duplicate/refusal and retained verifier actual synthetic fixtures unchanged; refactored bool wrapper signature semantics identical",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BATCH-09",
+      "engine": "NATIVE",
+      "test": "Actual exact configured single selected committed receipt, real historical recipient signature and canonical commitment from old verifier, private explicit nonce and salt; independent root+local membership",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BATCH-10",
+      "engine": "NATIVE",
+      "test": "Actual mixed ordered selected committed slots two/odd/even, max eight if independently available; selected-only root/count and exact independent digest, no claim larger scope",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BATCH-11",
+      "engine": "NATIVE",
+      "test": "Any selected uncommitted slot, duplicate/invalid/requested nonconfigured selection or hidden corrupt row fails whole preview",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BATCH-12",
+      "engine": "NATIVE",
+      "test": "Wrong expected roster/scope/epoch/pin/local recipient, stale/observed pending/revoked floor, actual root lock or close error refuses unchanged",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BATCH-13",
+      "engine": "NATIVE",
+      "test": "Wrong frame private material short/overlong/trailing/missing EOF, zero/duplicate nonce/salts; generic refusal, no values output, local timeout for hung stdin",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BATCH-14",
+      "engine": "NATIVE",
+      "test": "Metadata JSON/proof hash/task notice/accepted-effect receipt/app receipt substitution never interpreted as actual transport witness; no signature reconstruction",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BATCH-15",
+      "engine": "NATIVE",
+      "test": "Alter actual stored recipient signature/ticket or wire with regenerated unkeyed checksums; original signature and historical binding fails, no root",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BATCH-16",
+      "engine": "NATIVE",
+      "test": "Independent exact pure tree oracle per input and domain, modified salt/index/count/order/signature/proof/domain/root fails; all original batch tests unaffected",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BATCH-17",
+      "engine": "NATIVE",
+      "test": "Scan exact output/logs for raw and hashed identifiers, private commitment/signature, salt/nonce/domain/proof siblings/index, selected/nonselected details; only typed local root+aggregate counts",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "UNRUN"
+    },
+    {
+      "id": "BATCH-18",
+      "engine": "NATIVE",
+      "test": "All existing state bytes/inode/mode/size/mtime unchanged, no actual credential issuance, provider/gateway/MCP route, node RPC, wallet, payment/anchor; status remains unconfirmed",
+      "source": "future separately permitted earlier synthetic fixture",
+      "status": "UNRUN"
+    }
+  ]
+}
