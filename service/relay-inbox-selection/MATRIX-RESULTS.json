@@ -1,0 +1,275 @@
+{
+  "status": "VM_AND_ACTUAL_NATIVE_PARTIAL_MATRIX",
+  "cases": [
+    {
+      "id": "LOCAL-01",
+      "engine": "PURE",
+      "case": "selected operator canonical bounds accept exact positive sorted slots",
+      "implementation": "selection_tests.blood",
+      "result": "PASS_VM",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-02",
+      "engine": "PURE",
+      "case": "selected operator refuses no implicit selection or wildcard",
+      "implementation": "selection_tests.blood",
+      "result": "PASS_VM",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-03",
+      "engine": "PURE",
+      "case": "selected operator canonical comma and positive decimal refusal",
+      "implementation": "selection_tests.blood",
+      "result": "PASS_VM",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-04",
+      "engine": "PURE",
+      "case": "selected operator bounds reject duplicates descending and nine slots",
+      "implementation": "selection_tests.blood",
+      "result": "PASS_VM",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-05",
+      "engine": "PURE",
+      "case": "selected operator renderer exact selected-only summary shape",
+      "implementation": "selection_tests.blood",
+      "result": "PASS_VM",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-06",
+      "engine": "PURE",
+      "case": "selected operator detail exact field allowlist and no global metadata",
+      "implementation": "selection_tests.blood",
+      "result": "PASS_VM",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-07",
+      "engine": "PURE",
+      "case": "selected operator uncommitted detail never manufactures proof metadata",
+      "implementation": "selection_tests.blood",
+      "result": "PASS_VM",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-08",
+      "engine": "PURE",
+      "case": "selected operator renderer rejects duplicate unsorted or outside rows",
+      "implementation": "selection_tests.blood",
+      "result": "PASS_VM",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-09",
+      "engine": "NATIVE",
+      "case": "Existing inventory mode matches original complete schema and independent disk oracle; compare dynamic observedAt within valid observed range, not fixed stale time",
+      "implementation": "future prior authorized synthetic query QA",
+      "result": "PASS_NATIVE_TMPFS_EXT4",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-10",
+      "engine": "NATIVE",
+      "case": "Existing slot mode retains exact original single-row plus global count/digest contract; independent old oracle",
+      "implementation": "future prior authorized synthetic query QA",
+      "result": "PASS_NATIVE_TMPFS_EXT4",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-11",
+      "engine": "NATIVE",
+      "case": "Selected summary includes one committed slot and excludes all unselected roster/rows including other committed slots",
+      "implementation": "future selected native QA",
+      "result": "PASS_NATIVE_TMPFS_EXT4",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-12",
+      "engine": "NATIVE",
+      "case": "Selected summary committed plus uncommitted selection, exact selected-only counts and sorted records",
+      "implementation": "future selected native QA",
+      "result": "PASS_NATIVE_TMPFS_EXT4",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-13",
+      "engine": "NATIVE",
+      "case": "All up-to-eight explicitly configured slots selected with no global ledger/roster digest/count leaks",
+      "implementation": "future selected native QA",
+      "result": "PARTIAL_NATIVE",
+      "limitation": "Actual native all three configured slots selected; max eight strict parser verified only in VM, actual 8-slot roster unrun.",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-14",
+      "engine": "NATIVE",
+      "case": "Committed single detail fields equal independent disk-read original verified historical record oracle, no other rows",
+      "implementation": "future selected native QA",
+      "result": "PASS_NATIVE_TMPFS_EXT4",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-15",
+      "engine": "NATIVE",
+      "case": "Configured uncommitted single detail includes only status/false flags and slot",
+      "implementation": "future selected native QA",
+      "result": "PASS_NATIVE_TMPFS_EXT4",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-16",
+      "engine": "NATIVE",
+      "case": "Wrong roster SHA256, including trailing unkeyed checksum substituted for complete roster digest, refuses",
+      "implementation": "future selected native QA",
+      "result": "PASS_NATIVE_TMPFS_EXT4",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-17",
+      "engine": "NATIVE",
+      "case": "Any unconfigured slot in otherwise valid selection represents no authorized selection: whole response refused",
+      "implementation": "future selected native QA",
+      "result": "PASS_NATIVE_TMPFS_EXT4",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-18",
+      "engine": "NATIVE",
+      "case": "Wrong expected scope, even with same epoch and same selected slots, refuses",
+      "implementation": "future selected native QA",
+      "result": "PASS_NATIVE_TMPFS_EXT4",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-19",
+      "engine": "NATIVE",
+      "case": "Wrong expected epoch, even with same scope and slots, refuses",
+      "implementation": "future selected native QA",
+      "result": "PASS_NATIVE_TMPFS_EXT4",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-20",
+      "engine": "NATIVE",
+      "case": "Wrong/stale/newer observed revision or signed registry pin, or installed gap, refuses",
+      "implementation": "future selected native QA",
+      "result": "PASS_NATIVE_TMPFS_EXT4",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-21",
+      "engine": "NATIVE",
+      "case": "Wrong local recipient, unrelated workspace or same-root/invalid path prefix/alias refuses",
+      "implementation": "future selected native QA",
+      "result": "PARTIAL_NATIVE",
+      "limitation": "Wrong enrolled recipient, unrelated independently provisioned workspace and same-root alias refused; arbitrary invalid prefix and symlink-specific case unrun.",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-22",
+      "engine": "NATIVE",
+      "case": "Actual observed and installed recipient revocation or stale local credential rotation refuses history",
+      "implementation": "future selected native QA",
+      "result": "PARTIAL_NATIVE",
+      "limitation": "Actual new observed and installed recipient revocation refuses; credential generation rotation not separately exercised.",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-23",
+      "engine": "NATIVE",
+      "case": "Actual observed and installed sender revocation preserves selected historical receipt, freshness compatibility false",
+      "implementation": "future selected native QA",
+      "result": "PASS_NATIVE_TMPFS_EXT4",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-24",
+      "engine": "NATIVE",
+      "case": "Original expiry passes historical only but false compatible; clock rollback/reboot mismatch refuses",
+      "implementation": "future selected native QA",
+      "result": "PARTIAL_NATIVE",
+      "limitation": "Actual expiry keeps historical proof but false freshness compatibility; deliberate host clock rollback/reboot mismatch not exercised.",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-25",
+      "engine": "NATIVE",
+      "case": "Corrupt nonselected historical signature with independently regenerated unkeyed record and ledger checksums refuses selected query",
+      "implementation": "future selected native QA",
+      "result": "PASS_NATIVE_TMPFS_EXT4",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-26",
+      "engine": "NATIVE",
+      "case": "Bad roster/ledger checksum, noncanonical layout, duplicate slot/message/nonce refuse",
+      "implementation": "future selected native QA",
+      "result": "PARTIAL_NATIVE",
+      "limitation": "Bad roster and ledger checksums and nonselected historical signature corruption refused; additional noncanonical and duplicate replay-ID ledger cases unrun.",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-27",
+      "engine": "NATIVE",
+      "case": "Native competing inbox lock refuses with zero stdout",
+      "implementation": "future selected native QA",
+      "result": "PASS_NATIVE_TMPFS_EXT4",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-28",
+      "engine": "NATIVE",
+      "case": "Native competing endpoint lock refuses with zero stdout",
+      "implementation": "future selected native QA",
+      "result": "PASS_NATIVE_TMPFS_EXT4",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-29",
+      "engine": "NATIVE",
+      "case": "Unknown pending in inbox or selected endpoint refuses zero output; no recovery/cleanup",
+      "implementation": "future selected native QA",
+      "result": "PASS_NATIVE_TMPFS_EXT4",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-30",
+      "engine": "NATIVE",
+      "case": "Lost/replaced root, lock or marker during observation/close refuses zero output",
+      "implementation": "future selected native QA",
+      "result": "UNRUN",
+      "limitation": "Lost/replaced root or lock marker during actual live read/close race not exercised.",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-31",
+      "engine": "NATIVE",
+      "case": "All prior file bytes, inode, size, mode, mtime and task state exact across read success/refusal",
+      "implementation": "future selected native QA",
+      "result": "PASS_NATIVE_TMPFS_EXT4",
+      "proposedStatusWas": "UNRUN"
+    },
+    {
+      "id": "LOCAL-32",
+      "engine": "NATIVE",
+      "case": "Invalid mode/missing/extra arguments produce no output; responses/logs contain no unrelated row or private fields; no HTTP/MCP route activation",
+      "implementation": "future selected native QA",
+      "result": "PARTIAL_NATIVE",
+      "limitation": "Invalid/missing/extra modes/args and exact output/field privacy verified locally; no HTTP/MCP route or remote service was run, none was added.",
+      "proposedStatusWas": "UNRUN"
+    }
+  ],
+  "summary": {
+    "purePass": 8,
+    "nativeFullyCovered": 17,
+    "nativePartiallyCovered": 6,
+    "nativeUnrun": 1,
+    "noCoverageClaimForUnrunSubcases": true
+  }
+}

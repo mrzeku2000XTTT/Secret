@@ -1,0 +1,90 @@
+namespace secret.receipt_pipe
+
+// LOCAL OPERATOR ONLY. No capability, receipt authorization, raw record,
+// transport service or remotely callable function is defined in this file.
+priv struct SelectedCommitted{
+ pub slot:u64,pub compatible:bool,pub kind:u8,pub wire_bytes:u64,pub wire_expiry:u64,
+ pub stored_at:u64,pub stored_revision:u64,pub wire_sha256:Vec<u8>,pub proof_sha256:Vec<u8>
+}
+priv fn valid_selected_slots(slots:[u64],detail:bool)->bool{
+ if slots.len()==0||slots.len()>8||(detail&&slots.len()!=1){return false}
+ let last:u64=0
+ for slot in slots{if slot==0||slot>1024||slot<=last{return false};last=slot}
+ true
+}
+priv fn selection_contains(slots:[u64],wanted:u64)->bool{for slot in slots{if slot==wanted{return true}};false}
+priv fn selected_slots_csv(raw:str,detail:bool)->Option<Vec<u64>>{
+ // 8 slots, 4 decimal digits each, 7 commas. Reject before splitting.
+ if raw.len()==0||raw.len()>39{return .None}
+ // Parse every byte directly: no split behavior can discard trailing or
+ // empty fields. Four digits plus the bound above prevent overflow.
+ let slots:Vec<u64>=[];let slot:u64=0;let digits:u64=0
+ for i in 0..raw.len(){
+  let c=raw.byte(i)
+  if c==44{
+   if digits==0||slots.len()>=7{return .None}
+   slots.push(slot);slot=0;digits=0
+  }else{
+   if c<48||c>57||digits>=4||(digits==0&&c==48){return .None}
+   slot=slot*10+(c-48).to_u64();digits+=1
+  }
+ }
+ if digits==0{return .None};slots.push(slot)
+ if !valid_selected_slots(slots,detail){return .None};.Some(move slots)
+}
+priv fn valid_selected_committed(r:SelectedCommitted)->bool{
+ r.slot!=0&&r.slot<=1024&&r.kind>=1&&r.kind<=7&&r.wire_bytes>=232&&r.wire_bytes<=MAX_WIRE&&
+ r.wire_expiry>r.stored_at&&r.stored_at!=0&&r.stored_revision>=1&&r.stored_revision<=64&&
+ r.wire_sha256.len()==32&&r.proof_sha256.len()==32
+}
+// Called by the existing query owner only after row_verified has authenticated
+// the exact stored offer, receipt signature, ticket and historical lineage.
+// Reuse the historical verification and same runtime observation; no new
+// signature, decryption, task effect or mutable file. Only selected fields.
+priv fn selected_committed(row:Row,st:Stored,v:secret.endpoint_v3.TransportView)->Option<SelectedCommitted>{
+ let .Some(f)=decode(st.offer)else{return .None};let .Some(p)=parse_proof(st.proof)else{return .None}
+ let .Ok(e)=secret.wire.parse(f.wire)else{return .None};let m=secret.wire.metadata(e)
+ let .Ok((t,_))=secret.registry_v3.decode_freshness(p.ticket)else{return .None}
+ let now=secret.clock.runtime_tick_seconds(v.tick)
+ let r=SelectedCommitted{slot:row.slot,compatible:query_freshness_compatible(f,t,m.expiry,v.rev,v.pin,now),
+ kind:m.kind,wire_bytes:f.wire.len(),wire_expiry:m.expiry,stored_at:clock_seconds(st.clock),
+ stored_revision:t.revision,wire_sha256:sha(f.wire),proof_sha256:sha(st.proof)}
+ if !valid_selected_committed(r){return .None};.Some(move r)
+}
+priv fn selected_row_json(slot:u64,c:Option<SelectedCommitted>,detail:bool)->Option<str>{
+ if slot==0||slot>1024{return .None}
+ if c is .Some(r){
+  if r.slot!=slot||!valid_selected_committed(r){return .None}
+  let compatible=r.compatible
+  let extra=""
+  if detail{
+   let k=r.kind;let n=r.wire_bytes;let expiry=r.wire_expiry;let at=r.stored_at;let rev=r.stored_revision
+   let wire=qhex(r.wire_sha256);let proof=qhex(r.proof_sha256)
+   extra=",\"kind\":$k,\"wireBytes\":$n,\"wireExpiry\":$expiry,\"storedAt\":$at,\"storedRegistryRevision\":$rev,\"wireSha256\":\"$wire\",\"proofSha256\":\"$proof\""
+  }
+  return .Some("{\"slot\":$slot,\"status\":\"committed\",\"historicalReceiptVerified\":true,\"observedFreshnessCompatible\":${compatible}${extra}}")
+ }
+ .Some("{\"slot\":$slot,\"status\":\"notCommitted\",\"historicalReceiptVerified\":false,\"observedFreshnessCompatible\":false}")
+}
+// No full roster, ledger, other-row count/digest or legacy JSON is accepted
+// by this projection boundary. committed is an already verified subset;
+// every row must be unique, ordered and present in the explicit selection.
+priv fn render_selected_query(selection:[u64],committed:[SelectedCommitted],detail:bool)->Option<str>{
+ if !valid_selected_slots(selection,detail)||committed.len()>selection.len(){return .None}
+ let last:u64=0
+ for r in committed{
+  if r.slot<=last||!selection_contains(selection,r.slot)||!valid_selected_committed(r){return .None};last=r.slot
+ }
+ let n:u64=0;let fresh:u64=0;let records="";let slots="";let first=true
+ for slot in selection{
+  let row:Option<SelectedCommitted>=.None
+  for r in committed{
+   if r.slot==slot{n+=1;if r.compatible{fresh+=1};row=.Some(r.clone());break}
+  }
+  let .Some(text)=selected_row_json(slot,row,detail)else{return .None}
+  if !first{records.push(",");slots.push(",")};first=false;slots.push("$slot");records.push(text)
+ }
+ let flags="\"syntheticOnly\":true,\"metadataAndHashesOnly\":true,\"historicalObservationOnly\":true,\"currentAuthority\":false,\"taskAuthority\":false,\"delegatedAuthorization\":false,\"remoteService\":false,\"settlementEnabled\":false"
+ if detail{return .Some("{\"schema\":\"secret-local-operator-receipt-selection-v1\",\"projection\":\"detail\",$flags,\"record\":$records}\n")}
+ .Some("{\"schema\":\"secret-local-operator-receipt-selection-v1\",\"projection\":\"summary\",$flags,\"selectedSlots\":[$slots],\"committedSelectedSlots\":$n,\"historicallyVerifiedSelectedSlots\":$n,\"freshnessCompatibleSelectedSlots\":$fresh,\"records\":[$records]}\n")
+}

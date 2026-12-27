@@ -490,5 +490,11 @@
     "pr": 11,
     "commit": "81ada6a25ce85b62085d89d96adf720bc2df5c3b",
     "scope": "bounded verified isolated native multi-inbox durable replay and local historical metadata; no HTTP/MCP inventory authority or provider connection."
+  },
+  "local_operator_receipt_selection": {
+    "status": "verified_opt_in_synthetic_local_operator_only",
+    "package": "service/relay-inbox-selection/README.md",
+    "independent_review": "docs/reviews/selected-inbox-root/README.md",
+    "scope": "Explicit selected roster metadata; old local legacy query retained; all remote, task and settlement authority false. No HTTP/MCP or provider exposure."
   }
 }
