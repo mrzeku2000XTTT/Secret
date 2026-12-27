@@ -1,0 +1,70 @@
+namespace secret.durable_relay
+/// Retention proposal metadata only. No queue removal, identity, task or wire authority.
+pub const MAX_RETAINED_EPOCHS:u64=32
+pub const MAX_EPOCH_IMAGE:u64=1546
+@derive(Copy,Eq)
+pub enum EpochError{Scope,Stale,Future,Binding,Live,Bounds,Duplicate}
+pub struct RetiredEpoch{priv image:Vec<u8>,priv generation:u64,priv items:u64,priv bytes:u64}
+pub struct EpochCatalog{priv scope:Vec<u8>,priv retained:Vec<RetiredEpoch>}
+priv fn nonzero(v:[u8])->bool{for b in v{if b!=0{return true}};false}
+pub fn new_epochs(scope:[u8])->Option<EpochCatalog>{
+ if scope.len()!=32||!nonzero(scope){return .None}
+ .Some(EpochCatalog{scope:cp(scope),retained:[]})
+}
+pub fn active_epoch(c:EpochCatalog)->u64{c.retained.len()+1}
+pub fn epoch_status(c:EpochCatalog,scope:[u8],epoch:u64)->Result<(),EpochError>{
+ if scope!=c.scope{return .Err(.Scope)}
+ if epoch<active_epoch(c){return .Err(.Stale)}
+ if epoch>active_epoch(c){return .Err(.Future)}
+ .Ok(())
+}
+priv fn closed(q:Queue)->bool{
+ if q.rows.len()==0||generation(q)!=2*q.rows.len(){return false}
+ for r in q.rows{if !r.acked{return false}}
+ true
+}
+priv fn seen_epoch_image(c:EpochCatalog,image:[u8])->bool{
+ for row in c.retained{if row.image==image{return true}}
+ false
+}
+/// Adds a candidate retirement witness after exact, observed closed snapshot.
+/// The result is a proposal, never an actual switch or deletion capability.
+pub fn plan_epoch(c:EpochCatalog,scope:[u8],epoch:u64,expected:[u8],q:Queue)->Result<EpochCatalog,EpochError>{
+ epoch_status(c,scope,epoch)?
+ if c.retained.len()>=MAX_RETAINED_EPOCHS{return .Err(.Bounds)}
+ if expected.len()!=32||!nonzero(expected)||sha(encode(q))!=expected{return .Err(.Binding)}
+ if !closed(q){return .Err(.Live)}
+ if seen_epoch_image(c,expected){return .Err(.Duplicate)}
+ let next=c.clone()
+ next.retained.push(RetiredEpoch{image:cp(expected),generation:generation(q),items:q.rows.len(),bytes:usage(q)})
+ .Ok(move next)
+}
+/// A preflight must re-observe the latest exact closed queue image. This
+/// does not create a permit for SRL2 or a future actual epoch-authenticated wire protocol.
+pub fn review_epoch(c:EpochCatalog,scope:[u8],epoch:u64,expected:[u8],q:Queue)->Result<(),EpochError>{
+ epoch_status(c,scope,epoch)?
+ if c.retained.len()==0||!closed(q){return .Err(.Live)}
+ let row=c.retained[c.retained.len()-1]
+ if row.image!=expected||sha(encode(q))!=expected||row.items!=q.rows.len()||row.generation!=generation(q)||row.bytes!=usage(q){return .Err(.Binding)}
+ .Ok(())
+}
+pub fn encode_epochs(c:EpochCatalog)->Vec<u8>{
+ let b=cp(b"SDEPOCH1");b.push_bytes(c.scope);le(mut b,c.retained.len(),2)
+ for r in c.retained{b.push_bytes(r.image);le(mut b,r.generation,8);le(mut b,r.items,2);le(mut b,r.bytes,4)}
+ b.push_bytes(sha(b));move b
+}
+pub fn parse_epochs(raw:[u8])->Option<EpochCatalog>{
+ if raw.len()<74||raw.len()>MAX_EPOCH_IMAGE||raw[0..8]!=b"SDEPOCH1"{return .None}
+ let end=raw.len()-32
+ if sha(raw[0..end])!=raw[end..raw.len()]{return .None}
+ let n=num(raw,40,2)
+ if n>MAX_RETAINED_EPOCHS||end!=42+46*n{return .None}
+ let .Some(c)=new_epochs(raw[8..40]) else{return .None}
+ for i in 0..n{
+   let off=42+46*i;let image=raw[off..off+32];let g=num(raw,off+32,8);let items=num(raw,off+40,2);let bytes=num(raw,off+42,4)
+   if !nonzero(image)||seen_epoch_image(c,image)||items==0||items>MAX_SLOT||g!=2*items||bytes<items||bytes>MAX_BYTES||bytes>items*MAX_PAYLOAD{return .None}
+   c.retained.push(RetiredEpoch{image:cp(image),generation:g,items:items,bytes:bytes})
+ }
+ .Some(move c)
+}
+

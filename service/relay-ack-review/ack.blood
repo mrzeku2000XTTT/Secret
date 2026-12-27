@@ -1,0 +1,89 @@
+namespace secret.relay_ack_review
+/// Public cryptographic observation only; not a permit, no queue mutation.
+@derive(Copy,Eq)
+pub enum Error{Bounds,Registry,Ticket,Queue,Envelope,Recipient,Peer,Clock}
+priv struct Fields{
+ scope:Vec<u8>,epoch:u64,slot:u64,workspace:Vec<u8>,admin:Vec<u8>,genesis:Vec<u8>,
+ sender:Vec<u8>,receiver:Vec<u8>,sender_pk:Vec<u8>,receiver_pk:Vec<u8>,sg:u64,rg:u64,
+ task:Vec<u8>,message:Vec<u8>,correlation:Vec<u8>,sequence:u64,kind:u8,wire_expiry:u64,
+ wire_hash:Vec<u8>,revision:u64,pin:Vec<u8>,ticket_hash:Vec<u8>,challenge:Vec<u8>,ticket_expiry:u64,mode:u8
+}
+pub struct AckReview{priv commitment:Vec<u8>,priv receiver_pk:Vec<u8>}
+priv fn cp(v:[u8])->Vec<u8>{let b:Vec<u8>=[];b.push_bytes(v);move b}
+priv fn sha(v:[u8])->Vec<u8>{cp(std.crypto.sha256(v))}
+priv fn nz(v:[u8],n:u64)->bool{
+ if v.len()!=n{return false};for x in v{if x!=0{return true}};false
+}
+priv fn le(mut b:Vec<u8>,v:u64,n:u64){for j in 0..n{b.push(((v>>(8*j))&255).to_u8())}}
+priv fn commitment_fields(f:Fields)->Vec<u8>{
+ // Fixed-width deterministic fields, new transport-receipt context. Signing
+ // uses the unchanged reviewed V3 Ed25519 receipt-signature domain.
+ let b=cp(b"SECRET-SRL2-RECEIVER-ACK-REVIEW-V1");b.push(f.mode)
+ b.push_bytes(f.scope);le(mut b,f.epoch,8);le(mut b,f.slot,2)
+ b.push_bytes(f.workspace);b.push_bytes(f.admin);b.push_bytes(f.genesis)
+ b.push_bytes(f.sender);b.push_bytes(f.receiver);b.push_bytes(f.sender_pk);b.push_bytes(f.receiver_pk)
+ le(mut b,f.sg,8);le(mut b,f.rg,8)
+ b.push_bytes(f.task);b.push_bytes(f.message);b.push_bytes(f.correlation);le(mut b,f.sequence,8);b.push(f.kind);le(mut b,f.wire_expiry,8)
+ b.push_bytes(f.wire_hash);le(mut b,f.revision,8);b.push_bytes(f.pin);b.push_bytes(f.ticket_hash);b.push_bytes(f.challenge);le(mut b,f.ticket_expiry,8)
+ sha(b)
+}
+/// A caller must obtain anchor, required floor and pending challenge from its
+/// separately authenticated local trust boundary. Never accept those as a socket claim.
+priv fn review(anchor:secret.provision.EndpointAnchor,i:secret.registry_v3.Installed,e:secret.registry_v3.Expected,
+ q:secret.durable_relay.Queue,scope:[u8],epoch:u64,slot:u64,at:u64,mode:u8)->Result<AckReview,Error>{
+ if !nz(scope,32)||epoch==0||slot==0||slot>secret.durable_relay.MAX_SLOT{return .Err(.Bounds)}
+ if secret.registry_v3.expected_revision(e)!=secret.registry_v3.revision(i)||secret.registry_v3.expected_pin(e)!=secret.registry_v3.pin(i){return .Err(.Ticket)}
+ if secret.registry_v3.expected_expiry(e)<=at{return .Err(.Clock)}
+ let r=secret.durable_relay.fetch(q,slot);if r.code!=0{return .Err(.Queue)}
+ let .Ok(packet)=secret.wire.parse(r.payload)else{return .Err(.Envelope)}
+ let m=secret.wire.metadata(packet)
+ let w=secret.provision.anchor_workspace(anchor);let recipient=secret.provision.anchor_member(anchor)
+ if m.workspace!=w||m.recipient!=recipient{return .Err(.Recipient)}
+ if m.expiry<=at{return .Err(.Clock)}
+ let .Some(sender)=secret.registry_v3.member(i,m.sender)else{return .Err(.Peer)}
+ let .Some(receiver)=secret.registry_v3.member(i,m.recipient)else{return .Err(.Recipient)}
+ if receiver.revoked||receiver.scopes==0{return .Err(.Recipient)}
+ if sender.revoked||sender.scopes==0{return .Err(.Peer)}
+ let .Some(pair)=secret.registry_v3.pair(i,m.sender,m.recipient)else{return .Err(.Peer)}
+ if pair.sender_generation!=sender.generation||pair.recipient_generation!=receiver.generation{return .Err(.Peer)}
+ let f=Fields{scope:cp(scope),epoch:epoch,slot:slot,workspace:w,admin:secret.provision.anchor_admin(anchor),
+ genesis:secret.provision.anchor_genesis(anchor),sender:m.sender.clone(),receiver:m.recipient.clone(),
+ sender_pk:sender.public_key.clone(),receiver_pk:receiver.public_key.clone(),sg:sender.generation,rg:receiver.generation,
+ task:m.task.clone(),message:m.message.clone(),correlation:m.correlation.clone(),sequence:m.sequence,kind:m.kind,wire_expiry:m.expiry,
+ wire_hash:sha(r.payload),revision:secret.registry_v3.revision(i),pin:secret.registry_v3.pin(i),
+ ticket_hash:sha(secret.registry_v3.expected_bytes(e)),challenge:secret.registry_v3.expected_challenge(e),
+ ticket_expiry:secret.registry_v3.expected_expiry(e),mode:mode}
+ .Ok(AckReview{commitment:commitment_fields(f),receiver_pk:receiver.public_key.clone()})
+}
+pub fn observe_lab(anchor:secret.provision.EndpointAnchor,history:[u8],required_revision:u64,required_pin:[u8],ticket:[u8],pending:[u8],
+ tick:secret.clock.LabTick,q:secret.durable_relay.Queue,scope:[u8],epoch:u64,slot:u64)->Result<AckReview,Error> needs{secret.crypto.Sodium}{
+ let .Ok(i)=secret.registry_v3.restore(anchor,history,required_revision,required_pin)else{return .Err(.Registry)}
+ let .Ok(e)=secret.registry_v3.verify_expected_lab(anchor,ticket,pending,tick)else{return .Err(.Ticket)}
+ review(anchor,i,e,q,scope,epoch,slot,secret.clock.lab_tick_seconds(tick),1)
+}
+pub fn observe_runtime(anchor:secret.provision.EndpointAnchor,history:[u8],required_revision:u64,required_pin:[u8],ticket:[u8],pending:[u8],
+ tick:secret.clock.RuntimeTick,q:secret.durable_relay.Queue,scope:[u8],epoch:u64,slot:u64)->Result<AckReview,Error> needs{secret.crypto.Sodium}{
+ let .Ok(i)=secret.registry_v3.restore(anchor,history,required_revision,required_pin)else{return .Err(.Registry)}
+ let .Ok(e)=secret.registry_v3.verify_expected_runtime(anchor,ticket,pending,tick)else{return .Err(.Ticket)}
+ review(anchor,i,e,q,scope,epoch,slot,secret.clock.runtime_tick_seconds(tick),2)
+}
+pub fn receipt_commitment(r:AckReview)->Vec<u8>{r.commitment.clone()}
+/// Merely verifies the registered receiver's signature on this exact public
+/// observation. No queue ACK, no task completion, no public/real provider authority.
+priv fn receipt_signature_matches(r:AckReview,sig:[u8])->bool needs{secret.crypto.Sodium}{
+ secret.crypto.verify_receipt(r.receiver_pk,r.commitment,sig)
+}
+
+
+// Verify from a fresh checked observation each call, never consume a cached
+// AckReview as authorization. Lab/Runtime are deliberately different domains.
+pub fn verify_observed_lab(anchor:secret.provision.EndpointAnchor,history:[u8],required_revision:u64,required_pin:[u8],ticket:[u8],pending:[u8],
+ tick:secret.clock.LabTick,q:secret.durable_relay.Queue,scope:[u8],epoch:u64,slot:u64,sig:[u8])->Result<bool,Error> needs{secret.crypto.Sodium}{
+ let r=observe_lab(anchor,history,required_revision,required_pin,ticket,pending,tick,q,scope,epoch,slot)?
+ .Ok(receipt_signature_matches(r,sig))
+}
+pub fn verify_observed_runtime(anchor:secret.provision.EndpointAnchor,history:[u8],required_revision:u64,required_pin:[u8],ticket:[u8],pending:[u8],
+ tick:secret.clock.RuntimeTick,q:secret.durable_relay.Queue,scope:[u8],epoch:u64,slot:u64,sig:[u8])->Result<bool,Error> needs{secret.crypto.Sodium}{
+ let r=observe_runtime(anchor,history,required_revision,required_pin,ticket,pending,tick,q,scope,epoch,slot)?
+ .Ok(receipt_signature_matches(r,sig))
+}
