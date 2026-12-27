@@ -1,0 +1,55 @@
+{
+  "V5": false,
+  "actualCommandSHA256": "5faa84b83e9b1e2a7e50e9bf545f1c1f0a35b52c88f6ec34ebb9c2a0555f862b",
+  "actualCurrentMain": "e457a9ed98a11596797d548e3efc986e4a54c845",
+  "afterGitBlobSHA1": {
+    "README.md": "a64997b1eadde8e74771e61ebe88ff0cb307f7de",
+    "app.js": "cc1e7e6d1d83f03994d5dbbe091b7beafd3cb6a6",
+    "test-ui.mjs": "06c9d82829018b30878ec45a499570fcaff9a861"
+  },
+  "afterSHA256": {
+    "README.md": "928c8072ed8181a142417831f95314c15b3dd98102985c442d56a07265ccc86c",
+    "app.js": "22d8812c02048555d60280fa503decc7b9575cd22d013b6578ecf7ecb1215e15",
+    "test-ui.mjs": "89d571adec41162dd646be0fc5c74e2da28b5e35ed0aa56da14644e92e903189"
+  },
+  "anchorConfirmed": false,
+  "baselineActualAssertionsPassed": 39,
+  "baselineExitCode": 0,
+  "baselineLogSHA256": "906397c3841320a953ed2955f68c1efb183450fb39acfed7dbe399b74b91dfb9",
+  "baselineStderrBytes": 0,
+  "beforeGitBlobSHA1": {
+    "README.md": "adee86ce90f9d816da501669e124839bb3ea092a",
+    "app.js": "cc1e7e6d1d83f03994d5dbbe091b7beafd3cb6a6",
+    "test-ui.mjs": "182893eb30157b6fd39f864bc3cec2701fee1e4e"
+  },
+  "beforeSHA256": {
+    "README.md": "e5b151bb3d737ec77b1419041518e64db32665891a3667aaaf3c25225fde72fe",
+    "app.js": "22d8812c02048555d60280fa503decc7b9575cd22d013b6578ecf7ecb1215e15",
+    "test-ui.mjs": "b1f8a9fdacf40e317550890ee7b43b196c21c30752b2b29a45a4572d4b84b2e9"
+  },
+  "compilerInvoked": false,
+  "currentReadinessMcpBlobSHA1": "82585514735f146d1e35f7ec0a008ac78ee25740",
+  "freshPrivateUserNetworkPIDNamespace": true,
+  "funds": false,
+  "liveHTTPMCP": false,
+  "mockFetchOnly": true,
+  "nativeServiceAccessed": false,
+  "newActualAssertionsPassed": 5,
+  "newCapacityVerified": false,
+  "newCredentials": false,
+  "nodePermissionReadStageOnly": true,
+  "nodeVersion": "v24.24.0",
+  "onlyLoopbackInterfaceNoRoutes": true,
+  "originalFilesUnchanged": true,
+  "patchedActualAssertionsPassed": 44,
+  "patchedExitCode": 0,
+  "patchedLogSHA256": "b2e9f5099a841ddd87422c25c51f7498ba5314c89ddd8d31bd2293d58edf176f",
+  "patchedStderrBytes": 0,
+  "privateFixturesAccessed": false,
+  "repo": "mrzeku2000XTTT/Secret",
+  "reviewManifestSHA256": "196d1e08feeafd3cbbea240160c7d8bcc2b8f9b8eb26826de3ea25a85a78a230",
+  "runtimeSourcesChanged": false,
+  "status": "VERIFIED_BROWSERLESS_ONLY_DOCS_AND_FIVE_TESTS",
+  "statusSchemaKeys": 7,
+  "visualBrowserQa": false
+}
