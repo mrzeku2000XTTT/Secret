@@ -26,9 +26,35 @@
   ],
   "assignments": [
     {
+      "id": "SECRET-IVY-005",
+      "owner": "Ivy",
+      "status": "assigned",
+      "scope": "Atomically bind authenticated directional pair epoch/generation, nonce uniqueness, message correlation and sequence lineage to the same existing durable task effect/receipt transaction. No separate parallel authority/store or new crypto. Independent reviewer observed valid scoped Progress with unrelated signed correlation advanced version3; correct that verified gap. Test wrong correlation/peer, reused nonce, old epoch, stale sequence, valid multi-message flow and exact restart retries, unchanged effect/receipt on refusal. Preserve current signed scope and revocation semantics; no default UI/production service activation.",
+      "read_first": [
+        "prototype-v4/README.md",
+        "docs/reviews/ivy-pr6/review-pr6.md",
+        "docs/reviews/ivy-pr6/extra_synthetic_review.py",
+        "REPORTING.md"
+      ],
+      "deliverable": "One focused source-only PR, immutable base/head, native and VM where supported, exact test receipts and ARCHITECT:REPORT."
+    },
+    {
+      "id": "SECRET-IVY-006",
+      "owner": "Ivy",
+      "status": "queued_after_005",
+      "scope": "Connect durable opaque SRL2 relay to two separate native provisioned endpoint inbox/outbox roots with actual encrypted durable delivery and recipient-authenticated acknowledgment; not public hash ACK and not local task acceptance masquerading as remote delivery. Reuse existing queue/crypto and architect transport verifier; no parallel runtime. Kill sender/receiver and restart/retry, demonstrate exact receipt and bounded retention. Synthetic isolated only; no providers, wallet, funds, or anchor.",
+      "read_first": [
+        "service/durable-relay/README.md",
+        "prototype-v4/README.md",
+        "docs/reviews/ivy-pr6/review-pr6.md",
+        "REPORTING.md"
+      ],
+      "deliverable": "One separate source-only PR after 005 review; report actual native two-endpoint delivery and receipt, tests and blockers."
+    },
+    {
       "id": "SECRET-IVY-004",
       "owner": "Ivy",
-      "status": "assigned_after_complete_reconciliation",
+      "status": "merged_bounded_prototype_only",
       "scope": "Integrate checked identity/time and durable endpoint state behind scoped local /v1 and MCP read/write task tools. Use dot's existing service/http and service/mcp interface; no duplicate router or UI. Establish capability-bound authenticated caller, cross-workspace denial, idempotency and read-only status boundary on synthetic participants. Real provider connection only after separate authorization. Use existing service/tasks canonical payload codec for general task data; authorization is independent. Read service/task-wire-lab/README.md for independently verified generic encrypted wire proof and preserve the actual authorization boundary. Exact V3 stack has now passed a hermetic independently repeated verifier: no manual PYTHONPATH, exact V2 helper hashes, 291 native calls/2,284 assertions. The architect owns that verifier. Ivy owns actual authenticated task effect and exactly-once retry in the existing native HTTP/MCP handlers.",
       "read_first": [
         "docs/reviews/ivy-pr3-hermetic.md",
@@ -41,7 +67,11 @@
         "docs/workspace-app-contract.md",
         "REPORTING.md"
       ],
-      "deliverable": "One source-only actual integrated service PR against latest main, using the canonical generic task payload and signed endpoint/capability context rather than a fixed role or a second router. A fresh native process must deliver one synthetic task action via both loopback HTTP and MCP; kill after durable accepted-send commit but before acknowledgement, restart and retry the exact request, demonstrate exactly one durable effect and one receipt, reject cross-workspace, unauthorized/revoked/malformed/stale request without state changes and preserve read-only status semantics. No provider attachment, real keys/funds, public network, settlement or self-merge. Include immutable base/head, source manifest, tests and ARCHITECT:REPORT. No duplicate verifier: run tools/verify_secret_v3_hermetic.py as a prerequisite."
+      "deliverable": "One source-only actual integrated service PR against latest main, using the canonical generic task payload and signed endpoint/capability context rather than a fixed role or a second router. A fresh native process must deliver one synthetic task action via both loopback HTTP and MCP; kill after durable accepted-send commit but before acknowledgement, restart and retry the exact request, demonstrate exactly one durable effect and one receipt, reject cross-workspace, unauthorized/revoked/malformed/stale request without state changes and preserve read-only status semantics. No provider attachment, real keys/funds, public network, settlement or self-merge. Include immutable base/head, source manifest, tests and ARCHITECT:REPORT. No duplicate verifier: run tools/verify_secret_v3_hermetic.py as a prerequisite.",
+      "pull_request": "https://github.com/mrzeku2000XTTT/Secret/pull/6",
+      "head": "38eba4625123640d5cbceba8613a92ee3fce12f6",
+      "merge": "17fb5e91e51c5270895f8c58f06e1f5f67bbebdd",
+      "review": "docs/reviews/ivy-pr6/review-pr6.md"
     },
     {
       "id": "SECRET-IVY-003",
@@ -235,12 +265,14 @@
     "policy": "After ARCHITECT:REPORT on each distinct PR, read current main and continue next independent item if its prerequisites are satisfied, without waiting for the owner to relay. Do not merge or deploy live adapters. If blocked, report exact limitation.",
     "next": [
       {
-        "id": "SECRET-IVY-004",
-        "scope": "Integrate checked identity/time and durable endpoint state behind scoped local /v1 and MCP read/write task tools. Use dot's existing service/http and service/mcp interface; no duplicate router or UI. Establish capability-bound authenticated caller, cross-workspace denial, idempotency and read-only status boundary on synthetic participants. Real provider connection only after separate authorization. Use existing service/tasks canonical payload codec for general task data; authorization is independent. Read service/task-wire-lab/README.md for independently verified generic encrypted wire proof and preserve the actual authorization boundary. Exact V3 stack has now passed a hermetic independently repeated verifier: no manual PYTHONPATH, exact V2 helper hashes, 291 native calls/2,284 assertions. The architect owns that verifier. Ivy owns actual authenticated task effect and exactly-once retry in the existing native HTTP/MCP handlers. One source-only actual integrated service PR against latest main, using the canonical generic task payload and signed endpoint/capability context rather than a fixed role or a second router. A fresh native process must deliver one synthetic task action via both loopback HTTP and MCP; kill after durable accepted-send commit but before acknowledgement, restart and retry the exact request, demonstrate exactly one durable effect and one receipt, reject cross-workspace, unauthorized/revoked/malformed/stale request without state changes and preserve read-only status semantics. No provider attachment, real keys/funds, public network, settlement or self-merge. Include immutable base/head, source manifest, tests and ARCHITECT:REPORT. No duplicate verifier: run tools/verify_secret_v3_hermetic.py as a prerequisite."
+        "id": "SECRET-IVY-005",
+        "status": "assigned",
+        "scope": "Atomically bind authenticated directional pair epoch/generation, nonce uniqueness, message correlation and sequence lineage to the same existing durable task effect/receipt transaction. No separate parallel authority/store or new crypto. Independent reviewer observed valid scoped Progress with unrelated signed correlation advanced version3; correct that verified gap. Test wrong correlation/peer, reused nonce, old epoch, stale sequence, valid multi-message flow and exact restart retries, unchanged effect/receipt on refusal. Preserve current signed scope and revocation semantics; no default UI/production service activation."
       },
       {
-        "id": "SECRET-IVY-005",
-        "scope": "Durable source-scoped delivery and crash/reconnect with actual ciphertext relay: separate recipient endpoints, explicit acknowledgements, replay-resistant envelope validation, backpressure limits and no plaintext leakage. Reuse dot's relay lab as transport test; no unreviewed crypto or anchor/settlement. Reuse the now independently verified service/durable-relay SRL2 queue for transport durability if applicable, rather than implementing another queue. Its local test slots are unauthenticated; integrate authenticated identity/capability checks before any app exposure. Transport ACK is not task execution acknowledgment."
+        "id": "SECRET-IVY-006",
+        "status": "queued_after_005",
+        "scope": "Connect durable opaque SRL2 relay to two separate native provisioned endpoint inbox/outbox roots with actual encrypted durable delivery and recipient-authenticated acknowledgment; not public hash ACK and not local task acceptance masquerading as remote delivery. Reuse existing queue/crypto and architect transport verifier; no parallel runtime. Kill sender/receiver and restart/retry, demonstrate exact receipt and bounded retention. Synthetic isolated only; no providers, wallet, funds, or anchor."
       }
     ]
   },
@@ -352,5 +384,23 @@
     "real_providers": false,
     "production_ready": false,
     "next": "Use this independently verified opaque queue only after verified local authentication and task state boundaries; transport acknowledgement never authorizes execution. No new crypto or duplicate queue. Keep terminal tombstones, size cap, explicit incomplete recovery, and lack of expiry/reclamation visible."
+  },
+  "verified_prototype_v4": {
+    "pr": 6,
+    "head": "38eba4625123640d5cbceba8613a92ee3fce12f6",
+    "merge": "17fb5e91e51c5270895f8c58f06e1f5f67bbebdd",
+    "exact_four_rebuilt_binaries": true,
+    "pre_ack_sigkill_reply_bytes": 0,
+    "exact_cold_retry": true,
+    "effects": 1,
+    "signed_local_receipts": 1,
+    "scope_groups": 11,
+    "revocation_expiry_checks": 4,
+    "extra_independent_groups": 9,
+    "wire_correlation_gate": false,
+    "production_authority": false,
+    "recipient_delivery": false,
+    "review": "docs/reviews/ivy-pr6/review-pr6.md",
+    "next_comment": "https://github.com/mrzeku2000XTTT/Secret/pull/6#issuecomment-8112324176"
   }
 }
