@@ -28,7 +28,7 @@
     {
       "id": "SECRET-IVY-005",
       "owner": "Ivy",
-      "status": "assigned",
+      "status": "reported_partial_checkpoint_pending_draft_and_acceptance",
       "scope": "Atomically bind authenticated directional pair epoch/generation, nonce uniqueness, message correlation and sequence lineage to the same existing durable task effect/receipt transaction. No separate parallel authority/store or new crypto. Independent reviewer observed valid scoped Progress with unrelated signed correlation advanced version3; correct that verified gap. Test wrong correlation/peer, reused nonce, old epoch, stale sequence, valid multi-message flow and exact restart retries, unchanged effect/receipt on refusal. Preserve current signed scope and revocation semantics; no default UI/production service activation.",
       "read_first": [
         "prototype-v4/README.md",
@@ -36,7 +36,10 @@
         "docs/reviews/ivy-pr6/extra_synthetic_review.py",
         "REPORTING.md"
       ],
-      "deliverable": "One focused source-only PR, immutable base/head, native and VM where supported, exact test receipts and ARCHITECT:REPORT."
+      "deliverable": "One focused source-only PR, immutable base/head, native and VM where supported, exact test receipts and ARCHITECT:REPORT.",
+      "report": "https://github.com/mrzeku2000XTTT/Secret/pull/6#issuecomment-8112824477",
+      "review_reply": "https://github.com/mrzeku2000XTTT/Secret/pull/6#issuecomment-8112830066",
+      "acceptance_boundary": "No final actual process matrix, no source PR yet; publish permitted source-only draft with scope and aggregate component results. Never circumvent restricted fixture step; report restriction rather than retry. Review only independently permitted tests, no default enablement."
     },
     {
       "id": "SECRET-IVY-006",
@@ -435,5 +438,20 @@
     "pending_challenge_refresh": false,
     "read_first": "service/relay-auth-ack-lab/README.md",
     "note": "Ivy005 remains explicit ordered lineage prerequisite; Ivy006 may reuse scoped one-slot transport owner after actual independent native receiver delivery, no default service enable."
+  },
+  "relay_auth_ack_pipe": {
+    "source": "service/relay-auth-ack-pipe/README.md",
+    "scope": "synthetic private native stdio transport proof",
+    "owner_binary_sha256": "558e4859fd9044b505be457a3808d2ca4b680802111ee4e3f82512ad4ac11822",
+    "receiver_binary_sha256": "6507781cddfe7cbf90dafad7141c53c01eaa07d3f63942c8e871b462bdb291ef",
+    "direct_three_process_pipelines": 4,
+    "native_calls": 116,
+    "assertions": 82,
+    "postcommit_sigkill": 2,
+    "recipient_decrypted_and_signed": true,
+    "actual_provider_or_public_listener": false,
+    "task_effect_authority": false,
+    "persistent_recipient_inbox": false,
+    "note": "Ivy005 ordered task lineage still not integrated. This independent transport proof does not bypass or replace Ivy acceptance. Ivy006 should reuse it once the lineage gate is independently verified."
   }
 }

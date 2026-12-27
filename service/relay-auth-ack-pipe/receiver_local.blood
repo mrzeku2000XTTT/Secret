@@ -1,0 +1,12 @@
+namespace secret.endpoint_v3
+/// Staged read-only accessor. Exact local persisted V3 state yields checkable
+/// current clock and registry. Never returns task effect authority.
+pub struct TransportView{pub p:secret.provision.EndpointProvision,pub i:secret.registry_v3.Installed,pub rev:u64,pub pin:Vec<u8>,pub tick:secret.clock.RuntimeTick}
+pub fn transport_view(s:secret.durable.Session)->Option<TransportView> needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{
+ let .Ok(t)=load_state(s,.Runtime)else{return .None}
+ if !installed_matches(t){return .None}
+ let .Ok(n)=secret.clock.read_runtime()else{return .None}
+ let .Ok(a)=secret.clock.parse_runtime_anchor(secret.durable.clock_anchor(t.journal))else{return .None}
+ let .Ok(now)=secret.clock.advance_runtime(n,a)else{return .None}
+ .Some(TransportView{p:t.provision.clone(),i:t.installed.clone(),rev:t.required_revision,pin:t.required_pin.clone(),tick:move now})
+}

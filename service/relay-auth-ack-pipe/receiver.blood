@@ -1,0 +1,85 @@
+namespace secret.receipt_pipe
+priv const ROUTE_FILE:str="transport.route"
+priv const ROUTE_BYTES:u64=250
+priv struct Route{pub anchor:Vec<u8>,pub scope:Vec<u8>,pub epoch:u64,pub slot:u64,pub wire_pin:Vec<u8>}
+priv fn route_bytes(r:Route)->Option<Vec<u8>>{
+ if secret.provision.transport_review_public_anchor(r.anchor).is_none()||!route_ok(r.scope,r.epoch,r.slot)||!nz(r.wire_pin,32){return .None}
+ let b=cp(b"SRARTE01");b.push_bytes(r.anchor);b.push_bytes(r.scope);le(mut b,r.epoch,8);le(mut b,r.slot,2);b.push_bytes(r.wire_pin);b.push_bytes(sha(b));.Some(move b)
+}
+priv fn parse_route(b:[u8])->Option<Route>{
+ if b.len()!=ROUTE_BYTES||b[0..8]!=b"SRARTE01"||sha(b[0..218])!=b[218..250]{return .None}
+ let r=Route{anchor:cp(b[8..144]),scope:cp(b[144..176]),epoch:num(b,176,8),slot:num(b,184,2),wire_pin:cp(b[186..218])}
+ if route_bytes(r)!=.Some(cp(b)){return .None};.Some(move r)
+}
+priv fn root_ok(s:str,p:str)->bool{
+ if !s.starts_with(p)||s.len()<=p.len()||s.len()>p.len()+80{return false}
+ for i in p.len()..s.len(){let c=s.byte(i);if !(c>=48&&c<=57||c>=65&&c<=90||c>=97&&c<=122||c==45||c==95){return false}};true
+}
+priv fn nib(c:u8)->Option<u8>{if c>=48&&c<=57{return .Some(c-48)};if c>=97&&c<=102{return .Some(c-87)};.None}
+priv fn arg_hex(index:u64,bytes:u64)->Option<Vec<u8>> needs{std.sys.Env}{
+ let .Some(s)=std.sys.Env.arg(index)else{return .None};if s.len()!=2*bytes{return .None};let b:Vec<u8>=[]
+ for i in 0..bytes{let .Some(h)=nib(s.byte(i*2))else{return .None};let .Some(l)=nib(s.byte(i*2+1))else{return .None};b.push((h<<4)|l)};.Some(move b)
+}
+priv fn arg_num(index:u64)->Option<u64> needs{std.sys.Env}{
+ let .Some(s)=std.sys.Env.arg(index)else{return .None};if s.len()==0||s.len()>20||s.byte(0)==48{return .None}
+ let n:u64=0;for i in 0..s.len(){let c=s.byte(i);if c<48||c>57{return .None};let d=(c-48).to_u64();if n>(std.u64.MAX-d)/10{return .None};n=n*10+d};.Some(n)
+}
+priv fn local_matches(r:Route,v:secret.endpoint_v3.TransportView)->bool{
+ let .Some(a)=secret.provision.transport_review_public_anchor(r.anchor)else{return false}
+ secret.provision.matches_anchor(v.p,secret.provision.anchor_workspace(a),secret.provision.anchor_member(a),secret.provision.anchor_admin(a),secret.provision.anchor_genesis(a))
+}
+priv fn bootstrap(route_root:str,endpoint_root:str)->u8 needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource,std.sys.Env}{
+ if std.sys.Env.arg(7).is_some(){return 2};let .Some(scope)=arg_hex(3,32)else{return 2};let .Some(epoch)=arg_num(4)else{return 2};let .Some(slot)=arg_num(5)else{return 2};let .Some(pin)=arg_hex(6,32)else{return 2}
+ let .Ok(e)=secret.durable.open_read(endpoint_root)else{return 2}
+ let v=secret.endpoint_v3.transport_view(e);let a=secret.durable.read(e,"endpoint.anchor",136)
+ if secret.durable.close(mut e).is_err(){return 2};let .Some(view)=v else{return 2};let .Ok(anchor)=a else{return 2}
+ let r=Route{anchor:move anchor,scope:move scope,epoch:epoch,slot:slot,wire_pin:move pin}
+ if !local_matches(r,view){return 2}
+ let .Some(b)=route_bytes(r)else{return 2};let .Ok(s)=secret.durable.open_create(route_root)else{return 2}
+ let ok=secret.durable.exists(s,ROUTE_FILE)==.Ok(false)&&secret.durable.replace(s,ROUTE_FILE,[],b).is_ok()
+ if secret.durable.close(mut s).is_err()||!ok{return 2};0
+}
+priv fn load_route(root:str)->Option<Route> needs{secret.durable.Posix}{
+ let .Ok(s)=secret.durable.open_read(root)else{return .None};let raw=secret.durable.read(s,ROUTE_FILE,ROUTE_BYTES)
+ if secret.durable.close(mut s).is_err(){return .None};let .Ok(b)=raw else{return .None};parse_route(b)
+}
+priv fn verified_receipt(r:Route,f:Offer,ticket:[u8],v:secret.endpoint_v3.TransportView)->Option<Vec<u8>> needs{secret.crypto.Sodium}{
+ if !local_matches(r,v)||r.scope!=f.scope||r.epoch!=f.epoch||r.slot!=f.slot||r.wire_pin!=sha(f.wire)||v.rev!=f.revision||v.pin!=f.pin{return .None}
+ let now=secret.clock.runtime_tick_seconds(v.tick);if now<f.issued||now>=f.expiry{return .None}
+ let .Ok((fresh,_))=secret.registry_v3.decode_freshness(ticket)else{return .None}
+ if fresh.challenge!=f.challenge||fresh.issued<f.issued||fresh.expiry>f.expiry{return .None}
+ let .Ok(c)=secret.registry_v3.qualify_runtime(v.i,v.p,ticket,f.challenge,v.tick)else{return .None}
+ let .Ok(packet)=secret.wire.parse(f.wire)else{return .None};let m=secret.wire.metadata(packet)
+ if m.recipient!=secret.provision.member_id(v.p)||m.sender==m.recipient{return .None}
+ let .Some(s)=secret.registry_v3.member(v.i,m.sender)else{return .None};let .Some(rec)=secret.registry_v3.member(v.i,m.recipient)else{return .None}
+ let .Some(pair)=secret.registry_v3.pair(v.i,m.sender,m.recipient)else{return .None}
+ let .Ok(auth)=secret.provision.open_local(v.p,packet,s.public_key,rec.public_key,s.generation,rec.generation,pair.key_digest)else{return .None}
+ let .Ok(_)=secret.registry_v3.authorize_runtime(v.i,c,v.p,packet,auth,v.tick)else{return .None}
+ let plain=secret.crypto.plaintext(auth);let .Some(typed)=secret.tasks.decode(plain)else{return .None}
+ if plain.len()<9||plain[8]!=m.kind||secret.tasks.encode(typed)!=.Some(plain){return .None}
+ // Reuse reviewed commitment generation. The exact local receiver key signs
+ // only after complete native verification and decryption of the pinned wire.
+ let q=secret.durable_relay.new_queue();if secret.durable_relay.enqueue(mut q,r.slot,f.wire)!=0{return .None}
+ let a=secret.provision.endpoint_anchor(v.p);let h=secret.registry_v3.history_bytes(v.i)
+ let .Ok(obs)=secret.relay_ack_review.observe_runtime(a,h,v.rev,v.pin,ticket,f.challenge,v.tick,q,r.scope,r.epoch,r.slot)else{return .None}
+ let .Ok(sig)=secret.provision.sign_receipt(v.p,secret.relay_ack_review.receipt_commitment(obs))else{return .None}
+ proof(ticket,sig)
+}
+priv fn prove_once(route_root:str,endpoint_root:str)->u8 needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource,std.sys.Env,std.sys.Stdio}{
+ if std.sys.Env.arg(4).is_some(){return 2};let .Some(t)=arg_hex(3,224)else{return 2}
+ let .Some(raw)=read_frame(MAX_FRAME)else{return 2};let .Some(f)=decode(raw)else{return 2}
+ let .Some(r)=load_route(route_root)else{return 2}
+ let .Ok(s)=secret.durable.open_read(endpoint_root)else{return 2}
+ let v=secret.endpoint_v3.transport_view(s);let output:Option<Vec<u8>>=.None
+ if v is .Some(view){output=verified_receipt(r,f,t,view)}
+ if secret.durable.close(mut s).is_err(){return 2}
+ let .Some(b)=output else{return 2};if write_frame(b){0}else{1}
+}
+priv fn entry()->u8 needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource,std.sys.Env,std.sys.Stdio}{
+ let .Some(mode)=std.sys.Env.arg(0)else{return 2};let .Some(route_root)=std.sys.Env.arg(1)else{return 2};let .Some(endpoint_root)=std.sys.Env.arg(2)else{return 2}
+ if !root_ok(route_root,"/tmp/secret-ivy004-receipt-route-")||!root_ok(endpoint_root,"/tmp/secret-ivy004-procqa-")||route_root==endpoint_root{return 2}
+ if mode=="--synthetic-receipt-route-init"{return bootstrap(route_root,endpoint_root)}
+ if mode=="--synthetic-receipt-route-prove"{return prove_once(route_root,endpoint_root)}
+ 2
+}
+pub fn main()->u8{provide{std.sys.Host,secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource}{entry()}}
