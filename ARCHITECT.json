@@ -1,6 +1,6 @@
 {
   "project": "Secret",
-  "status": "M1/M2 bounded local synthetic prototype independently reproduced on draft PR; not full M2 acceptance or integrated main",
+  "status": "Verified bounded native encrypted transport and historical metadata, premium UI distinguishes unavailable live inventory; not full integrated M2 or production.",
   "version": "0.0.1-design",
   "owner": "Zeku",
   "architect": "dot",
@@ -28,7 +28,7 @@
     {
       "id": "SECRET-IVY-005",
       "owner": "Ivy",
-      "status": "reported_partial_checkpoint_pending_draft_and_acceptance",
+      "status": "reported_partial_checkpoint_pending_permitted_draft",
       "scope": "Atomically bind authenticated directional pair epoch/generation, nonce uniqueness, message correlation and sequence lineage to the same existing durable task effect/receipt transaction. No separate parallel authority/store or new crypto. Independent reviewer observed valid scoped Progress with unrelated signed correlation advanced version3; correct that verified gap. Test wrong correlation/peer, reused nonce, old epoch, stale sequence, valid multi-message flow and exact restart retries, unchanged effect/receipt on refusal. Preserve current signed scope and revocation semantics; no default UI/production service activation.",
       "read_first": [
         "prototype-v4/README.md",
@@ -39,7 +39,7 @@
       "deliverable": "One focused source-only PR, immutable base/head, native and VM where supported, exact test receipts and ARCHITECT:REPORT.",
       "report": "https://github.com/mrzeku2000XTTT/Secret/pull/6#issuecomment-8112824477",
       "review_reply": "https://github.com/mrzeku2000XTTT/Secret/pull/6#issuecomment-8112830066",
-      "acceptance_boundary": "No final actual process matrix, no source PR yet; publish permitted source-only draft with scope and aggregate component results. Never circumvent restricted fixture step; report restriction rather than retry. Review only independently permitted tests, no default enablement."
+      "acceptance_boundary": "No final actual process matrix, no source PR yet; publish permitted source-only draft with scope and aggregate component results. Never circumvent restricted fixture step; report restriction rather than retry. Review only independently permitted tests, no default enablement. Latest main includes PR11 independent local durable multi-inbox and historical metadata. Preserve old prototype-v4 asset pins for historical reproduction; no attempt to bypass restricted testing."
     },
     {
       "id": "SECRET-IVY-006",
@@ -226,7 +226,8 @@
     "status": "interactive demo hosted; no actual API or MCP connection",
     "design": "Gold-and-black Eye of Ra brand supplied by owner, premium operations dashboard, assignment queue, activity, agents, receipts, connection and settings views",
     "separation": "Ivy continues security/delivery PR independently. Grok continues node proof work. No live services, real customer data or credentials yet.",
-    "tests": "25 browserless state, mock-label and local-status acceptance/refusal checks; no visual browser QA"
+    "tests": "25 browserless state, mock-label and local-status acceptance/refusal checks; no visual browser QA",
+    "receipt_inventory_boundary": "Verified local UI 39 browserless checks; mock receipts and historical evidence remain explicitly separate; no live inventory enable, no new request."
   },
   "native_mcp_readiness": {
     "path": "service/mcp/README.md",
@@ -484,5 +485,10 @@
     "recipient_revocation_refusal": true,
     "remote_inventory_permission": false,
     "task_effect_authority": false
+  },
+  "verified_inbox_checkpoint": {
+    "pr": 11,
+    "commit": "81ada6a25ce85b62085d89d96adf720bc2df5c3b",
+    "scope": "bounded verified isolated native multi-inbox durable replay and local historical metadata; no HTTP/MCP inventory authority or provider connection."
   }
 }
