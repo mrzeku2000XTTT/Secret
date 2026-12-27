@@ -1,0 +1,11 @@
+--- failed/capacity_extension.py.inc
++++ corrected/capacity_extension.py.inc
+@@ -15,7 +15,7 @@
+     ca=(ce/'endpoint.anchor').read_bytes()
+     cs=H(b'private synthetic capacity receipt roster');cy=91
+     cv=hc.a['history'][-1]['revision'];cpin=hc.a['history'][-1]['pin']
+-    croot=nr('secret-ivy004-receipt-capacity-')
++    croot=nr('secret-ivy004-receipt-multi-capacity-')
+     cslots=[1,7,22,63,128,511,1001,1024]
+     cbodies=[]
+     cowner_roots=[]
