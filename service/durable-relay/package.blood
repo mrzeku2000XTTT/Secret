@@ -1,0 +1,1 @@
+Package{name:"secret_durable_relay",src:".",entry:"secret.durable_relay.main",caps:[.Net,.Stdio,.Env],test_caps:[],deps:[],ffi:Ffi{symbols:["secret_durable_*"],linux:Link{c_sources:["posix_bridge.c"],libs:["pthread"]}}}

@@ -1,0 +1,48 @@
+namespace secret.durable_relay
+test "canonical sorted queue exact duplicate and ack terminal"{
+ let q=new_queue()
+ assert generation(q)==0
+ assert enqueue(mut q,4,[1,2,3])==0
+ assert enqueue(mut q,2,[8,9])==0
+ assert generation(q)==2
+ assert enqueue(mut q,4,[1,2,3])==1
+ assert enqueue(mut q,4,[1,2,4])==2
+ assert fetch(q,4).payload==[1u8,2,3]
+ assert acknowledge(mut q,4,sha([1,2,4]))==2
+ assert acknowledge(mut q,4,sha([1,2,3]))==0
+ assert acknowledge(mut q,4,sha([1,2,3]))==6
+ assert fetch(q,4).code==6
+ assert enqueue(mut q,4,[1,2,3])==6
+ assert enqueue(mut q,4,[1,2,4])==2
+ assert fetch(q,9).code==3
+ assert usage(q)==5&&generation(q)==3
+ let raw=encode(q)
+ let .Some(restored)=parse(raw) else{assert false;return}
+ assert encode(restored)==raw
+ assert fetch(restored,4).code==6
+ assert fetch(restored,2).payload==[8u8,9]
+}
+test "reject malformed canonical image even with fresh integrity checksum"{
+ let q=new_queue();assert enqueue(mut q,1,[1,2,3])==0;assert enqueue(mut q,2,[4])==0
+ let raw=encode(q)
+ assert parse(raw).is_some()
+ let b=cp(raw[0..raw.len()-32])
+ b[8]=99;let next=b.clone();next.push_bytes(sha(b));assert parse(next).is_none()
+ let c=cp(raw[0..raw.len()-32]);c[24]=2;let next=c.clone();next.push_bytes(sha(c));assert parse(next).is_none()
+ let d=cp(raw[0..raw.len()-32]);d[32]=1;let next=d.clone();next.push_bytes(sha(d));assert parse(next).is_none()
+ let e=cp(raw);e[22]=9;assert parse(e).is_none()
+ assert parse(raw[0..raw.len()-1]).is_none()
+ let same=encode(q);assert enqueue(mut q,0,[1])==4;assert enqueue(mut q,1,[])==4
+ assert acknowledge(mut q,1,[1])==4;assert acknowledge(mut q,3,sha([1]))==3
+ assert encode(q)==same
+}
+test "capacity retains ack tombstones"{
+ let q=new_queue()
+ let v=Vec.filled(MAX_PAYLOAD,42u8)
+ for i in 1..129{assert enqueue(mut q,i,v)==0}
+ assert usage(q)==MAX_BYTES
+ assert acknowledge(mut q,1,sha(v))==0
+ assert enqueue(mut q,129,[1])==5
+ assert enqueue(mut q,1,v)==6
+}
+

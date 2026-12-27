@@ -1,0 +1,83 @@
+namespace secret.durable_relay
+/// A bounded opaque transport spool; this is not an authenticated task ledger.
+pub const MAX_SLOT:u64=1024
+pub const MAX_PAYLOAD:u64=32768
+pub const MAX_BYTES:u64=4194304
+pub const MAX_IMAGE:u64=4201526
+pub struct Entry {priv slot:u64,priv acked:bool,priv payload:Vec<u8>}
+pub struct Queue {priv revision:u64,priv bytes:u64,priv rows:Vec<Entry>}
+pub struct Reply {code:u8,payload:Vec<u8>}
+pub fn new_queue()->Queue{Queue{revision:0,bytes:0,rows:[]}}
+pub fn usage(q:Queue)->u64{q.bytes}
+pub fn generation(q:Queue)->u64{q.revision}
+priv fn cp(v:[u8])->Vec<u8>{let b:Vec<u8>=[];b.push_bytes(v);move b}
+priv fn sha(v:[u8])->Vec<u8>{cp(std.crypto.sha256(v))}
+priv fn locate(q:Queue,slot:u64)->Option<u64>{
+ for i in 0..q.rows.len(){if q.rows[i].slot==slot{return .Some(i)}}
+ .None
+}
+pub fn enqueue(mut q:Queue,slot:u64,payload:[u8])->u8{
+ if slot==0||slot>MAX_SLOT||payload.len()==0||payload.len()>MAX_PAYLOAD{return 4}
+ if locate(q,slot) is .Some(i){
+   if q.rows[i].payload!=payload{return 2}
+   return if q.rows[i].acked{6}else{1}
+ }
+ if payload.len()>MAX_BYTES-usage(q)||q.rows.len()>=MAX_SLOT{return 5}
+ let rows:Vec<Entry>=[]
+ let inserted=false
+ for old in q.rows{
+  if !inserted&&old.slot>slot{rows.push(Entry{slot:slot,acked:false,payload:cp(payload)});inserted=true}
+  rows.push(old.clone())
+ }
+ if !inserted{rows.push(Entry{slot:slot,acked:false,payload:cp(payload)})}
+ q.rows=move rows
+ q.bytes+=payload.len()
+ q.revision+=1
+ 0
+}
+pub fn fetch(q:Queue,slot:u64)->Reply{
+ if slot==0||slot>MAX_SLOT{return Reply{code:4,payload:[]}}
+ if locate(q,slot) is .Some(i){
+   if q.rows[i].acked{return Reply{code:6,payload:[]}}
+   return Reply{code:0,payload:q.rows[i].payload.clone()}
+ }
+ Reply{code:3,payload:[]}
+}
+pub fn acknowledge(mut q:Queue,slot:u64,digest:[u8])->u8{
+ if slot==0||slot>MAX_SLOT||digest.len()!=32{return 4}
+ let .Some(i)=locate(q,slot) else{return 3}
+ if sha(q.rows[i].payload)!=digest{return 2}
+ if q.rows[i].acked{return 6}
+ q.rows[i].acked=true
+ q.revision+=1
+ 0
+}
+priv fn le(mut b:Vec<u8>,v:u64,n:u64){for j in 0..n{b.push(((v>>(8*j))&255).to_u8())}}
+priv fn num(b:[u8],off:u64,n:u64)->u64{let v:u64=0;for j in 0..n{v|=b[off+j].to_u64()<<(8*j)};v}
+pub fn encode(q:Queue)->Vec<u8>{
+ let b=cp(b"SDR2Q001");le(mut b,generation(q),8);le(mut b,q.rows.len(),2);le(mut b,q.bytes,4)
+ for e in q.rows{
+   le(mut b,e.slot,2);b.push(if e.acked{1}else{0});le(mut b,e.payload.len(),4);b.push_bytes(e.payload)
+ }
+ b.push_bytes(sha(b));move b
+}
+pub fn parse(raw:[u8])->Option<Queue>{
+ if raw.len()<54||raw.len()>MAX_IMAGE||raw[0..8]!=b"SDR2Q001"{return .None}
+ let end=raw.len()-32
+ if sha(raw[0..end])!=raw[end..raw.len()]{return .None}
+ let rev=num(raw,8,8);let count=num(raw,16,2);let size=num(raw,18,4)
+ if count>MAX_SLOT||size>MAX_BYTES{return .None}
+ let off:u64=22;let last:u64=0;let used:u64=0;let acks:u64=0
+ let rows:Vec<Entry>=[]
+ for _ in 0..count{
+   if off>end||end-off<7{return .None}
+   let slot=num(raw,off,2);let flag=raw[off+2];let n=num(raw,off+3,4)
+   off+=7
+   if slot<=last||slot>MAX_SLOT||flag>1||n==0||n>MAX_PAYLOAD||n>end-off||n>MAX_BYTES-used{return .None}
+   rows.push(Entry{slot:slot,acked:flag==1,payload:cp(raw[off..off+n])})
+   off+=n;used+=n;last=slot;if flag==1{acks+=1}
+ }
+ if off!=end||used!=size||rev!=count+acks{return .None}
+ .Some(Queue{revision:rev,bytes:used,rows:move rows})
+}
+
