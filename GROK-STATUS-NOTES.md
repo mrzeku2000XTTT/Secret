@@ -62,4 +62,4 @@ The temporary executable copy and config file were deleted by the test. No provi
 
 ## Pull request boundary
 
-No test failure blocks review of this limited client. Do not merge it as production enablement, as a substitute for the Linux namespace receipts, or as progress on Ivy 005/006. Branch is local and unpushed.
+No test failure blocks review of this limited client. Do not merge it as production enablement, as a substitute for the Linux namespace receipts, or as progress on Ivy 005/006. The review target is this branch. The architect report is the pull request comment, not this note.
