@@ -1,0 +1,20 @@
+{
+  "native_binary_sha256": "e34d0e7abf071318a8d1680413da89bd441f882f33c3ef92bd902e4ddec748c9",
+  "root_build_receipt_required_for_reproducible_source_to_binary_claim": true,
+  "source_hashes_observed_at_readback": {
+    "agent/agent.blood": "d9310ef036121e5ecce0edf302ad0f8880a4a54dc4bffac2e6ab0aeb202310e5",
+    "agent/agent_io.blood": "ff7e284f4d4bad145d26ef4ba709762452f94bb0ff9b52c9e7821f4e8185d231",
+    "agent/package.blood": "7f4e93287f7e72c3395e4cc09dae77a261c94e9bc8bd3f79934f4064fba3a2fe",
+    "agent/receipt.blood": "28cd8afe7189ffac0153c2f9a2d2515d21b9c2a8804a33d79b8e11142f915a6d",
+    "agent/scenario.blood": "1154201741086c39a689acb818dddf68f0889c01f163b29f0d6fd4df304fd884",
+    "crypto/crypto.blood": "4ce3167d36d158680113cc56053b692c1831c917d0b8ac779e7ea36c457e4e1b",
+    "crypto/package.blood": "c60e76d724233f2b72fc7783c6d26ea8aaee0f524352f0429c71393380d008bf",
+    "crypto/sodium_bridge.c": "98e74575ad60a6ea2abf187600719a61c02646bd11e84728ac29992b2204a7ab",
+    "envelope/state/auth.blood": "f309390aa107e2e2187ebb173e1cf2db388d787c6684acb6e081edf593fb7f45",
+    "envelope/state/package.blood": "596b923ee4111ff8012ff5191c0d4e4fc043b3a4e3f2a7c45c3224342f1b18f8",
+    "envelope/state/state.blood": "2251eb1567960d84fced34e0fa9aa0f1894c22c53d5fc434476870b01799b10b",
+    "envelope/wire/package.blood": "e59f225063ddc3347b9af8cf29cc63950247848b6151a8acdd17c070b1f109b7",
+    "envelope/wire/wire.blood": "31d3a540d97da6ff82be0eb2203018325d4cc3a70d779fe331024de95847308c",
+    "workspace.blood": "81f3cc942a947f88f8be62dd08d310d8e17d8b6e28bfe2592418b06cfdddb84f"
+  }
+}

@@ -1,0 +1,6 @@
+namespace secret.state
+pub fn apply(mut s:State,p:secret.wire.Envelope,a:secret.crypto.Authenticated,now:u64)->Result<Outcome,Error>{
+ let m=secret.wire.metadata(p);let (si,_,pi)=context(s,m)?
+ if secret.crypto.sender_public_key(a)!=s.identities[si].pk||secret.crypto.pair_key_digest(a)!=s.pairs[pi].key_digest||secret.crypto.associated_data(a)!=secret.wire.aad(p)||secret.crypto.nonce(a)!=secret.wire.nonce(p)||secret.crypto.ciphertext(a)!=secret.wire.ciphertext(p)||secret.crypto.signature(a)!=secret.wire.signature(p){return .Err(.Auth)}
+ apply_policy(mut s,p,now)
+}

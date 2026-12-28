@@ -1,0 +1,41 @@
+namespace secret.crypto
+priv fn rvhex(a:[u8])->Vec<u8>{let v:Vec<u8>=[];for i in 0..a.len()/2{let x=a[i*2];let y=a[i*2+1];v.push((if x>=97{x-87}else{x-48})*16+(if y>=97{y-87}else{y-48}))};move v}
+test "independent official XChaCha and three Ed25519 known answer vectors" {
+ provide {Sodium}{
+let k=rvhex(b"808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f");let n=rvhex(b"404142434445464748494a4b4c4d4e4f5051525354555657");let a=rvhex(b"50515253c0c1c2c3c4c5c6c7");let m=rvhex(b"4c616469657320616e642047656e746c656d656e206f662074686520636c617373206f66202739393a204966204920636f756c64206f6666657220796f75206f6e6c79206f6e652074697020666f7220746865206675747572652c2073756e73637265656e20776f756c642062652069742e");let c=rvhex(b"bd6d179d3e83d43b9576579493c0e939572a1700252bfaccbed2902c21396cbb731c7f1b0b4aa6440bf3a82f4eda7e39ae64c6708c54c216cb96b72e1213b4522f8c9ba40db5d945b11b69b982c1bb9e3f3fac2bc369488f76b2383565d3fff921f9664c97637da9768812f615c68b13b52ec0875924c1c7987947deafd8780acf49");
+let .Ok(ce)=raw_enc(k,n,a,m)else{assert false;return};assert ce==c;
+let .Ok(md)=raw_dec(k,n,a,c)else{assert false;return};assert md==m;
+let wrong=c.clone();wrong[wrong.len()-1]^=1;assert raw_dec(k,n,a,wrong)is .Err(.Authentication);
+let .Ok(id0)=fixture_identity(rvhex(b"9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"))else{assert false;return};assert public_key(id0)==rvhex(b"d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a");
+let .Ok(s0)=raw_sign(synthetic_secret_key(id0),rvhex(b""))else{assert false;return};assert s0==rvhex(b"e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b");assert raw_verify(public_key(id0),rvhex(b""),s0);
+let b0=s0.clone();b0[0]^=1;assert !raw_verify(public_key(id0),rvhex(b""),b0);
+let .Ok(id1)=fixture_identity(rvhex(b"4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb"))else{assert false;return};assert public_key(id1)==rvhex(b"3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c");
+let .Ok(s1)=raw_sign(synthetic_secret_key(id1),rvhex(b"72"))else{assert false;return};assert s1==rvhex(b"92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00");assert raw_verify(public_key(id1),rvhex(b"72"),s1);
+let b1=s1.clone();b1[0]^=1;assert !raw_verify(public_key(id1),rvhex(b"72"),b1);
+let .Ok(id2)=fixture_identity(rvhex(b"c5aa8df43f9f837bedb7442f31dcb7b166d38535076f094b85ce3a2e0b4458f7"))else{assert false;return};assert public_key(id2)==rvhex(b"fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025");
+let .Ok(s2)=raw_sign(synthetic_secret_key(id2),rvhex(b"af82"))else{assert false;return};assert s2==rvhex(b"6291d657deec24024827e69c3abe01a30ce548a284743a445e3680d7db5ac3ac18ff9b538d16f290ae67f760984dc6594a7c15e9716ed28dc027beceea1ec40a");assert raw_verify(public_key(id2),rvhex(b"af82"),s2);
+let b2=s2.clone();b2[0]^=1;assert !raw_verify(public_key(id2),rvhex(b"af82"),b2);
+}
+}
+test "independent canonical suite full seal open and receipt transcript" {
+ provide {Sodium}{
+let k=rvhex(b"808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9f");let n=rvhex(b"404142434445464748494a4b4c4d4e4f5051525354555657");let a=rvhex(b"53454352455456310101010001010101010101010101010101010101020202020202020202020202020202020303030303030303030303030303030304040404040404040404040404040404050505050505050505050505050505050000000000000000000000000000000001000000000000000094357700000000404142434445464748494a4b4c4d4e4f50515253545556571e000000");let p=rvhex(b"53594e5448455449435f5345435245545f5245564945575f4f4e4c5900ff");let c=rvhex(b"a2553da013b5a013b84d2496b5fcd8016d1537384c01cbb385f4b95542aa06f4d1a71c0bbb9ed5d9dc5274c68cf8");let sig=rvhex(b"7503501922568d496cdd63f6d66bb6b3124e7db5d7da163c1be4afa2f91e3e8eb5f01172be69f1628993b2e2d3ca7e76c0eb011c136d55f5467216216e633d0c");let pk=rvhex(b"d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a");let commit=rvhex(b"7a57117b20385a1d9a7367fcae9779ea86044b222141b2d60a1108561e87109f");
+let .Ok(id)=fixture_identity(rvhex(b"9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"))else{assert false;return};let sk=synthetic_secret_key(id);assert public_key(id)==pk;
+let .Ok(x)=seal(k,sk,n,a,p)else{assert false;return};assert x.ciphertext==c&&x.signature==sig;
+let .Ok(y)=open(k,pk,n,a,c,sig)else{assert false;return};assert plaintext(y)==p&&sender_public_key(y)==pk&&nonce(y)==n&&associated_data(y)==a&&ciphertext(y)==c&&signature(y)==sig;
+assert pair_key_digest(y)==rvhex(b"b203ce1b003188fe1d2bf3c6ab31a11100f7243c9b69d71089df06012a8194e5");
+let .Ok(rs)=sign_receipt(sk,commit)else{assert false;return};assert rs==rvhex(b"7d537f780abbc01a75a961762078ae70c280ee2e82d7a494dada996b48cbb9d4d59bf1537501a965f943e52cec2a6dfec6f421978f92684ca4a3d5c058e07200");assert verify_receipt(pk,commit,rs);assert !verify_receipt(pk,commit,sig);
+let changed=commit.clone();changed[0]^=1;assert !verify_receipt(pk,changed,rs);assert !verify_receipt(pk,commit[0..31],rs);
+let wk=k.clone();wk[0]^=1;assert open(wk,pk,n,a,c,sig)is .Err(.Authentication);
+let wp=pk.clone();wp[0]^=1;assert open(k,wp,n,a,c,sig)is .Err(.Signature);
+let wn=n.clone();wn[0]^=1;assert open(k,pk,wn,a,c,sig)is .Err(.Signature);
+for i in [8u64,9,10,12,28,44,60,76,92,108,116,124,148]{let wa=a.clone();wa[i]^=1;assert open(k,pk,n,wa,c,sig)is .Err(.Signature)}
+let wc=c.clone();wc[0]^=1;assert open(k,pk,n,a,wc,sig)is .Err(.Signature);
+let ws=sig.clone();ws[0]^=1;assert open(k,pk,n,a,c,ws)is .Err(.Signature);
+let .Ok(rsig)=raw_sign(sk,envelope_message(n,a,wc))else{assert false;return};assert open(k,pk,n,a,wc,rsig)is .Err(.Authentication);
+assert open(k[0..31],pk,n,a,c,sig)is .Err(.Bounds);assert open(k,pk,n[0..23],a,c,sig)is .Err(.Bounds);assert open(k,pk,n,a,c[0..15],sig)is .Err(.Bounds);assert open(k,pk,n,a,c,sig[0..63])is .Err(.Bounds);
+let n0=Vec.filled(24,11u8);let .Ok(empty)=seal(k,sk,n0,[],[])else{assert false;return};assert empty.ciphertext.len()==16;let .Ok(e)=open(k,pk,n0,[],empty.ciphertext,empty.signature)else{assert false;return};assert plaintext(e).len()==0;
+let n1=Vec.filled(24,12u8);let long=Vec.filled(65536,19u8);let aa=Vec.filled(65536,20u8);let .Ok(big)=seal(k,sk,n1,aa,long)else{assert false;return};assert big.ciphertext.len()==65552;let .Ok(z)=open(k,pk,n1,aa,big.ciphertext,big.signature)else{assert false;return};assert plaintext(z)==long;
+assert seal(k,sk,n1,aa,Vec.filled(65537,19u8))is .Err(.Bounds);assert seal(k,sk,n1,Vec.filled(65537,20u8),long)is .Err(.Bounds);
+}
+}

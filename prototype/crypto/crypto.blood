@@ -1,0 +1,83 @@
+// SECRET-IVY-001, local synthetic-only identity/AEAD adapter. No network or key persistence.
+namespace secret.crypto
+pub extern service Sodium {
+ fn enc(key:[u8],nonce:[u8],aad:[u8],plain:[u8],mut out:[u8])->i32 = "secret_sodium_enc";
+ fn dec(key:[u8],nonce:[u8],aad:[u8],cipher:[u8],mut out:[u8])->i32 = "secret_sodium_dec";
+ fn seed_keypair(seed:[u8],mut pk:[u8],mut sk:[u8])->i32 = "secret_sodium_seed_keypair";
+ fn sign(sk:[u8],message:[u8],mut signature:[u8])->i32 = "secret_sodium_sign";
+ fn verify(pk:[u8],message:[u8],signature:[u8])->i32 = "secret_sodium_verify";
+ fn hash(message:[u8],mut output:[u8])->i32 = "secret_sodium_hash";
+ fn random(mut out:[u8])->i32 = "secret_sodium_random";
+}
+pub const MAX_PLAINTEXT:u64=65536
+pub const MAX_AAD:u64=65536
+@derive(Copy,Eq)
+pub enum Error {Bounds,Provider,Signature,Authentication}
+pub struct Sealed {ciphertext:Vec<u8>,signature:Vec<u8>}
+pub struct Identity {priv pk:Vec<u8>,priv sk:Vec<u8>}
+pub struct Authenticated {priv plain:Vec<u8>,priv pk:Vec<u8>,priv n:Vec<u8>,priv aad:Vec<u8>,priv c:Vec<u8>,priv sig:Vec<u8>,priv pair:Vec<u8>}
+priv fn cp(x:[u8])->Vec<u8>{let r:Vec<u8>=[];r.push_bytes(x);move r}
+priv fn le(mut b:Vec<u8>,x:u64){for i in 0..8{b.push(((x>>(i*8))&255).to_u8())}}
+priv fn buf(n:u64)->Vec<u8>{Vec.filled(n,0u8)}
+priv fn envelope_message(n:[u8],aad:[u8],c:[u8])->Vec<u8>{
+ let b=cp(b"SECRET-IVY-001-AEAD-SIG-V1");b.push_bytes(n);le(mut b,aad.len());b.push_bytes(aad);le(mut b,c.len());b.push_bytes(c);move b
+}
+priv fn receipt_message(c:[u8])->Vec<u8>{let b=cp(b"SECRET-IVY-001-RECEIPT-V1");le(mut b,c.len());b.push_bytes(c);move b}
+priv fn raw_enc(k:[u8],n:[u8],a:[u8],p:[u8])->Result<Vec<u8>,Error> needs {Sodium}{
+ if k.len()!=32||n.len()!=24||a.len()>MAX_AAD||p.len()>MAX_PLAINTEXT{return .Err(.Bounds)}
+ let o=buf(p.len()+16);if Sodium.enc(k,n,a,p,mut o)!=0{return .Err(.Provider)};.Ok(move o)
+}
+priv fn raw_dec(k:[u8],n:[u8],a:[u8],c:[u8])->Result<Vec<u8>,Error> needs {Sodium}{
+ if k.len()!=32||n.len()!=24||a.len()>MAX_AAD||c.len()<16||c.len()>MAX_PLAINTEXT+16{return .Err(.Bounds)}
+ let o=buf(c.len()-16);if Sodium.dec(k,n,a,c,mut o)!=0{return .Err(.Authentication)};.Ok(move o)
+}
+priv fn raw_sign(sk:[u8],m:[u8])->Result<Vec<u8>,Error> needs {Sodium}{
+ if sk.len()!=64{return .Err(.Bounds)}
+ let s=buf(64);if Sodium.sign(sk,m,mut s)!=0{return .Err(.Provider)};.Ok(move s)
+}
+priv fn raw_verify(pk:[u8],m:[u8],s:[u8])->bool needs {Sodium}{
+ pk.len()==32&&s.len()==64&&Sodium.verify(pk,m,s)==0
+}
+pub fn fixture_identity(seed:[u8])->Result<Identity,Error> needs {Sodium}{
+ if seed.len()!=32{return .Err(.Bounds)};let pk=buf(32);let sk=buf(64)
+ if Sodium.seed_keypair(seed,mut pk,mut sk)!=0{return .Err(.Provider)}
+ .Ok(Identity{pk:move pk,sk:move sk})
+}
+pub fn public_key(i:Identity)->Vec<u8>{i.pk.clone()}
+pub fn synthetic_secret_key(i:Identity)->Vec<u8>{i.sk.clone()}
+pub fn pair_key_digest_for(key:[u8])->Result<Vec<u8>,Error> needs {Sodium}{
+ if key.len()!=32{return .Err(.Bounds)}
+ let m=cp(b"SECRET-IVY-001-PAIR-BIND-V1");m.push_bytes(key);let b=buf(32)
+ if Sodium.hash(m,mut b)!=0{return .Err(.Provider)};.Ok(move b)
+}
+pub fn seal(key:[u8],sk:[u8],nonce:[u8],aad:[u8],plain:[u8])->Result<Sealed,Error> needs {Sodium}{
+ if sk.len()!=64{return .Err(.Bounds)}
+ let cipher=raw_enc(key,nonce,aad,plain)?;let message=envelope_message(nonce,aad,cipher);let sig=raw_sign(sk,message)?
+ .Ok(Sealed{ciphertext:move cipher,signature:move sig})
+}
+pub fn open(key:[u8],sender_pk:[u8],nonce:[u8],aad:[u8],cipher:[u8],sig:[u8])->Result<Authenticated,Error> needs {Sodium}{
+ if key.len()!=32||sender_pk.len()!=32||nonce.len()!=24||aad.len()>MAX_AAD||cipher.len()<16||cipher.len()>MAX_PLAINTEXT+16||sig.len()!=64{return .Err(.Bounds)}
+ let message=envelope_message(nonce,aad,cipher)
+ if !raw_verify(sender_pk,message,sig){return .Err(.Signature)}
+ let plain=raw_dec(key,nonce,aad,cipher)?;let pair=pair_key_digest_for(key)?
+ .Ok(Authenticated{plain:move plain,pk:cp(sender_pk),n:cp(nonce),aad:cp(aad),c:cp(cipher),sig:cp(sig),pair:move pair})
+}
+pub fn plaintext(a:Authenticated)->Vec<u8>{a.plain.clone()}
+pub fn sender_public_key(a:Authenticated)->Vec<u8>{a.pk.clone()}
+pub fn nonce(a:Authenticated)->Vec<u8>{a.n.clone()}
+pub fn associated_data(a:Authenticated)->Vec<u8>{a.aad.clone()}
+pub fn ciphertext(a:Authenticated)->Vec<u8>{a.c.clone()}
+pub fn signature(a:Authenticated)->Vec<u8>{a.sig.clone()}
+pub fn pair_key_digest(a:Authenticated)->Vec<u8>{a.pair.clone()}
+pub fn random_nonce()->Result<Vec<u8>,Error> needs {Sodium}{
+ let n=buf(24);if Sodium.random(mut n)!=0{return .Err(.Provider)};.Ok(move n)
+}
+pub fn random_bytes32()->Result<Vec<u8>,Error> needs {Sodium}{
+ let r=buf(32);if Sodium.random(mut r)!=0{return .Err(.Provider)};.Ok(move r)
+}
+pub fn sign_receipt(sk:[u8],commit:[u8])->Result<Vec<u8>,Error> needs {Sodium}{
+ if commit.len()!=32{return .Err(.Bounds)};raw_sign(sk,receipt_message(commit))
+}
+pub fn verify_receipt(pk:[u8],commit:[u8],sig:[u8])->bool needs {Sodium}{
+ commit.len()==32&&raw_verify(pk,receipt_message(commit),sig)
+}

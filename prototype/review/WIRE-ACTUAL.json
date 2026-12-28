@@ -1,0 +1,59 @@
+{
+  "actual_crypto_authenticated": false,
+  "actual_parser_verified": true,
+  "logs": [
+    {
+      "command": [
+        "blood",
+        "check"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "ok: check\n"
+    },
+    {
+      "command": [
+        "blood",
+        "test",
+        "--engine",
+        "vm",
+        "--timeout",
+        "120"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "ok listed=0 picked=9 executed=9 passed=9 failed=0 skipped=0 refused=0\n"
+    },
+    {
+      "command": [
+        "blood",
+        "test",
+        "--engine",
+        "native",
+        "--timeout",
+        "120"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "ok listed=0 picked=9 executed=9 passed=9 failed=0 skipped=0 refused=0\n"
+    },
+    {
+      "command": [
+        "blood",
+        "lint"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "ok: 0 lint findings\n"
+    }
+  ],
+  "network": false,
+  "real_keys": false,
+  "reference_wire_sha256": "5851a60bd0507aff06239c522990bafd9f7f237c893a21b7233895c6cb8b8011",
+  "review_test_sha256": "6c0230bf3f0e8650e05133c16e7c02e03f40b65153f2583257e853ed8189ab84",
+  "source_pins": {
+    "package.blood": "e59f225063ddc3347b9af8cf29cc63950247848b6151a8acdd17c070b1f109b7",
+    "tests.blood": "afa6a10fc12f60ea341460a6e738cb36036914cbf95753e0bd4a768f2d285dc6",
+    "wire.blood": "31d3a540d97da6ff82be0eb2203018325d4cc3a70d779fe331024de95847308c"
+  }
+}

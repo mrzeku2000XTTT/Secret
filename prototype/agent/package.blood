@@ -1,0 +1,1 @@
+Package{name:"secret_agent",entry:"secret.agent.main",src:".",caps:[.Fs,.Env,.Stdio],deps:[Dep{name:"secret_wire"},Dep{name:"secret_state",allow_ffi:true},Dep{name:"secret_crypto",allow_ffi:true}]}

@@ -1,0 +1,69 @@
+{
+  "task": "SECRET-IVY-001",
+  "repositoryBase": "b9bab8976e820d2e900b4118ca04e1ed8875ec49",
+  "toolchain": "blood 0.0.22 (#22a8a91f, store vintage #97d9c993); Debian clang 19.1.7",
+  "sourceSHA256": {
+    "wire/package.blood": "e59f225063ddc3347b9af8cf29cc63950247848b6151a8acdd17c070b1f109b7",
+    "wire/tests.blood": "afa6a10fc12f60ea341460a6e738cb36036914cbf95753e0bd4a768f2d285dc6",
+    "wire/wire.blood": "31d3a540d97da6ff82be0eb2203018325d4cc3a70d779fe331024de95847308c",
+    "state/auth.blood": "f309390aa107e2e2187ebb173e1cf2db388d787c6684acb6e081edf593fb7f45",
+    "state/package.blood": "596b923ee4111ff8012ff5191c0d4e4fc043b3a4e3f2a7c45c3224342f1b18f8",
+    "state/state.blood": "2251eb1567960d84fced34e0fa9aa0f1894c22c53d5fc434476870b01799b10b",
+    "state/tests.blood": "cc2c8b75ea4dcd9c485e648bb8f63a40d7ce4583904962275fbff2e91f8951fd"
+  },
+  "cryptoClosureSHA256": {
+    "crypto.blood": "4ce3167d36d158680113cc56053b692c1831c917d0b8ac779e7ea36c457e4e1b",
+    "package.blood": "c60e76d724233f2b72fc7783c6d26ea8aaee0f524352f0429c71393380d008bf",
+    "sodium_bridge.c": "98e74575ad60a6ea2abf187600719a61c02646bd11e84728ac29992b2204a7ab"
+  },
+  "staticCheck": "PASS",
+  "vm": {
+    "wire": {
+      "passed": 7,
+      "picked": 7
+    },
+    "policyOnly": {
+      "passed": 8,
+      "picked": 8
+    },
+    "actualCryptoTests": "not run in VM (native host effect)"
+  },
+  "native": {
+    "picked": 16,
+    "executed": 16,
+    "passed": 16,
+    "failed": 0,
+    "wire": 7,
+    "policyOnly": 8,
+    "actualOpaqueAuth": 1
+  },
+  "lint": {
+    "errors": 0,
+    "advice": [
+      "secret.state.register_identity bool_param_flag"
+    ]
+  },
+  "actualCryptoAuthControls": [
+    "valid offer",
+    "valid reverse accept",
+    "exact duplicate idempotent",
+    "valid signature using wrong configured pair key refuses",
+    "valid ciphertext using wrong registered signing key refuses",
+    "auth token from other wire data refuses"
+  ],
+  "networkContacts": 0,
+  "currentProductionSecurityClaim": false,
+  "durabilityClaim": false,
+  "realIdentityUsed": false,
+  "verificationScope": "Copied only exact production wire+state+crypto source files to disposable isolated package closure; native linked actual crypto bridge and pure policy tests ran in untouched production package. Policy-only helpers private; public apply must use opaque authenticated capability.",
+  "testLoaderCorrection": {
+    "change": "Merged native test-only helpers/tests into canonical tests.blood; removed auth-tests.blood (release loader did not exclude that hyphenated filename).",
+    "productionSourceUnchanged": true,
+    "postCorrectionVMWire": 7,
+    "postCorrectionVMPolicy": 8,
+    "postCorrectionNativeAll": 16,
+    "postCorrectionStaticCheck": "PASS",
+    "postCorrectionLint": "0 errors, same one bool_param_flag advice",
+    "releaseExecutableBuild": "owed by aggregate runtime owner; no duplicate build"
+  }
+}

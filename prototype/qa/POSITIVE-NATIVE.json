@@ -1,0 +1,62 @@
+{
+  "scope": "actual native positive synthetic local run; not external provider or live Kaspa",
+  "executableSHA256": "e34d0e7abf071318a8d1680413da89bd441f882f33c3ef92bd902e4ddec748c9",
+  "processCalls": 22,
+  "exitZero": 22,
+  "failed": 0,
+  "isolatedNetworkNamespace": true,
+  "nativeRoles": 3,
+  "encryptedMessages": 8,
+  "finalRoleStatus": [
+    {
+      "role": "sender",
+      "authenticatedMessages": 4,
+      "parentStatus": "Receipted",
+      "childStatus": null,
+      "anchorStatus": "unconfirmed",
+      "anchorConfirmed": false,
+      "networkContacted": false,
+      "walletUsed": false,
+      "productionAuthenticated": false
+    },
+    {
+      "role": "recipient",
+      "authenticatedMessages": 8,
+      "parentStatus": "Receipted",
+      "childStatus": "Receipted",
+      "anchorStatus": "unconfirmed",
+      "anchorConfirmed": false,
+      "networkContacted": false,
+      "walletUsed": false,
+      "productionAuthenticated": false
+    },
+    {
+      "role": "worker",
+      "authenticatedMessages": 4,
+      "parentStatus": null,
+      "childStatus": "Receipted",
+      "anchorStatus": "unconfirmed",
+      "anchorConfirmed": false,
+      "networkContacted": false,
+      "walletUsed": false,
+      "productionAuthenticated": false
+    }
+  ],
+  "encryptedRelaySHA256": {
+    "message-1.bin": "78beaf970585e1e7b596ef0544554948844e1f16d08b53d3b82d608b2522bd45",
+    "message-2.bin": "ff84c20da19b812f85130238942410d5313e5dc88f2f875a0ad4a92656d498b2",
+    "message-3.bin": "0c0f20b1999b4d5f74f9d843333df56f629a8a3a10b6fcc0a754027fd421b134",
+    "message-4.bin": "5fc431684dbd2aa1057b648b81f92713f3260361b65a2dbb94cef70fefcff80d",
+    "message-5.bin": "1b20e55b90b16aa4150112845f2708f127431ecaa3b6948ba066233787ee7976",
+    "message-6.bin": "742bc94152e47077e0f94eb9e8d63efa5318679f449d4f89c7e7264c49dd9c59",
+    "message-7.bin": "20199d274cc4a82981712a159414a97ace92ee326186b8a878e3ad132cbf929b",
+    "message-8.bin": "69aff95b349843f6ead35d63d7678012c8776e2a72c41957f8a8aa330073df71"
+  },
+  "encryptedLedgerSHA256": {
+    "recipient.ledger": "0f2e8ca5d667b5158dd89bca36be84c36e324f4196b339db7d25f75d5f8d3dab",
+    "sender.ledger": "4164b8f6c41a01ab8bc8b5ef3d80153b7c447092b182bd9cd6b581c11e28cbd3",
+    "worker.ledger": "dfa80adf63f88985621d9ac0265c7d308f26f20a5abfd8ca68c15d32844be695"
+  },
+  "privateArtifactsPublished": false,
+  "independentVerification": "see separate review receipts"
+}

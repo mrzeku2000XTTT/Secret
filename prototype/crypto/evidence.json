@@ -1,0 +1,53 @@
+{
+  "blood": "blood 0.0.22 (#22a8a91f, store vintage #97d9c993)",
+  "claims": {
+    "forward_secrecy": false,
+    "full_protocol_acceptance": false,
+    "native_authenticated_encryption": true,
+    "native_detached_ed25519": true,
+    "network_or_wallet": false,
+    "no_unauthenticated_plaintext_token": true,
+    "production_audited": false,
+    "production_keys": false,
+    "separate_receipt_domain": true,
+    "synthetic_only": true
+  },
+  "independent_pair_key_digest_oracle": "Python hashlib SHA256; known public fixture digest b203ce1b003188fe1d2bf3c6ab31a11100f7243c9b69d71089df06012a8194e5",
+  "independent_reviewer_receipt": "../review/CRYPTO-ACTUAL.json",
+  "lint_findings": 0,
+  "native": {
+    "failed": 0,
+    "passed": 6,
+    "refused": 0,
+    "test_log": "native-tests.log"
+  },
+  "provider": {
+    "custom_crypto": false,
+    "library": "libsodium",
+    "loaded_path": "/lib/x86_64-linux-gnu/libsodium.so.23",
+    "observed_binary_sha256": "85e2e494494f4f50c4b6d2b4ae90e885da1bfdefd52c4cc5767fd10abff62505",
+    "resolved_path": "/usr/lib/x86_64-linux-gnu/libsodium.so.23.3.0",
+    "runtime_binary_digest_guard": false,
+    "source_path_version_guard": true,
+    "version": "1.0.18"
+  },
+  "scope": "SECRET-IVY-001_LOCAL_SYNTHETIC_CRYPTO_ONLY",
+  "sha256": {
+    "README.md": "add5e15acd60b4cd30365ee1f09caf4162bbc3d363fef8c2bddfccdda10041f3",
+    "crypto.blood": "4ce3167d36d158680113cc56053b692c1831c917d0b8ac779e7ea36c457e4e1b",
+    "lint.log": "cf91613732aa6e3b7774242d9ee18dc4664dfb3294a670db91fae1fb80e0b58a",
+    "native-tests.log": "0a2ed06dcf13e7a472e3ae4e04d8c5286de658d208cac0eac5e1860335018ac6",
+    "package.blood": "c60e76d724233f2b72fc7783c6d26ea8aaee0f524352f0429c71393380d008bf",
+    "sodium_bridge.c": "98e74575ad60a6ea2abf187600719a61c02646bd11e84728ac29992b2204a7ab",
+    "tests.blood": "9ec75f650f8858fb535a54077b80a2a4383ad02500cb25ee4bc911af21b4407d",
+    "toolchain.log": "a32be449653263020946755cdefb23920004cbf3c0a6844ae425e5497e311bc8",
+    "vm-tests.log": "55db2d5542c021eabe1d4729348a25b4a12a8dfa4a69ef9fd5af4199cc72949d"
+  },
+  "vm": {
+    "executed": 0,
+    "exit": 2,
+    "reason": "host effects require native execution",
+    "refused": 6,
+    "test_log": "vm-tests.log"
+  }
+}

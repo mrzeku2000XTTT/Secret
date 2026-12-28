@@ -1,0 +1,26 @@
+query-v2 test scope=workspace
+secret.crypto.Ed25519 public RFC8032 vector1 (depth 0, Direct) native
+  pass cases=1
+()
+
+secret.crypto.XChaCha20Poly1305 public vector A.3.1 (depth 0, Direct) native
+  pass cases=1
+()
+
+secret.crypto.bounds empty and max messages (depth 0, Direct) native
+  pass cases=1
+()
+
+secret.crypto.every authenticated component and wrong key fail closed (depth 0, Direct) native
+  pass cases=1
+()
+
+secret.crypto.full envelope opens and exposes only exact authenticated bytes (depth 0, Direct) native
+  pass cases=1
+()
+
+secret.crypto.receipt domain separation and random material (depth 0, Direct) native
+  pass cases=1
+()
+
+ok listed=0 picked=6 executed=6 passed=6 failed=0 skipped=0 refused=0
