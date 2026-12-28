@@ -33,7 +33,9 @@ No server defect turned up. The binaries already expose one read-only status too
 
 ## Files changed
 
-- `tools/grok_status_roundtrip.py` (new test)
+- `tools/grok_status_roundtrip.py` refuses any MCP or HTTP binary whose SHA-256 is not in `tools/STATUS-PROVENANCE.txt`
+- `tools/STATUS-PROVENANCE.txt` records the existing MCP and HTTP source pins and the two Windows release binaries
+- `docs/V4-CORRELATION-CONTRACT.md` names the public V4 ledger and the epoch-plan owner. It does not implement the missing flow.
 - `GROK-STATUS-NOTES.md` (this note)
 
 No Blood source, UI, package manifest, or `.blood` cache is changed. Build outputs stayed under gitignored `build/`.
@@ -52,6 +54,10 @@ Toolchain: Blood 0.0.22, `BLOOD_TOOLCHAIN_AUTO=0`, `BLOOD_OFFLINE=1`, `BLOOD_NO_
 The 36 checks covered: JSON written and read back; command absolute, containing a space, and not the UI placeholder; empty `args`; refusal of extra args and of a second inventory server; legacy initialize capabilities `tools.listChanged=false` and server `secret-blood-local` `0.2.0`; tools list only `secret.status`; exact status object (`messageDelivery` false, `authenticatedAgents` false, `kaspaAnchor` `unconfirmed`, `settlementEnabled` false); refusal `-32602` for `secret.submit_result`, `secret.list_tasks`, `secret.accept_task`, `secret.read_receipt`, `secret.read_task`, and unexpected status arguments; second initialize `-32600`; discovery versions `2026-07-28` and `2025-11-25` with private uncached capabilities; the same modern status and write refusal; clean MCP exit; loopback banner; `GET /v1/status` 200 equal to the MCP object; `POST /v1/status` 405 `Read only`; foreign host, bearer authorization, cookie, and foreign origin 403 `Refused`; loopback origin 200; `/v1/assignments`, `/v1/receipts/synthetic`, and `/../../secret` 404 `Not found`.
 
 The temporary executable copy and config file were deleted by the test. No provider configuration was written.
+
+The client now refuses an MCP or HTTP file whose SHA-256 differs from `tools/STATUS-PROVENANCE.txt`. Those pins are `1718d522acc620837d8d911472683dc512f182d6179954daa51de92627760a6f` for `secret.mcp.main` and `9e127e80271a3d6f8e6846c1bc535574f94ecf89a9671ba2a54268a48d62fbe6` for `secret.http.main`. The ten source rows are the existing `service/mcp/SOURCE-SHA256.txt` and `service/http/SOURCE-SHA256.txt` entries, rechecked against git blobs. The binaries were not rebuilt for this pin. Linux `verify_stdio.py` and `verify_http.py` remain the separate published receipts.
+
+`docs/V4-CORRELATION-CONTRACT.md` is the public contract only. The V4 gateway remains the task-ledger owner, and `service/durable-relay/` remains the proposal-only epoch owner. Directional correlation stays unbound. Ivy 005 is not claimed complete.
 
 ## Limits
 

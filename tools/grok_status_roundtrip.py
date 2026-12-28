@@ -5,6 +5,7 @@ containing a space and whose args are empty, then calls the existing native
 MCP stdio binary and the existing native loopback GET /v1/status. No second
 server, provider settings, credentials, inventory, or task authority.
 """
+import hashlib
 import json
 import os
 import queue
@@ -275,6 +276,25 @@ def http_status(binary, ui_root, checks, mcp_status):
             proc.wait(timeout=5)
 
 
+def file_sha256(path):
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def pinned_binaries():
+    ledger = Path(__file__).with_name("STATUS-PROVENANCE.txt")
+    pins = {}
+    for line in ledger.read_text(encoding="utf-8").splitlines():
+        if not line or line.startswith("#"):
+            continue
+        digest, name = line.split("  ", 1)
+        pins[name] = digest
+    return pins
+
+
 def main():
     if len(sys.argv) != 4:
         raise SystemExit("usage: grok_status_roundtrip.py MCP_BINARY HTTP_BINARY UI_ROOT")
@@ -283,6 +303,10 @@ def main():
     ui_root = Path(sys.argv[3]).resolve()
     if not mcp_binary.is_file() or not http_binary.is_file() or not (ui_root / "index.html").is_file():
         raise SystemExit("missing existing native binary or ui root")
+    pins = pinned_binaries()
+    for name, path in (("secret.mcp.main", mcp_binary), ("secret.http.main", http_binary)):
+        if file_sha256(path) != pins[name]:
+            raise SystemExit("refusing unpinned " + name)
     checks = Check()
     mcp_status = mcp_round_trip(mcp_binary, checks)
     http_status(http_binary, ui_root, checks, mcp_status)
