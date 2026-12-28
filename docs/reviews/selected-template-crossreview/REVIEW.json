@@ -1,0 +1,56 @@
+{
+  "actualMerged": true,
+  "exactCurrentPublishedBlobs": {
+    "service/relay-inbox-query/query.blood": {
+      "gitBlob": "22dfa72a15eb9c2dee14898717d405af25660a04",
+      "sha256": "f7b89eb017c8201960b1632f34682de815929d3b7ce15c1650a9261a1b8c3f3e"
+    },
+    "service/relay-inbox-selection/query.blood": {
+      "gitBlob": "9af26f0244eed4723673a79b0a7182dfc69a9c40",
+      "sha256": "dbbc284a64801f789dfaa39727ce6432217adebe4cacd8299124197cf2a88a0f"
+    },
+    "service/relay-inbox-selection/selected_projection.blood": {
+      "gitBlob": "d6c972f789c541d71d99f6c5e593f14aba0ddc03",
+      "sha256": "31636ca1b248df6523c058aef603174f03f7b544cebb0f43cabfe12d553f6eff"
+    },
+    "service/relay-inbox-selection/selection_tests.blood": {
+      "gitBlob": "ad78abdc4ae1c57a394d7e3231d39829fca9e21d",
+      "sha256": "59113c9aac65bac3bfd4a54496f1208135c2a9f8fac0ee7ea9a9c10811e6050a"
+    },
+    "service/relay-multi-inbox/multi.blood": {
+      "gitBlob": "27125d79f1ad64e34b2a59a7dd7fec30df5da60c",
+      "sha256": "a4529d5c69d2e6529e16d820cccc1528c4c834d99b04216d3c2e14ce37d0db58"
+    },
+    "ui/app.js": {
+      "gitBlob": "cc1e7e6d1d83f03994d5dbbe091b7beafd3cb6a6",
+      "sha256": "22d8812c02048555d60280fa503decc7b9575cd22d013b6578ecf7ecb1215e15"
+    }
+  },
+  "explicitNamedGuardPublishedOnCheckedMain": false,
+  "newCompilerInvocation": false,
+  "newCredentialsOrPrivateFixture": false,
+  "newRuntimeTestsRun": 0,
+  "oldOwnerFileSha256": {
+    "clock/clock.blood": "068629da5976458abca098532e17911783e03f4c60aa09963c43125948ba4d8a",
+    "durable/posix_bridge.c": "d671e5a63b069c1b9172c709af302a1957efb76c9afb336ed0b4df1312017886",
+    "endpoint-v3/state_v3.blood": "04caf1283a0022b8e4f499429e2bcd62f45f945ccafc03911e7a5624cecad329",
+    "endpoint-v3/transport-view-at.blood": "305f3a9d95b8e343d95f06554531c9665dc77d4d33d9151f72962bd40e8a48a0",
+    "provision/transport-public-anchor.blood": "90cd68ca0439c22a10a3915744e29264110f4b8efe8d077b4d764fe1d73de287",
+    "receipt-pipe/ack.blood": "c32f411c684db384e12de3e43d24c3fb327d5e90b56e350a72724db36eb890c4",
+    "receipt-pipe/archive_receipt.blood": "f86290bfea9fac26a59aecdbc491aa8fc4183bdecd296828ca72a5dd83454ad5",
+    "receipt-pipe/inbox.blood": "e61bf65a39ab206324eeebe8893965e52a417698d2f6d6f106b00e3369667f59",
+    "receipt-pipe/multi.blood": "f1126a787e39b58fc995c17450dfcabd5f341ab973fe261f9308dbae37731df9",
+    "receipt-pipe/receiver.blood": "9cecb39dcfea57822f7aaf7d0420f61f37c313130d3de4e08ed929143e4941a2",
+    "registry-v3/registry.blood": "29998a18e7da4e00998010cfb0e20ffa62a39c982db04f0d6adb5833df5260af",
+    "wire/wire.blood": "31d3a540d97da6ff82be0eb2203018325d4cc3a70d779fe331024de95847308c"
+  },
+  "originalV4UnknownInventoryRoutesDefaultRefused": true,
+  "proposalManifestSha256": "c808ae036d30bdf4a2d98878520b58813c1d0bcbdcb07d6d01aec62ae39ceca8",
+  "reviewedSecretMain": "67515865a9da4087baa81bbabbacb9e8ad3790d4",
+  "securityClaim": "No source-level disclosure to an external caller in the declared local-operator model; no remote authorization granted; non-hostile trusted same-EUID only.",
+  "selectedPR": 13,
+  "selectedPRHead": "124d8ebb3435a486f47ea31cb3c9ca904802b876",
+  "staticChecksPassed": true,
+  "v5FixtureUsed": false,
+  "verifiedSourcePackageManifestSha256": "5af55f587619ac5ab124d4897fea64473e771e299dbea26c20504898616b1dae"
+}

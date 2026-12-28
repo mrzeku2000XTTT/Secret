@@ -1,0 +1,177 @@
+--- a/receipt-pipe/multi.blood
++++ b/receipt-pipe/multi.blood
+@@ -77,13 +77,24 @@
+ priv fn load_roster(s:secret.durable.Session)->Option<Roster> needs{secret.durable.Posix}{
+  let .Ok(raw)=secret.durable.read(s,ROSTER_FILE,MAX_ROSTER_IMAGE)else{return .None};parse_roster(raw)
+ }
++// Exact shared roster slot-pin byte parser. The original roster_bytes
++// owner still validates canonical sorted unique configured slots and pins.
++priv fn parse_roster_slot_pins(raw:[u8])->Option<Vec<SlotPin>>{
++ if raw.len()==0||raw.len()%34!=0||raw.len()>MAX_ROSTER*34{return .None}
++ let slots:Vec<SlotPin>=[]
++ for i in 0..raw.len()/34{let at=i*34;slots.push(SlotPin{slot:num(raw,at,2),pin:cp(raw[at+2..at+34])})}
++ .Some(move slots)
++}
++priv fn roster_slot_args(index:u64)->Option<Vec<SlotPin>> needs{std.sys.Env}{
++ let .Some(hex)=std.sys.Env.arg(index)else{return .None}
++ if hex.len()==0||hex.len()%68!=0||hex.len()>MAX_ROSTER*68{return .None}
++ let .Some(raw)=arg_hex(index,hex.len()/2)else{return .None}
++ parse_roster_slot_pins(raw)
++}
+ priv fn init_multi(root:str,endpoint_root:str)->u8 needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource,std.sys.Env}{
+  if std.sys.Env.arg(6).is_some(){return 2}
+- let .Some(scope)=arg_hex(3,32)else{return 2};let .Some(epoch)=arg_num(4)else{return 2};let .Some(hex)=std.sys.Env.arg(5)else{return 2}
+- if hex.len()==0||hex.len()%68!=0||hex.len()>MAX_ROSTER*68{return 2}
+- let .Some(raw)=arg_hex(5,hex.len()/2)else{return 2}
+- let slots:Vec<SlotPin>=[]
+- for i in 0..raw.len()/34{let at=i*34;slots.push(SlotPin{slot:num(raw,at,2),pin:cp(raw[at+2..at+34])})}
++ let .Some(scope)=arg_hex(3,32)else{return 2};let .Some(epoch)=arg_num(4)else{return 2}
++ let .Some(slots)=roster_slot_args(5)else{return 2}
+  let .Ok(e)=secret.durable.open_read(endpoint_root)else{return 2}
+  let .Ok(a)=secret.durable.read(e,"endpoint.anchor",136)else{let _=secret.durable.close(mut e);return 2}
+  let v=secret.endpoint_v3.transport_view(e)
+@@ -154,7 +165,10 @@
+  if write_frame(p){0}else{1}
+ }
+ priv fn multi_entry()->u8 needs{secret.durable.Posix,secret.crypto.Sodium,secret.clock.ClockSource,std.sys.Env,std.sys.Stdio,std.sys.Clock}{
+- let .Some(mode)=std.sys.Env.arg(0)else{return 2};let .Some(root)=std.sys.Env.arg(1)else{return 2};let .Some(e)=std.sys.Env.arg(2)else{return 2}
++ let .Some(mode)=std.sys.Env.arg(0)else{return 2}
++ // This mode intentionally does not accept or open either filesystem root.
++ if mode=="--synthetic-receipt-roster-template"{return roster_template_entry()}
++ let .Some(root)=std.sys.Env.arg(1)else{return 2};let .Some(e)=std.sys.Env.arg(2)else{return 2}
+  if !root_ok(root,"/tmp/secret-ivy004-receipt-multi-")||!root_ok(e,"/tmp/secret-ivy004-procqa-")||root==e{return 2}
+  if mode=="--synthetic-receipt-multi-init"{return init_multi(root,e)}
+  if mode=="--synthetic-receipt-multi-commit"||mode=="--synthetic-receipt-multi-hold"{return multi_receive(root,e,mode=="--synthetic-receipt-multi-hold")}
+--- /dev/null
++++ b/receipt-pipe/roster_template.blood
+@@ -0,0 +1,42 @@
++namespace secret.receipt_pipe
++// Explicit LOCAL SYNTHETIC OPERATOR template. No root, durable session,
++// credential, signing, registry advancement, message, receipt or provider.
++priv struct RosterTemplate{
++ pub pin:Vec<u8>,pub bytes:u64,pub count:u64
++}
++priv fn template_hex(v:[u8])->str{
++ let d:Vec<str>=["0","1","2","3","4","5","6","7","8","9","a","b","c","d","e","f"];let s=""
++ for x in v{s.push(d[(x>>4).to_u64()]);s.push(d[(x&15).to_u64()])};s
++}
++priv fn roster_template_commitment(anchor:[u8],expected_anchor_pin:[u8],scope:[u8],epoch:u64,slots:[SlotPin])->Option<RosterTemplate>{
++ // Match the exact independently configured PUBLIC anchor. This is neither
++ // a verified signed registry nor a capability. The caller must know the
++ // pin from its own trusted local provisioning, never from the candidate
++ // inbox path itself.
++ if anchor.len()!=136||!nz(expected_anchor_pin,32)||sha(anchor)!=expected_anchor_pin{return .None}
++ if !nz(scope,32)||epoch==0||slots.len()==0||slots.len()>MAX_ROSTER{return .None}
++ let configured:Vec<SlotPin>=[];for s in slots{configured.push(s.clone())}
++ // Use one canonical owner: original roster_bytes checks public anchor
++ // format, scope, epoch, bounded sorted unique slot/wire pins. The template
++ // pins the entire serialized image, including its trailing checksum.
++ let .Some(raw)=roster_bytes(Roster{anchor:cp(anchor),scope:cp(scope),epoch:epoch,slots:move configured})else{return .None}
++ .Some(RosterTemplate{pin:sha(raw),bytes:raw.len(),count:slots.len()})
++}
++priv fn roster_template_json(t:RosterTemplate)->Option<str>{
++ if t.pin.len()!=32||t.count==0||t.count>MAX_ROSTER||t.bytes!=185+34*t.count+32{return .None}
++ let pin=template_hex(t.pin);let n=t.bytes;let count=t.count
++ .Some("{\"schema\":\"secret-local-roster-template-v1\",\"syntheticOnly\":true,\"templateOnly\":true,\"anchorPinMatched\":true,\"provisioningPerformed\":false,\"receiptVerified\":false,\"currentAuthority\":false,\"taskAuthority\":false,\"delegatedAuthorization\":false,\"remoteService\":false,\"settlementEnabled\":false,\"rosterSha256\":\"$pin\",\"rosterBytes\":$n,\"slotCount\":$count}\n")
++}
++priv fn roster_template_entry()->u8 needs{std.sys.Env,std.sys.Stdio}{
++ // The exact 136-byte public anchor comes from stdin; do not accept a root
++ // path or print raw anchor/IDs. Scope and wire pins remain local inputs.
++ if std.sys.Env.arg(5).is_some(){return 2}
++ let .Some(pin)=arg_hex(1,32)else{return 2};if !nz(pin,32){return 2}
++ let .Some(scope)=arg_hex(2,32)else{return 2};if !nz(scope,32){return 2}
++ let .Some(epoch)=arg_num(3)else{return 2}
++ let .Some(slots)=roster_slot_args(4)else{return 2}
++ let .Some(anchor)=read_frame(136)else{return 2};if anchor.len()!=136{return 2}
++ let .Some(t)=roster_template_commitment(anchor,pin,scope,epoch,slots)else{return 2}
++ let .Some(text)=roster_template_json(t)else{return 2}
++ if write_frame(std.bytes.of_str(text)){0}else{1}
++}
+--- /dev/null
++++ b/receipt-pipe/roster_template_tests.blood
+@@ -0,0 +1,85 @@
++namespace secret.receipt_pipe
++// Structural public-format test bytes only; no real enrollment, key,
++// signature, receipt, filesystem root, registry or authority is created.
++priv fn template_test_anchor(member:u8)->Vec<u8>{
++ let b=cp(b"SECANC03");b.push_bytes(Vec.filled(16,17u8));b.push_bytes(Vec.filled(32,34u8));b.push_bytes(Vec.filled(32,51u8));b.push_bytes(Vec.filled(16,member))
++ let h=sha(b);b.push_bytes(h);move b
++}
++priv fn template_test_slot(slot:u64,pin:u8)->SlotPin{SlotPin{slot:slot,pin:Vec.filled(32,pin)}}
++priv fn template_test_scope()->Vec<u8>{Vec.filled(32,85u8)}
++test "roster template matches independent single canonical full-image digest"{
++ let a=template_test_anchor(68);let pin=sha(a)
++ assert template_hex(pin)=="2128162c0e85dadd6a89ff667852206b277643edbc801e8b37dfbaa1ecb61fea"
++ let .Some(t)=roster_template_commitment(a,pin,template_test_scope(),1,[template_test_slot(1,97)])else{assert false;return}
++ assert t.bytes==251&&t.count==1&&template_hex(t.pin)=="340b41fe7f08e6914c8f31af1cd21e2a4ba350d9cb40293e8119b183bebf00b7"
++ assert template_hex(t.pin)!="305d980cd7e55f2299e7e083af54f409b9624e0f8a8967289c9f3fcbf880a9e8"
++}
++test "roster template matches three slots and wide u64 epoch fixed encoding"{
++ let a=template_test_anchor(68)
++ let .Some(t)=roster_template_commitment(a,sha(a),template_test_scope(),4294967297,[template_test_slot(7,113),template_test_slot(22,114),template_test_slot(1024,115)])else{assert false;return}
++ assert t.bytes==319&&t.count==3&&template_hex(t.pin)=="74b30310fccfdc8ec8741e893b855e3dbc181c37fa56437b70824db25143b535"
++}
++test "roster template matches maximum eight configured slots"{
++ let a=template_test_anchor(68);let slots:Vec<SlotPin>=[]
++ for i in 0..8{slots.push(template_test_slot(1017+i,(120+i).to_u8()))}
++ let .Some(t)=roster_template_commitment(a,sha(a),template_test_scope(),77,slots)else{assert false;return}
++ assert t.bytes==489&&t.count==8&&template_hex(t.pin)=="0d1d40dc50bd4776719eb4141a3d657375e271869e444614c23106f82b00f92d"
++}
++test "roster template pin mismatch and trailing anchor checksum refuse"{
++ let a=template_test_anchor(68);let slots=[template_test_slot(1,97)]
++ assert roster_template_commitment(a,Vec.filled(32,1u8),template_test_scope(),1,slots).is_none()
++ assert roster_template_commitment(a,a[104..136],template_test_scope(),1,slots).is_none()
++ assert roster_template_commitment(a,Vec.filled(32,0u8),template_test_scope(),1,slots).is_none()
++ assert roster_template_commitment(a[0..135],sha(a[0..135]),template_test_scope(),1,slots).is_none()
++}
++test "roster template rejects invalid canonical public anchor even matching full hash"{
++ let wrong=cp(b"BADANC03");wrong.push_bytes(Vec.filled(16,17u8));wrong.push_bytes(Vec.filled(32,34u8));wrong.push_bytes(Vec.filled(32,51u8));wrong.push_bytes(Vec.filled(16,68u8))
++ let h=sha(wrong);wrong.push_bytes(h)
++ let slots=[template_test_slot(1,97)]
++ assert roster_template_commitment(wrong,sha(wrong),template_test_scope(),1,slots).is_none()
++ let zero=template_test_anchor(0)
++ assert roster_template_commitment(zero,sha(zero),template_test_scope(),1,slots).is_none()
++}
++test "roster template alternative structural anchor matches only its own pin and never confers authority"{
++ let a=template_test_anchor(68);let b=template_test_anchor(69);let slots=[template_test_slot(1,97)]
++ assert roster_template_commitment(b,sha(a),template_test_scope(),1,slots).is_none()
++ assert template_hex(sha(b))=="044d0ae984c4c97a43c3d38cb3c41cc4d523f063003e7c37683c28536f56b2e5"
++ let .Some(t)=roster_template_commitment(b,sha(b),template_test_scope(),1,slots)else{assert false;return}
++ assert template_hex(t.pin)=="37f8bdc2123fc408f0897a7e405fd9eb8f27fc08a48efb4fc3fb1928392b3789"
++ let .Some(s)=roster_template_json(t)else{assert false;return}
++ assert s.contains("\"templateOnly\":true")&&s.contains("\"provisioningPerformed\":false")&&s.contains("\"currentAuthority\":false")&&s.contains("\"delegatedAuthorization\":false")
++}
++test "roster template refuses zero scope epoch and invalid slot count"{
++ let a=template_test_anchor(68);let pin=sha(a);let slots=[template_test_slot(1,97)]
++ assert roster_template_commitment(a,pin,Vec.filled(32,0u8),1,slots).is_none()
++ assert roster_template_commitment(a,pin,template_test_scope(),0,slots).is_none()
++ assert roster_template_commitment(a,pin,template_test_scope(),1,[]).is_none()
++ let too_many:Vec<SlotPin>=[];for i in 0..9{too_many.push(template_test_slot(i+1,(97+i).to_u8()))}
++ assert roster_template_commitment(a,pin,template_test_scope(),1,too_many).is_none()
++}
++test "roster template invokes original sorted unique nonzero slot and wire pin validation"{
++ let a=template_test_anchor(68);let p=sha(a);let sc=template_test_scope()
++ assert roster_template_commitment(a,p,sc,1,[template_test_slot(0,97)]).is_none()
++ assert roster_template_commitment(a,p,sc,1,[template_test_slot(1025,97)]).is_none()
++ assert roster_template_commitment(a,p,sc,1,[template_test_slot(1,0)]).is_none()
++ assert roster_template_commitment(a,p,sc,1,[template_test_slot(7,97),template_test_slot(1,98)]).is_none()
++ assert roster_template_commitment(a,p,sc,1,[template_test_slot(7,97),template_test_slot(7,98)]).is_none()
++ assert roster_template_commitment(a,p,sc,1,[template_test_slot(7,97),template_test_slot(8,97)]).is_none()
++}
++test "roster template slot parser is the same bounded 34-byte row parser"{
++ assert parse_roster_slot_pins([]).is_none()
++ assert parse_roster_slot_pins(Vec.filled(33,1u8)).is_none()
++ assert parse_roster_slot_pins(Vec.filled(35,1u8)).is_none()
++ assert parse_roster_slot_pins(Vec.filled(306,1u8)).is_none()
++ let raw=cp([7u8,0u8]);raw.push_bytes(Vec.filled(32,113u8))
++ raw.push(0u8);raw.push(4u8);raw.push_bytes(Vec.filled(32,115u8))
++ let .Some(rows)=parse_roster_slot_pins(raw)else{assert false;return}
++ assert rows.len()==2&&rows[0].slot==7&&rows[1].slot==1024&&rows[0].pin==Vec.filled(32,113u8)&&rows[1].pin==Vec.filled(32,115u8)
++}
++test "roster template exact JSON digest only and explicit no activation flags"{
++ let a=template_test_anchor(68)
++ let .Some(t)=roster_template_commitment(a,sha(a),template_test_scope(),1,[template_test_slot(1,97)])else{assert false;return}
++ let .Some(s)=roster_template_json(t)else{assert false;return}
++ assert s=="{\"schema\":\"secret-local-roster-template-v1\",\"syntheticOnly\":true,\"templateOnly\":true,\"anchorPinMatched\":true,\"provisioningPerformed\":false,\"receiptVerified\":false,\"currentAuthority\":false,\"taskAuthority\":false,\"delegatedAuthorization\":false,\"remoteService\":false,\"settlementEnabled\":false,\"rosterSha256\":\"340b41fe7f08e6914c8f31af1cd21e2a4ba350d9cb40293e8119b183bebf00b7\",\"rosterBytes\":251,\"slotCount\":1}\n"
++ assert !s.contains(template_hex(a))&&!s.contains(template_hex(sha(a)))&&!s.contains(template_hex(template_test_scope()))
++}

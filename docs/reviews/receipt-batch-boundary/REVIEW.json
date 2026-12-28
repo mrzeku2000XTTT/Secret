@@ -1,0 +1,96 @@
+{
+  "actualPublishedPriorModuleBlobPins": {
+    "service/receipt-wire-lab/README.md": {
+      "githubBlob": "e70b674953321e8670671fc08c186977992b2253",
+      "sha256": "fb0a777278fe1540c5ad83a06066bd422fa73d2c1157fa9a191207d87115acca"
+    },
+    "service/receipt-wire-lab/VERIFICATION.json": {
+      "githubBlob": "6ee8964d5574c6c41db204bf0aa4c9db27cff6d2",
+      "sha256": "25055a6c6565f31f8c9ea4b0245bf116edac52db8546e8698110e5cee54b8bb6"
+    },
+    "service/receipt-wire-lab/entry.blood": {
+      "githubBlob": "9bea714459a57c81f5ab76a3c110943e90e9701f",
+      "sha256": "cdfbcfc336f3f0898b6461bbb4e28ba598f4981a5bc891dca0083d4d27e13a03"
+    },
+    "service/receipts/README.md": {
+      "githubBlob": "6b101743b944b73129a772b409c405bf44ecb547",
+      "sha256": "a50ec3e53f9b0b900e98b5e5cddf8f4ed6d581532c3bf07174a7b9e97e57e0d2"
+    },
+    "service/receipts/VERIFICATION.json": {
+      "githubBlob": "025708fda1cbb3225b015b90e427499a1e696425",
+      "sha256": "0b8a786a66f00aa33da3858e485c4e5bd078c5187c55a7b74cd0f0d7842fe46b"
+    },
+    "service/receipts/batch.blood": {
+      "githubBlob": "fbddd914c93cdd81538abfdf2c62ae69fdd8a1a7",
+      "sha256": "1834f0212e0e0b5e8742eb1fe42af48f220e17193276e02188ad722a7c005595"
+    }
+  },
+  "anchorConfirmed": false,
+  "applicationAndEffectAckShareCommitmentDomainButNotSemantics": "SECRET_RECEIPT_CANONICAL_V1",
+  "batchMembershipIsSignatureVerification": false,
+  "exactLocalReviewedOwnerSourceSha256": {
+    "batchPackage": "d0367399dbe55aad3c7148fa3ed549a8e70c27dbb38c1962cbc40a7685e80465",
+    "gatewayDeliveryAck": "094456358b3fcb30a65e4101c72b80f035186e2fc531ae8773d65b586c0b209d",
+    "gatewayReplayOwner": "42c0e629b09f20f230e59eaeb9027625a9c91ca75ed8fb8f9daa84ac864a8a99",
+    "gatewayTaskNotice": "a43926bbb85ca90dbf0024ffd4181b9549c777e0dce9a854cbcfd301f424b14e",
+    "receiverPackage": "e0b0adc8ba0e0c756728511abe17b596ae1f602763d277063bafe6aad56a4251",
+    "selectedReadOnlyOwner": "dbbc284a64801f789dfaa39727ce6432217adebe4cacd8299124197cf2a88a0f",
+    "selectedReadOnlyProjection": "31636ca1b248df6523c058aef603174f03f7b544cebb0f43cabfe12d553f6eff",
+    "transportCommitmentFields": "c32f411c684db384e12de3e43d24c3fb327d5e90b56e350a72724db36eb890c4",
+    "transportHistoricalVerifier": "f86290bfea9fac26a59aecdbc491aa8fc4183bdecd296828ca72a5dd83454ad5",
+    "transportProofFrame": "b971abccd16b2b05b73232893fc9630f388fe8a0e0c1dab65c1aa3a6969f5b7d",
+    "transportRosterAndLedger": "f1126a787e39b58fc995c17450dfcabd5f341ab973fe261f9308dbae37731df9",
+    "transportStoredInbox": "e61bf65a39ab206324eeebe8893965e52a417698d2f6d6f106b00e3369667f59"
+  },
+  "funds": false,
+  "newCompile": false,
+  "newCredentials": false,
+  "newRuntimeTestsRun": 0,
+  "priorActualSyntheticReceiptWireEvidence": {
+    "anchor_confirmed": false,
+    "check": "pass",
+    "compiler": "Blood 0.0.22",
+    "external_network": false,
+    "independent_root_match": true,
+    "ivy_binary_sha256": "b593ed047dc2f5b757601b45ba80ab91bc642cafd5b481e121347a074e592c5d",
+    "ivy_head": "aa10288afe323b7976c13b4a12cc111e186a80e1",
+    "lint_findings": 0,
+    "native_agent_calls": 23,
+    "native_binary_sha256": "e36c5cf978f42185f1b478f5f4f9600466a7e82ffba7a65a027952de07239535",
+    "native_membership_proofs": 2,
+    "native_receipt_wire_processes": 6,
+    "negative_controls": 5,
+    "production_authorization": false,
+    "scope": "isolated actual synthetic signed receipt to native membership proofs",
+    "signed_receipts_verified": 2
+  },
+  "priorBatchEvidence": {
+    "check": "pass",
+    "compiler": "Blood 0.0.22",
+    "concurrent_agent_benchmark": false,
+    "independent_python_roots_and_last_index_proofs": [
+      1,
+      2,
+      3,
+      9,
+      100,
+      1000,
+      1024
+    ],
+    "kaspa_anchor_confirmed": false,
+    "lint_findings": 0,
+    "maximum_leaves_native": 1024,
+    "native_release": "5/5",
+    "over_limit_refused": 1025,
+    "scope": "native private receipt membership only; synthetic signature-shaped data",
+    "signature_authentication": false,
+    "vm_large": "refused by 64 MiB execution cap, not counted as passed",
+    "vm_small": "4/4"
+  },
+  "publicNetwork": false,
+  "reviewedMain": "67515865a9da4087baa81bbabbacb9e8ad3790d4",
+  "staticChecksPassed": true,
+  "transportHistoricalReceiptCommitmentDomain": "SECRET-SRL2-RECEIVER-ACK-REVIEW-V1",
+  "transportSelectedMetadataIsReceiptInput": false,
+  "v5FixtureUsed": false
+}

@@ -1,0 +1,15 @@
+{
+  "actualCredentialsCreated": false,
+  "compilerInvoked": false,
+  "expectedVectorsAreNotNativeOutputs": true,
+  "independentExpectedStructuralVectors": 4,
+  "nativeProposedGroups": 10,
+  "newTemplateCallsOnlyExistingPureRosterSerializerAndBoundedIo": true,
+  "ownerSerializerAndMutationBlocksByteExact": true,
+  "pureProposedTests": 10,
+  "realPrivateDataAccessed": false,
+  "remoteRouteEnabled": false,
+  "sourcePlanVerified": true,
+  "testsExecuted": 0,
+  "v5FixtureUsed": false
+}
